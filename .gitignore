@@ -1,0 +1,9 @@
+# Build artifacts & local configs (keep dist/*.exe or upload to GitHub Releases)
+*.user
+*.pdb
+*.log
+config_v4.ini
+*.bak
+.vs/
+bin/
+obj/

@@ -1,0 +1,165 @@
+using System;
+using System.Collections.Generic;
+
+namespace VgnX68Hub {
+    // ==================== 3-LANGUAGE LOCALIZATION ENGINE (TR / EN / ZH) ====================
+    public enum AppLang { TR = 0, EN = 1, ZH = 2 }
+
+    public static class Loc {
+        public static AppLang Current = AppLang.TR;
+
+        static readonly Dictionary<string, string[]> Table = new Dictionary<string, string[]>(StringComparer.Ordinal) {
+            // App & Navigation
+            { "app_title", new[] { "VGN X68 Hub v4.0 PRO — 110 Canlı Ekran • RGB Stüdyosu • Evrensel Kontrol", "VGN X68 Hub v4.0 PRO — 110 Live Screens • RGB Studio • Universal Control", "VGN X68 Hub v4.0 PRO — 110个实时屏幕 • RGB工作室 • 全平台控制" } },
+            { "nav_dashboard", new[] { "Genel Bakış", "Dashboard", "总览面板" } },
+            { "nav_screens", new[] { "Canlı Ekranlar (110)", "Live Screens (110)", "实时屏幕 (110)" } },
+            { "nav_rgb", new[] { "Klavye, RGB & Fn", "Keyboard, RGB & Fn", "键盘、RGB 与 Fn" } },
+            { "nav_games", new[] { "Oyun Profilleri", "Game Profiles", "游戏配置" } },
+            { "nav_sensors", new[] { "Sensörler & Hava", "Sensors & Weather", "传感器与天气" } },
+            { "nav_features", new[] { "Özellikler & Kısayol", "Features & Hotkeys", "功能与快捷键" } },
+            { "nav_firmware", new[] { "Firmware & Ayarlar", "Firmware & Settings", "固件与设置" } },
+            { "designed_by", new[] { "TASARIM & GELİŞTİRME", "DESIGNED & BUILT BY", "设计与开发" } },
+            { "open_github", new[] { "GitHub Deposunu Aç", "Open GitHub Repo", "打开 GitHub 仓库" } },
+
+            // Connection & Top Header
+            { "conn_wait", new[] { "Klavye bekleniyor...", "Waiting for keyboard...", "等待连接键盘..." } },
+            { "conn_usb", new[] { "USB Kablolu • Bağlı", "USB Wired • Connected", "USB 有线 • 已连接" } },
+            { "conn_24g", new[] { "2.4G Kablosuz • Bağlı", "2.4G Wireless • Connected", "2.4G 无线 • 已连接" } },
+            { "conn_bt", new[] { "Bluetooth • Bağlı", "Bluetooth • Connected", "蓝牙 • 已连接" } },
+            { "conn_lost", new[] { "Bağlantı koptu, aranıyor...", "Disconnected, searching...", "连接断开，重新搜索..." } },
+            { "btn_sync_clock", new[] { "Saat Eşitle", "Sync Clock", "同步时间" } },
+            { "btn_admin", new[] { "Yönetici Aç", "Run Admin", "管理员运行" } },
+            { "btn_refresh", new[] { "Yenile", "Refresh", "刷新" } },
+            { "btn_apply", new[] { "Uygula", "Apply", "应用" } },
+            { "btn_save", new[] { "Kaydet", "Save", "保存" } },
+            { "btn_reset", new[] { "Sıfırla", "Reset", "重置" } },
+
+            // Dashboard
+            { "dash_stage", new[] { "VGN X68 CANLI DONANIM SAHNESİ (Ekrana veya Tuşlara Tıklayın)", "VGN X68 LIVE HARDWARE STAGE (Click Screen or Keys)", "VGN X68 实时硬件舞台（点击屏幕或按键）" } },
+            { "dash_quick_ctrl", new[] { "HIZLI KONTROL & AÇ/KAPAT ANAHTARLARI", "QUICK CONTROLS & TOGGLES", "快捷开关控制" } },
+            { "dash_status", new[] { "AKTİF PROFİL & AKIŞ DURUMU", "ACTIVE PROFILE & STREAM STATUS", "当前配置与传输状态" } },
+            { "dash_open_screens", new[] { "110 Ekran Galerisi →", "110 Screen Gallery →", "110 屏幕图库 →" } },
+            { "dash_open_rgb", new[] { "RGB & Fn Stüdyosu →", "RGB & Fn Studio →", "RGB 与 Fn 工作室 →" } },
+
+            // Screen Categories (11 x 10 = 110 + All + Fav)
+            { "cat_all", new[] { "Tümü (110 Ekran)", "All (110 Screens)", "全部 (110 个屏幕)" } },
+            { "cat_fav", new[] { "★ Favoriler", "★ Favorites", "★ 收藏夹" } },
+            { "cat_T", new[] { "01 • Telemetri & Donanım Pro", "01 • Telemetry & Hardware Pro", "01 • 专业硬件遥测" } },
+            { "cat_O", new[] { "02 • OEM & Marka Kokpitleri", "02 • OEM & Brand Cockpits", "02 • 品牌联名座舱" } },
+            { "cat_G", new[] { "03 • Oyun & Espor HUD'ları", "03 • Gaming & Esports HUDs", "03 • 游戏与电竞 HUD" } },
+            { "cat_M", new[] { "04 • Medya & Ses Görselleştirici", "04 • Media & Audio Visualizers", "04 • 媒体与音频可视化" } },
+            { "cat_K", new[] { "05 • Kombine Kokpitler", "05 • Combined Dashboards", "05 • 综合仪表盘" } },
+            { "cat_S", new[] { "06 • Saat & Takvim Tasarımları", "06 • Clocks & Calendars", "06 • 时钟与日历" } },
+            { "cat_H", new[] { "07 • Hava Durumu & Atmosfer", "07 • Weather & Atmosphere", "07 • 天气与气象" } },
+            { "cat_P", new[] { "08 • Üretkenlik & Yazılım", "08 • Productivity & Dev Tools", "08 • 效率与开发工具" } },
+            { "cat_R", new[] { "09 • Retro, Bilim-Kurgu & Estetik", "09 • Retro, Sci-Fi & Aesthetic", "09 • 复古科幻与美学" } },
+            { "cat_E", new[] { "10 • Eğlence, Animasyon & OSD", "10 • Interactive & Native OSD", "10 • 互动动画与原生 OSD" } },
+            { "cat_F", new[] { "11 • Komik & Eğlenceli (Meme)", "11 • Funny & Desk Toys (Meme)", "11 • 趣味搞笑动画" } },
+
+            // Screens Page
+            { "scr_search", new[] { "Ekran ara (ör. T01, spotify, ping, dvd)...", "Search screens (e.g. T01, spotify, ping, dvd)...", "搜索屏幕 (例如 T01, spotify, ping, dvd)..." } },
+            { "scr_bright", new[] { "Parlaklık", "Brightness", "亮度" } },
+            { "scr_speed", new[] { "Yenileme Hızı", "Refresh Rate", "刷新率" } },
+            { "scr_spd_eco", new[] { "Ekonomik (Düşük CPU)", "Eco (Low CPU)", "节能（低CPU）" } },
+            { "scr_spd_bal", new[] { "Dengeli (Önerilen)", "Balanced (Recommended)", "均衡（推荐）" } },
+            { "scr_spd_fast", new[] { "Akıcı (Yüksek FPS)", "Smooth (High FPS)", "流畅（高帧率）" } },
+            { "scr_fav_add", new[] { "☆ Favori Ekle", "☆ Add Favorite", "☆ 添加收藏" } },
+            { "scr_fav_rem", new[] { "★ Favorilerden Çıkar", "★ Remove Favorite", "★ 取消收藏" } },
+            { "scr_rand", new[] { "↻ Rastgele", "↻ Random", "↻ 随机" } },
+            { "scr_media_mode", new[] { "Medya Ekranı:", "Media Screen:", "媒体屏幕:" } },
+
+            // RGB & Fn Studio
+            { "rgb_mode_19_hint", new[] { "Tuş Bazlı Boyama (Mod 19): Tuşlara tıklayın veya sürükleyin", "Per-Key Painting (Mode 19): Click or drag across keys", "单键自定义涂色（模式19）：点击或拖动按键" } },
+            { "rgb_fn_toggle", new[] { "Fn Katmanını Göster", "Show Fn Layer", "显示 Fn 组合键层" } },
+            { "rgb_read_kb", new[] { "Klavyeden Oku", "Read from KB", "从键盘读取" } },
+            { "rgb_apply_kb", new[] { "Klavyeye Uygula", "Apply to KB", "应用到键盘" } },
+            { "rgb_apply_perkey", new[] { "Tek Tuş Haritasını Yaz", "Write Per-Key RGB", "写入单键灯效" } },
+            { "rgb_hw_settings", new[] { "KLAVYE DONANIM AYARLARI", "HARDWARE KEYBOARD SETTINGS", "键盘硬件设置" } },
+            { "rgb_effect", new[] { "RGB Efekti (21 Mod):", "RGB Effect (21 Modes):", "RGB 灯效（21种模式）：" } },
+            { "rgb_dir", new[] { "Efekt Yönü:", "Effect Direction:", "灯效方向：" } },
+            { "rgb_rainbow", new[] { "Gökkuşağı / Çoklu Renk", "Rainbow / Multi-Color", "彩虹 / 多色循环" } },
+            { "rgb_custom_col", new[] { "Özel Renk...", "Custom Color...", "自定义颜色..." } },
+
+            // Game Profiles
+            { "game_master", new[] { "Otomatik Oyun & Uygulama Profili Geçişi", "Automatic Game & App Profile Switching", "游戏与应用自动切换配置" } },
+            { "game_master_desc", new[] { "Tanımlı bir oyun veya uygulama öne geldiğinde bağlı OSD ekranına (ve isteğe bağlı RGB rengine) otomatik geçer, kapanınca eski haline döner.", "Automatically switches to the bound OSD screen (and optional RGB color) when a configured game/app is focused, then restores on exit.", "检测到指定游戏或应用进入前台时自动切换对应 OSD 屏幕与灯效，退出后自动恢复。" } },
+            { "game_add", new[] { "+ Profil Ekle", "+ Add Profile", "+ 添加配置" } },
+            { "game_pick_proc", new[] { "Çalışan Uygulamadan Seç", "Pick Running App", "选择运行中的应用" } },
+            { "game_delete", new[] { "Seçili Profili Sil", "Delete Profile", "删除配置" } },
+            { "game_test", new[] { "Şimdi Önizle", "Preview Now", "立即预览" } },
+
+            // Sensors & Weather
+            { "sens_title", new[] { "EVRENSEL PC SENSÖR KAYNAĞI SEÇİCİ (Intel / AMD / NVIDIA / Radeon / Laptop)", "UNIVERSAL PC SENSOR SOURCE PICKER (Intel / AMD / NVIDIA / Radeon / Laptop)", "通用 PC 传感器源选择器（Intel / AMD / NVIDIA / Radeon / 笔记本）" } },
+            { "sens_cpu_src", new[] { "CPU Sıcaklık Kaynağı:", "CPU Temp Source:", "CPU 温度来源：" } },
+            { "sens_gpu_src", new[] { "GPU Veri Kaynağı:", "GPU Data Source:", "GPU 数据来源：" } },
+            { "sens_rescan", new[] { "Tüm Kaynakları Tara", "Rescan All Sources", "重新扫描所有传感器" } },
+            { "sens_hint", new[] { "İpucu: Masaüstü/laptop fark etmeksizin en detaylı CPU/GPU/Fan verisi için HWiNFO64 (Shared Memory) veya LibreHardwareMonitor çalıştırabilirsiniz; hiçbiri yoksa ACPI/NVML/DXGI otomatik çalışır.", "Tip: For full CPU/GPU/Fan readings on any PC, run HWiNFO64 (Shared Memory) or LibreHardwareMonitor; otherwise NVML, DXGI/PDH & ACPI work out of the box.", "提示：在任何电脑上运行 HWiNFO64（开启共享内存）或 LibreHardwareMonitor 可获取最完整温度/风扇数据；未安装时将自动使用 NVML / DXGI / ACPI。" } },
+            { "wea_title", new[] { "DÜNYA ÇAPINDA HAVA DURUMU (Open-Meteo — API Anahtarsız)", "WORLDWIDE WEATHER SEARCH (Open-Meteo — No API Key)", "全球天气城市搜索（Open-Meteo — 无需 API 密钥）" } },
+            { "wea_search_btn", new[] { "Şehir Ara", "Search City", "搜索城市" } },
+            { "tools_title", new[] { "ÜRETKENLİK & EKRAN ARAÇLARI", "PRODUCTIVITY & SCREEN TOOLS", "效率与屏幕小工具" } },
+
+            // Features & Toggles (Every Extra Feature with Toggle + Detailed Description!)
+            { "feat_header", new[] { "TÜM ÖZELLİKLER — AÇ / KAPAT KONTROLLERİ & AÇIKLAMALARI", "ALL FEATURES — ON / OFF SWITCHES & DESCRIPTIONS", "全部功能开关与详细说明" } },
+            { "feat_toast_master", new[] { "VGN X68 Canlı TFT Anlık Bildirimleri (Toast Pop-up)", "VGN X68 Live TFT Toast Notifications", "VGN X68 屏幕即时弹窗通知" } },
+            { "feat_toast_desc", new[] { "Sistem olayları (ses, mikrofon, CapsLock, profil) değiştiğinde aktif ekranın üzerinde 2.5 sn şeffaf cam bildirim kartı gösterir.", "Shows a sleek frosted-glass popup card over any live screen for 2.5s whenever system events occur.", "当系统事件触发时，在当前屏幕上方显示 2.5 秒半透明磨砂玻璃弹窗。" } },
+            { "feat_toast_vol", new[] { "Ses Seviyesi & Sessiz Bildirimi", "Volume & Mute Popup", "音量与静音弹窗" } },
+            { "feat_toast_vol_d", new[] { "Windows sesini açıp kıstığınızda veya susturduğunuzda klavye ekranında canlı ses çubuğu çıkarır.", "Displays a live volume bar on the keyboard TFT whenever Windows volume or mute changes.", "调节 Windows 音量或静音时，在键盘屏幕上显示实时音量条。" } },
+            { "feat_toast_mic", new[] { "Mikrofon Sessiz / Açık Bildirimi", "Microphone Mute / Live Alert", "麦克风静音 / 开启提醒" } },
+            { "feat_toast_mic_d", new[] { "Toplantı veya yayın sırasında mikrofon durumu değiştiğinde anında kırmızı/yeşil uyarı gösterir.", "Flashes an instant red/green mic alert for meetings & streaming whenever mic mute toggles.", "会议或直播中切换麦克风静音时立即弹出红/绿提示。" } },
+            { "feat_toast_lock", new[] { "CapsLock & NumLock Bildirimi", "CapsLock & NumLock Popup", "大小写与数字锁定弹窗" } },
+            { "feat_toast_lock_d", new[] { "CapsLock veya NumLock tuşuna bastığınızda ekranda büyük durum etiketi gösterir.", "Shows a crisp status badge on the TFT whenever CapsLock or NumLock toggles.", "按下 CapsLock 或 NumLock 时在屏幕显示清晰状态标签。" } },
+            { "feat_toast_prof", new[] { "Oyun / Medya Profili Geçiş Bildirimi", "Game / Media Profile Switch Popup", "游戏 / 媒体配置切换弹窗" } },
+            { "feat_toast_prof_d", new[] { "Otomatik oyun veya medya ekranına geçildiğinde kısa bilgi kartı gösterir.", "Briefly announces when an automatic game profile or media screen activates.", "自动切换到游戏配置或媒体屏幕时弹出简短提示。" } },
+            { "feat_toast_pwr", new[] { "Şarj & Düşük Batarya Uyarısı", "Charger & Low Battery Alert", "充电与低电量提醒" } },
+            { "feat_toast_pwr_d", new[] { "Laptop şarjı takılıp çıkarıldığında veya pil %20 altına düştüğünde ekranda uyarır.", "Notifies on AC plug/unplug or when laptop battery drops below 20%.", "插拔电源适配器或笔记本电量低于 20% 时弹出提醒。" } },
+
+            { "feat_auto_media", new[] { "Otomatik Spotify / YouTube Ekran Geçişi", "Auto Spotify / YouTube Media Switch", "自动切换 Spotify / YouTube 媒体屏幕" } },
+            { "feat_auto_media_d", new[] { "Müzik veya video oynatıldığında seçili medya ekranına otomatik geçer, duraklatınca eski ekrana döner.", "Automatically switches to your chosen media screen during playback and reverts when paused.", "播放音乐或视频时自动切至媒体屏幕，暂停后自动恢复。" } },
+            { "feat_media_art", new[] { "Gerçek Albüm Kapağı & Baskın Renk Çıkarma", "Real Album Cover & Vibrant Accent Extraction", "真实专辑封面与主题色提取" } },
+            { "feat_media_art_d", new[] { "Win11 SMTC üzerinden gerçek Spotify/YouTube kapaklarını indirir ve ekran temasını kapağa uydurur.", "Fetches real Spotify/YouTube thumbnails via Win11 SMTC and adapts screen accent colors.", "通过 Win11 SMTC 获取真实封面图并自动匹配屏幕主题色。" } },
+            { "feat_coreaudio", new[] { "Gerçek Hoparlör Sesi CoreAudio EQ Okuma", "Real CoreAudio Speaker Spectrum Polling", "真实 CoreAudio 扬声器音频频谱" } },
+            { "feat_coreaudio_d", new[] { "Sistem hoparlör sesini 30Hz okuyarak EQ/VU ekranlarını canlı oynatır (kapatılırsa CPU kullanımı en aza iner).", "Polls real speaker output at 30Hz to drive EQ/VU screens (disable for minimum background CPU).", "以 30Hz 读取系统音频驱动 EQ/VU 屏幕（关闭可进一步降低后台占用）。" } },
+            { "feat_slideshow", new[] { "Favoriler Otomatik Slayt Döngüsü", "Favorites Auto Slideshow", "收藏屏幕自动轮播" } },
+            { "feat_slideshow_d", new[] { "Favori ekranlarınız arasında belirlenen saniyede bir otomatik geçiş yapar.", "Automatically rotates through your favorite screens at the chosen interval.", "按设定秒数在收藏夹屏幕之间自动轮播。" } },
+            { "feat_rle16", new[] { "v12/v13 RLE16 Turbo Sıkıştırma (5× Hız)", "v12/v13 RLE16 Turbo Compression (5× Speed)", "v12/v13 RLE16 极速压缩（5倍提速）" } },
+            { "feat_rle16_d", new[] { "v12/v13 firmware'de ekran verisini %80+ sıkıştırarak USB ve 2.4G'de çok daha akıcı FPS sağlar.", "Compresses TFT frames by 80%+ on v12/v13 firmware for silky-smooth FPS over USB & 2.4G.", "在 v12/v13 固件上压缩 80%+ 帧数据，实现 USB 与 2.4G 高帧率刷新。" } },
+            { "feat_clk_sync", new[] { "Bağlantıda & 15 Dk'da Bir Otomatik Saat Eşitleme", "Instant Reconnect & 15-Min Auto Clock Sync", "重连即刻同步 & 每15分钟自动校时" } },
+            { "feat_clk_sync_d", new[] { "Klavye USB/2.4G/BT ile her bağlandığında ve 15 dakikada bir saati sıfırlanmadan otomatik eşitler.", "Immediately syncs PC time on every reconnect/mode switch and every 15 minutes so clock stays accurate.", "每次重连或切换模式及每 15 分钟自动同步电脑时间，防止时钟归零。" } },
+            { "feat_hotkeys", new[] { "Global Klavye Kısayolları (Oyun İçi Çalışır)", "Global Keyboard Hotkeys (Works In-Game)", "全局快捷键（游戏内可用）" } },
+            { "feat_hotkeys_d", new[] { "Ctrl+Alt+Sağ/Sol (Ekran), Ctrl+Alt+B (Karart), Ctrl+Alt+N (Yerleşik OSD), Ctrl+Alt+P (Pomodoro), Ctrl+Alt+M (Mikrofon Sustur).", "Ctrl+Alt+Right/Left (Screen), Ctrl+Alt+B (Blank), Ctrl+Alt+N (Native OSD), Ctrl+Alt+P (Pomodoro), Ctrl+Alt+M (Mic Mute).", "Ctrl+Alt+左右(切屏)、Ctrl+Alt+B(熄屏)、Ctrl+Alt+N(原生OSD)、Ctrl+Alt+P(番茄钟)、Ctrl+Alt+M(麦克风静音)。" } },
+            { "feat_idle_dim", new[] { "Boşta Otomatik Ekran Kısma / Koruma", "Auto Idle Screen Dimming / Saver", "空闲自动降亮 / 护屏模式" } },
+            { "feat_idle_dim_d", new[] { "Bilgisayarda belirlenen süre hareket olmazsa TFT parlaklığını %25'e düşürür, tuşa basınca anında açar.", "Dims the keyboard TFT to 25% when PC is idle and wakes instantly on any keypress or mouse move.", "电脑空闲超过设定时间自动将屏幕亮度降至 25%，按键或移动鼠标立即唤醒。" } },
+            { "feat_game_winlock", new[] { "Oyun Profilinde Otomatik Win Tuşu Kilidi", "Auto WinLock During Game Profiles", "游戏配置自动锁定 Win 键" } },
+            { "feat_game_winlock_d", new[] { "Tanımlı bir oyun açıldığında yanlışlıkla masaüstüne düşmemek için donanım WinLock'u otomatik açar.", "Automatically engages keyboard hardware WinLock when a game profile activates and unlocks on exit.", "进入游戏配置时自动开启硬件 Win 键锁，退出游戏自动解锁。" } },
+
+            // Firmware & Settings
+            { "fw_title", new[] { "GÜVENLİ USB OTA FİRMWARE MERKEZİ (Çift Bank + CRC32 Korumalı)", "SAFE USB OTA FIRMWARE CENTER (Dual-Bank + CRC32 Protected)", "安全 USB OTA 固件中心（双分区 + CRC32 校验防变砖）" } },
+            { "fw_flash_btn", new[] { "SEÇİLİ FİRMWARE'İ KLAVYEYE YÜKLE (SADECE USB KABLOLU)", "FLASH SELECTED FIRMWARE TO KEYBOARD (USB WIRED ONLY)", "刷入所选固件至键盘（仅限 USB 有线模式）" } },
+            { "fw_safety_note", new[] { "Güvenlik: Sadece USB kablolu (PID 5055) modda çalışır. Reset vektörü, VGN X68 VID/PID, KNLT başlığı ve Telink CRC32 doğrulanmadan yükleme başlamaz. Orijinal Stok v0113 her zaman içindedir.", "Safety: USB wired (PID 5055) only. Verifies reset vector, VGN X68 VID/PID, KNLT header & Telink CRC32 before flashing. Original Stock v0113 is always embedded for 1-click restore.", "安全保护：仅支持 USB 有线模式（PID 5055）。刷写前强制验证复位向量、VID/PID、KNLT 头部与 CRC32，内置原厂 v0113 固件可随时一键还原。" } },
+            { "set_lang", new[] { "Uygulama Dili:", "App Language:", "界面语言：" } },
+            { "set_theme", new[] { "Vurgu Rengi Teması:", "Accent Color Theme:", "主题强调色：" } },
+            { "set_export", new[] { "Profili Dışa Aktar (.json)", "Export Profile (.json)", "导出配置 (.json)" } },
+            { "set_import", new[] { "Profili İçe Aktar (.json)", "Import Profile (.json)", "导入配置 (.json)" } }
+        };
+
+        public static string T(string key) {
+            string[] arr;
+            if (Table.TryGetValue(key, out arr)) {
+                int i = (int)Current;
+                if (i >= 0 && i < arr.Length) return arr[i];
+                return arr[0];
+            }
+            return key;
+        }
+
+        public static string LangCode(AppLang l) {
+            return l == AppLang.EN ? "en" : (l == AppLang.ZH ? "zh" : "tr");
+        }
+
+        public static AppLang ParseLang(string s) {
+            if (string.Equals(s, "en", StringComparison.OrdinalIgnoreCase)) return AppLang.EN;
+            if (string.Equals(s, "zh", StringComparison.OrdinalIgnoreCase)) return AppLang.ZH;
+            return AppLang.TR;
+        }
+    }
+}

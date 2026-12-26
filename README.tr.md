@@ -1,4 +1,4 @@
-# VGN X68 Hub v4.0 PRO & Özel Firmware v13
+# VGN X68 Hub v4.1 PRO & Özel Firmware v13
 
 > [English (README.md)](README.md) | **Türkçe** | [简体中文 (README.zh-CN.md)](README.zh-CN.md)
 

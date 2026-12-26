@@ -68,7 +68,7 @@ namespace VgnX68Hub {
 
         public string Language = "tr";           // tr, en, zh
         public int AccentThemeIndex = 0;         // 0=VGN Cyan, 1=VGN Crimson, 2=Emerald, 3=Violet, 4=Amber, 5=Polar Ice
-        public int KeyboardColorway = 0;         // 0=Retro (Subor), 1=Obsidian Carbon, 2=Polar White
+        public int KeyboardColorway = 0;         // 0=VGN x Subor Original, 1=Retro Cream, 2=Obsidian Dark, 3=Polar White
         public int ActiveMode = 10;              // Default: O01 (#011) LOQ Pro Carbon (or T01 #001)
         public bool AutoSpotify = true;
         public int SpotifyMode = 30;             // Default: M01 (#031) Real-Cover Media Glass
@@ -105,7 +105,7 @@ namespace VgnX68Hub {
         public double WeatherLon = 37.3825;
 
         // Tools & Personalization
-        public string StickyNote = "VGN X68 Hub v4.0 PRO";
+        public string StickyNote = "VGN X68 Hub v4.1 PRO";
         public string CountdownLabel = "HEDEF";
         public string CountdownDate = DateTime.Now.AddDays(30).ToString("yyyy-MM-dd");
         public int PomodoroMinutes = 25;
@@ -174,7 +174,7 @@ namespace VgnX68Hub {
                     else if (k == "EnableIdleDimming" && bool.TryParse(v, out bv)) c.EnableIdleDimming = bv;
                     else if (k == "IdleDimMinutes" && int.TryParse(v, out iv)) c.IdleDimMinutes = Math.Max(1, Math.Min(60, iv));
                     else if (k == "EnableToasts" && bool.TryParse(v, out bv)) c.EnableToasts = bv;
-                    else if (k == "KeyboardColorway" && int.TryParse(v, out iv)) c.KeyboardColorway = Math.Max(0, Math.Min(2, iv));
+                    else if (k == "KeyboardColorway" && int.TryParse(v, out iv)) c.KeyboardColorway = Math.Max(0, Math.Min(3, iv));
                     else if (k == "ToastVolume" && bool.TryParse(v, out bv)) c.ToastVolume = bv;
                     else if (k == "ToastMicMute" && bool.TryParse(v, out bv)) c.ToastMicMute = bv;
                     else if (k == "ToastLockKeys" && bool.TryParse(v, out bv)) c.ToastLockKeys = bv;
@@ -386,7 +386,7 @@ namespace VgnX68Hub {
         public string SwLastLap = "--:--.-";
 
         // User Custom Text
-        public string StickyNote = "VGN X68 Hub v4.0 PRO";
+        public string StickyNote = "VGN X68 Hub v4.1 PRO";
         public string CountdownLabel = "HEDEF";
         public DateTime CountdownTarget = DateTime.Now.AddDays(30);
         public string QuoteText = "Odaklan, üret, başar.";
@@ -1917,7 +1917,7 @@ namespace VgnX68Hub {
                 var req = (HttpWebRequest)WebRequest.Create(url);
                 req.Timeout = 5000; req.ReadWriteTimeout = 5000;
                 req.AutomaticDecompression = DecompressionMethods.None;
-                req.UserAgent = "VGN-X68-Hub/4.0";
+                req.UserAgent = "VGN-X68-Hub/4.1";
                 string json;
                 using (var resp = (HttpWebResponse)req.GetResponse())
                 using (var sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
@@ -1993,7 +1993,7 @@ namespace VgnX68Hub {
                 var req = (HttpWebRequest)WebRequest.Create(url);
                 req.Timeout = 5000; req.ReadWriteTimeout = 5000;
                 req.AutomaticDecompression = DecompressionMethods.None;
-                req.UserAgent = "VGN-X68-Hub/4.0";
+                req.UserAgent = "VGN-X68-Hub/4.1";
                 string json;
                 using (var resp = (HttpWebResponse)req.GetResponse())
                 using (var sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))

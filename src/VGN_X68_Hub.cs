@@ -1058,16 +1058,16 @@ namespace VgnX68Hub {
         }
 
         void ApplyKeyboardColorway(int cwIdx, bool save = true) {
-            cwIdx = Math.Max(0, Math.Min(2, cwIdx));
+            cwIdx = Math.Max(0, Math.Min(3, cwIdx));
             _ctx.Cfg.KeyboardColorway = cwIdx;
             if (save) _ctx.Cfg.Save();
             var cw = (X68Colorway)cwIdx;
             if (_dashKb != null) { _dashKb.Colorway = cw; _dashKb.Invalidate(); }
             if (_rgbKb != null) { _rgbKb.Colorway = cw; _rgbKb.Invalidate(); }
             _suppressEvents = true;
-            if (_cmbDashColorway != null) _cmbDashColorway.SelectedIndex = cwIdx;
-            if (_cmbRgbColorway != null) _cmbRgbColorway.SelectedIndex = cwIdx;
-            if (_cmbSetColorway != null) _cmbSetColorway.SelectedIndex = cwIdx;
+            if (_cmbDashColorway != null && cwIdx < _cmbDashColorway.Items.Count) _cmbDashColorway.SelectedIndex = cwIdx;
+            if (_cmbRgbColorway != null && cwIdx < _cmbRgbColorway.Items.Count) _cmbRgbColorway.SelectedIndex = cwIdx;
+            if (_cmbSetColorway != null && cwIdx < _cmbSetColorway.Items.Count) _cmbSetColorway.SelectedIndex = cwIdx;
             _suppressEvents = false;
         }
 
@@ -1077,9 +1077,9 @@ namespace VgnX68Hub {
             var hero = MkCard(18, 16, 872, 294);
             hero.Controls.Add(MkAccentHdr(Loc.T("dash_stage"), 14, 10, 620, 18, 8.5f));
             hero.Controls.Add(new Label { Text = Loc.T("kb_colorway"), Location = new Point(642, 10), Size = new Size(88, 18), Font = new Font("Segoe UI", 8f), ForeColor = FgMuted, TextAlign = ContentAlignment.MiddleRight });
-            _cmbDashColorway = MkCombo(734, 7, 126);
-            _cmbDashColorway.Items.AddRange(new object[] { "Retro Subor", "Obsidian Dark", "Polar White" });
-            _cmbDashColorway.SelectedIndex = Math.Max(0, Math.Min(2, _ctx.Cfg.KeyboardColorway));
+            _cmbDashColorway = MkCombo(724, 7, 136);
+            _cmbDashColorway.Items.AddRange(new object[] { "VGN × Subor", "Retro Cream", "Obsidian Dark", "Polar White" });
+            _cmbDashColorway.SelectedIndex = Math.Max(0, Math.Min(3, _ctx.Cfg.KeyboardColorway));
             _cmbDashColorway.SelectedIndexChanged += (s, e) => { if (!_suppressEvents) ApplyKeyboardColorway(_cmbDashColorway.SelectedIndex); };
             hero.Controls.Add(_cmbDashColorway);
 
@@ -1250,9 +1250,9 @@ namespace VgnX68Hub {
             _btnPaintArrows = MkBtn("Oklar", 286, 7, 50, 26, (s, e) => PaintKeyGroup(new[] { 57, 65, 66, 67 }));
             _btnPaintAll = MkBtn("Tümü", 340, 7, 50, 26, (s, e) => PaintAllKeys(_rgbColor));
             _btnEraser = MkBtn("Silgi", 394, 7, 48, 26, (s, e) => { _rgbKb.EraserMode = !_rgbKb.EraserMode; _btnEraser.ForeColor = _rgbKb.EraserMode ? Color.OrangeRed : Color.White; });
-            _cmbRgbColorway = MkCombo(448, 8, 104);
-            _cmbRgbColorway.Items.AddRange(new object[] { "Retro Subor", "Obsidian", "Polar White" });
-            _cmbRgbColorway.SelectedIndex = Math.Max(0, Math.Min(2, _ctx.Cfg.KeyboardColorway));
+            _cmbRgbColorway = MkCombo(448, 8, 106);
+            _cmbRgbColorway.Items.AddRange(new object[] { "VGN × Subor", "Retro Cream", "Obsidian", "Polar White" });
+            _cmbRgbColorway.SelectedIndex = Math.Max(0, Math.Min(3, _ctx.Cfg.KeyboardColorway));
             _cmbRgbColorway.SelectedIndexChanged += (s, e) => { if (!_suppressEvents) ApplyKeyboardColorway(_cmbRgbColorway.SelectedIndex); };
             stage.Controls.AddRange(new Control[] { _btnPaintWasd, _btnPaintArrows, _btnPaintAll, _btnEraser, _cmbRgbColorway });
             _lblKbHover = MkAccentHdr(Loc.T("rgb_mode_19_hint"), 558, 11, 304, 20, 8.0f);
@@ -1916,11 +1916,27 @@ namespace VgnX68Hub {
             });
             fw.Controls.Add(_cmbFwPreset); fw.Controls.Add(_btnFwBrowse);
 
-            _txtFwResult = new TextBox { Location = new Point(14, 112), Size = new Size(504, 260), Multiline = true, ReadOnly = true, BackColor = BgInput, ForeColor = FgText, Font = new Font("Consolas", 8.8f), BorderStyle = BorderStyle.FixedSingle };
-            _prgFw = new ProgressBar { Location = new Point(14, 386), Size = new Size(504, 22) };
-            _btnFlash = MkBtn("🚀 " + Loc.T("fw_flash_btn"), 14, 422, 504, 44, OnFlashClick, true);
+            _txtFwResult = new TextBox { Location = new Point(14, 112), Size = new Size(504, 178), Multiline = true, ReadOnly = true, BackColor = BgInput, ForeColor = FgText, Font = new Font("Consolas", 8.6f), BorderStyle = BorderStyle.FixedSingle };
+            _prgFw = new ProgressBar { Location = new Point(14, 300), Size = new Size(504, 20) };
+            _btnFlash = MkBtn("🚀 " + Loc.T("fw_flash_btn"), 14, 330, 504, 42, OnFlashClick, true);
             fw.Controls.AddRange(new Control[] { _txtFwResult, _prgFw, _btnFlash });
-            fw.Controls.Add(new Label { Text = Loc.T("fw_safety_note"), Location = new Point(14, 478), Size = new Size(504, 130), Font = new Font("Segoe UI", 8.2f), ForeColor = FgMuted });
+
+            // Crystal-Clear 4-Step Safe Flashing Guide Card (So any user on GitHub flashes safely!)
+            var guide = MkCard(14, 384, 504, 224);
+            guide.Controls.Add(MkAccentHdr("📋 ADIM ADIM GÜVENLİ FİRMWARE YÜKLEME REHBERİ", 12, 10, 480, 18, 8.6f));
+            guide.Controls.Add(new Label {
+                Text =
+                    "1. USB-C Kabloyu Bağlayın: Klavyeyi doğrudan bilgisayarın USB portuna takın.\n" +
+                    "   (Güvenlik gereği 2.4GHz / Bluetooth üzerinden firmware yüklenmez!)\n\n" +
+                    "2. Sol Yan Anahtarı 'USB' Yapın: Klavyenin sol kenarındaki 3 konumlu anahtarı\n" +
+                    "   ortadaki USB konumuna alın.\n\n" +
+                    "3. Sürüm Seçin: Canlı ekran + Saat koruması için 'v13 Pro' önerilir.\n" +
+                    "   İstediğiniz zaman 'Orijinal Stok v0113' ile fabrika haline dönebilirsiniz.\n\n" +
+                    "4. Yükle (~12 sn): Yükleme bitip klavye kendi kendine yeniden başlayana kadar\n" +
+                    "   kabloyu ÇEKMEYİN ve tuşlara basmayın. Zaten v13 yüklüyse tekrar gerekmez!",
+                Location = new Point(12, 34), Size = new Size(480, 180), Font = new Font("Segoe UI", 8.2f), ForeColor = Color.FromArgb(210, 224, 245)
+            });
+            fw.Controls.Add(guide);
             p.Controls.Add(fw);
 
             // Right Top: Appearance, Keyboard Colorway & Language
@@ -1935,8 +1951,8 @@ namespace VgnX68Hub {
 
             set.Controls.Add(new Label { Text = Loc.T("kb_colorway"), Location = new Point(14, 76), Size = new Size(120, 20), ForeColor = FgMuted });
             _cmbSetColorway = MkCombo(140, 72, 168);
-            _cmbSetColorway.Items.AddRange(new object[] { "Retro Subor", "Obsidian Dark", "Polar White" });
-            _cmbSetColorway.SelectedIndex = Math.Max(0, Math.Min(2, _ctx.Cfg.KeyboardColorway));
+            _cmbSetColorway.Items.AddRange(new object[] { "VGN × Subor (Orijinal)", "Retro Cream", "Obsidian Dark", "Polar White" });
+            _cmbSetColorway.SelectedIndex = Math.Max(0, Math.Min(3, _ctx.Cfg.KeyboardColorway));
             _cmbSetColorway.SelectedIndexChanged += (s, e) => { if (!_suppressEvents) ApplyKeyboardColorway(_cmbSetColorway.SelectedIndex); };
             set.Controls.Add(_cmbSetColorway);
 
@@ -2009,14 +2025,48 @@ namespace VgnX68Hub {
         }
         void OnFlashClick(object sender, EventArgs e) {
             if (_selectedFwBytes == null || X68Ota.IsFlashing) return;
-            if (MessageBox.Show("Firmware klavyeye yüklenecek:\n" + _selectedFwName + "\n\n• Klavye USB kablo ile bağlı olmalı.\n• ~12 sn boyunca kabloyu ÇEKMEYİN.\n\nDevam edilsin mi?", "OTA Onayı", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+            uint targetCrc = BitConverter.ToUInt32(_selectedFwBytes, _selectedFwBytes.Length - 4);
+            bool alreadySame = (X68Ota.LastKnownCrc != 0 && X68Ota.LastKnownCrc == targetCrc);
+            string whatChanges = targetCrc == X68Ota.CRC_V13
+                ? "• RLE16 Turbo (5×–24× hızlı canlı ekran) + 0 Flash yıpranması\n• Sadece OSD Kilidi (bozuk ek ekranlar & Fn+PgUp/PgDn çakışması kaldırılır)\n• BT / 2.4GHz saat sıfırlanma koruması (PCF8563 VL kontrolü)"
+                : targetCrc == X68Ota.CRC_STOCK
+                ? "• Orijinal fabrika VGN v0113 yazılımına 1 tıkla tam geri dönüş"
+                : "• Seçili özel VGN X68 firmware sürümü (KNLT + VID/PID + CRC32 doğrulandı)";
+
+            // Guided Pre-Flight Safety Checklist Dialog!
+            using (var dlg = new Form {
+                Text = "Güvenli Firmware Yükleme — Ön Kontrol", Size = new Size(490, 390),
+                StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog,
+                MaximizeBox = false, MinimizeBox = false, BackColor = BgCard, ForeColor = FgText, Font = new Font("Segoe UI", 9f)
+            }) {
+                dlg.Controls.Add(new Label { Text = "🛡️ YÜKLEME ÖNCESİ GÜVENLİK KONTROLÜ", Location = new Point(18, 14), Size = new Size(444, 22), ForeColor = Accent, Font = new Font("Segoe UI", 10f, FontStyle.Bold) });
+                dlg.Controls.Add(new Label {
+                    Text = string.Format("Hedef Dosya : {0}\nTelink CRC32: 0x{1:X8} (Doğrulandı ✓){2}", _selectedFwName, targetCrc,
+                        alreadySame ? "\n⚠ DİKKAT: Klavyenizde zaten bu sürüm yüklü — tekrar yüklemenize gerek yok!" : ""),
+                    Location = new Point(18, 44), Size = new Size(444, alreadySame ? 64 : 42),
+                    ForeColor = alreadySame ? Color.Gold : Color.LimeGreen, Font = new Font("Consolas", 8.6f, FontStyle.Bold)
+                });
+                dlg.Controls.Add(new Label { Text = "Neler Değişecek:\n" + whatChanges, Location = new Point(18, 114), Size = new Size(444, 72), ForeColor = Color.FromArgb(215, 226, 246), Font = new Font("Segoe UI", 8.4f) });
+
+                var c1 = new CheckBox { Text = "1. Klavyem USB-C kablo ile doğrudan PC'ye bağlı ve sol anahtar 'USB' konumunda.", Location = new Point(18, 198), Size = new Size(444, 24), ForeColor = Color.White };
+                var c2 = new CheckBox { Text = "2. ~12 sn süren yükleme boyunca kabloyu çekmeyeceğimi ve bekleyeceğimi onaylıyorum.", Location = new Point(18, 228), Size = new Size(444, 24), ForeColor = Color.White };
+                var c3 = new CheckBox { Text = "3. Orijinal Stok v0113'ün her zaman uygulama içinde hazır olduğunu biliyorum.", Location = new Point(18, 258), Size = new Size(444, 24), ForeColor = Color.LightGreen };
+                var btnGo = MkBtn("🚀 GÜVENLİ YÜKLEMEYİ BAŞLAT", 18, 298, 286, 40, (s2, e2) => { dlg.DialogResult = DialogResult.OK; dlg.Close(); }, true);
+                var btnCancel = MkBtn("İptal", 314, 298, 146, 40, (s2, e2) => { dlg.DialogResult = DialogResult.Cancel; dlg.Close(); });
+                btnGo.Enabled = false;
+                EventHandler chkUpd = (s2, e2) => { btnGo.Enabled = c1.Checked && c2.Checked && c3.Checked; };
+                c1.CheckedChanged += chkUpd; c2.CheckedChanged += chkUpd; c3.CheckedChanged += chkUpd;
+                dlg.Controls.AddRange(new Control[] { c1, c2, c3, btnGo, btnCancel });
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+            }
+
             SetOtaEnabled(false); _prgFw.Value = 0; byte[] fwCopy = _selectedFwBytes;
             ThreadPool.QueueUserWorkItem(_ => {
                 string err;
                 bool ok = X68Ota.FlashFirmware(fwCopy, (pct, msg) => { if (IsHandleCreated && !IsDisposed) BeginInvoke((Action)(() => { _prgFw.Value = Math.Max(0, Math.Min(100, pct)); _lblFwInstalled.Text = msg; })); }, out err);
                 if (IsHandleCreated && !IsDisposed) BeginInvoke((Action)(() => {
                     SetOtaEnabled(true);
-                    if (ok) { _ctx.RecordDetectedFwCrc(BitConverter.ToUInt32(fwCopy, fwCopy.Length - 4)); MessageBox.Show("Firmware başarıyla yüklendi ve klavye yeniden başladı!", "Başarılı", MessageBoxButtons.OK, MessageBoxIcon.Information); _ctx.ForceRefreshFrame(); RefreshInstalledFw(); }
+                    if (ok) { _ctx.RecordDetectedFwCrc(BitConverter.ToUInt32(fwCopy, fwCopy.Length - 4)); MessageBox.Show("Firmware başarıyla yüklendi ve klavye yeniden başladı!\nCanlı ekran otomatik olarak devreye girecektir.", "Başarılı", MessageBoxButtons.OK, MessageBoxIcon.Information); _ctx.ForceRefreshFrame(); RefreshInstalledFw(); }
                     else { _lblFwInstalled.Text = "OTA Hatası!"; MessageBox.Show(err, "OTA Hatası", MessageBoxButtons.OK, MessageBoxIcon.Error); }
                 }));
             });
@@ -2061,6 +2111,8 @@ namespace VgnX68Hub {
         }
 
         public void UpdateLiveUi(string conn, LiveState s, StreamStats st) {
+            // Guard against UpdateLiveUi racing with RebuildAllPages
+            if (_dCpuVal == null || _dCpuVal.IsDisposed || _picMiniTft == null || _picMiniTft.IsDisposed) return;
             _lblRailConn.Text = conn;
             _lblTopCpu.Text = string.Format("CPU {0}°", s.CpuTemp > 0 ? s.CpuTemp.ToString() : "--");
             _lblTopCpu.ForeColor = s.CpuTemp >= 80 ? Color.OrangeRed : Color.Cyan;

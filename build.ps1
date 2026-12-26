@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  Zero-dependency 1-click build script for VGN X68 Hub v4.0 PRO & Setup Installer.
+  Zero-dependency 1-click build script for VGN X68 Hub v4.1 PRO & Setup Installer.
   Uses Windows' built-in .NET Framework 4.x x64 C# compiler (csc.exe) — no Visual Studio required!
 #>
 $ErrorActionPreference = "Stop"

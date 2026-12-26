@@ -4,9 +4,15 @@ using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 
 namespace VgnX68Hub {
-    // ==================== HARDWARE-VERIFIED VGN X68 68-KEY LAYOUT + REAL FN SHORTCUTS ====================
-    public enum X68KeyRole { Alpha, Modifier, Accent }
-    public enum X68Colorway { Retro = 0, Obsidian = 1, Polar = 2 }
+    // ==================== HARDWARE-VERIFIED VGN x SUBOR X68 68-KEY LAYOUT + REAL FN SHORTCUTS ====================
+    // Physical layout verified against real VGN x Subor X68 photo & stock-v0113.bin matrix (f:0x38ED4):
+    //   Row 0 (y=0): ESC..BKSP (0..15u) + INS (15.25u) + PGUP (16.25u)
+    //   Row 1 (y=1): TAB..\    (0..15u) + DEL (15.25u) + PGDN (16.25u)
+    //   Row 2 (y=2): CAPS..ENT (0..15u) + [ 1.06" 160x96 TFT DISPLAY SCREEN at x=15.25..17.25 ]
+    //   Row 3 (y=3): LSH..RSH  (0..15u) + UP arrow (15.25u) + X68 3-LED indicator (16.25u)
+    //   Row 4 (y=4): CTRL..RC  (0..13.75u) + 0.5u blocker + LEFT (14.25u) DOWN (15.25u) RIGHT (16.25u)
+    public enum X68KeyRole { Alpha, LeftMod, RightMod, EnterKey, NavTop, Arrow }
+    public enum X68Colorway { SuborOriginal = 0, RetroCream = 1, Obsidian = 2, Polar = 3 }
 
     public struct X68KeySpec {
         public int Idx;       // 0..67
@@ -29,10 +35,11 @@ namespace VgnX68Hub {
     }
 
     public static class VgnX68Layout {
-        // Exact 68 keys verified against stock-v0113.bin matrix (f:0x38ED4) & physical 346.8x113.8mm VGN X68!
+        // Exact 68 keys in strict 0..67 index order (Keys[i].Idx == i!) matching physical VGN x Subor X68:
+        // INS/PGUP at Row 0 (y=0), DEL/PGDN at Row 1 (y=1), 1.06" TFT SCREEN at Row 2 (y=2, next to ENTER)!
         public static readonly X68KeySpec[] Keys = new X68KeySpec[] {
-            // Row 0 (14 keys + 2.00u top-right 1.06" TFT screen at x=15.25..17.25)
-            new X68KeySpec(0,  16, "ESC",  0.00f, 0f, 1.00f, X68KeyRole.Accent,   "` / ~", "` / ~"),
+            // Row 0 main (0..13)
+            new X68KeySpec(0,  16, "ESC",  0.00f, 0f, 1.00f, X68KeyRole.RightMod, "` / ~", "` / ~"),
             new X68KeySpec(1,  17, "1",    1.00f, 0f, 1.00f, X68KeyRole.Alpha,    "F1", "F1", "Parlaklık -", "Display Bright -"),
             new X68KeySpec(2,  18, "2",    2.00f, 0f, 1.00f, X68KeyRole.Alpha,    "F2", "F2", "Parlaklık +", "Display Bright +"),
             new X68KeySpec(3,  19, "3",    3.00f, 0f, 1.00f, X68KeyRole.Alpha,    "F3", "F3", "Mission Control", "Mission Control"),
@@ -45,10 +52,10 @@ namespace VgnX68Hub {
             new X68KeySpec(10, 26, "0",   10.00f, 0f, 1.00f, X68KeyRole.Alpha,    "F10", "F10", "Sesi Kapat", "Mute"),
             new X68KeySpec(11, 27, "-",   11.00f, 0f, 1.00f, X68KeyRole.Alpha,    "F11", "F11", "Ses -", "Volume -"),
             new X68KeySpec(12, 28, "=",   12.00f, 0f, 1.00f, X68KeyRole.Alpha,    "F12", "F12", "Ses +", "Volume +"),
-            new X68KeySpec(13, 29, "⌫",   13.00f, 0f, 2.00f, X68KeyRole.Modifier, "3sn: Fabrika Sıfırla", "Hold 3s: Factory Reset"),
+            new X68KeySpec(13, 29, "⌫",   13.00f, 0f, 2.00f, X68KeyRole.RightMod, "3sn: Fabrika Sıfırla", "Hold 3s: Factory Reset"),
 
-            // Row 1 (14 main + INS, PGUP)
-            new X68KeySpec(14, 32, "TAB",  0.00f, 1f, 1.50f, X68KeyRole.Modifier, "Mod 19 Tek Tuş Kayıt", "Mode 19 Per-Key Save"),
+            // Row 1 main (14..27) + Top-Right Nav Row 0 (28=INS, 29=PGUP at y=0!)
+            new X68KeySpec(14, 32, "TAB",  0.00f, 1f, 1.50f, X68KeyRole.LeftMod,  "Mod 19 Tek Tuş Kayıt", "Mode 19 Per-Key Save"),
             new X68KeySpec(15, 33, "Q",    1.50f, 1f, 1.00f, X68KeyRole.Alpha),
             new X68KeySpec(16, 34, "W",    2.50f, 1f, 1.00f, X68KeyRole.Alpha,    "WASD ↔ Ok Tuşları", "Swap WASD ↔ Arrows"),
             new X68KeySpec(17, 35, "E",    3.50f, 1f, 1.00f, X68KeyRole.Alpha),
@@ -61,12 +68,12 @@ namespace VgnX68Hub {
             new X68KeySpec(24, 42, "P",   10.50f, 1f, 1.00f, X68KeyRole.Alpha),
             new X68KeySpec(25, 43, "[",   11.50f, 1f, 1.00f, X68KeyRole.Alpha),
             new X68KeySpec(26, 44, "]",   12.50f, 1f, 1.00f, X68KeyRole.Alpha),
-            new X68KeySpec(27, 45, "\\",  13.50f, 1f, 1.50f, X68KeyRole.Modifier),
-            new X68KeySpec(28, 30, "INS", 15.25f, 1f, 1.00f, X68KeyRole.Modifier, "RGB Efekt Değiştir", "Cycle RGB Effect"),
-            new X68KeySpec(29, 62, "PGUP",16.25f, 1f, 1.00f, X68KeyRole.Modifier, "v13: OSD Kilitli", "v13: OSD Locked"),
+            new X68KeySpec(27, 45, "\\",  13.50f, 1f, 1.50f, X68KeyRole.RightMod),
+            new X68KeySpec(28, 30, "INS", 15.25f, 0f, 1.00f, X68KeyRole.NavTop,   "RGB Efekt Değiştir", "Cycle RGB Effect"),
+            new X68KeySpec(29, 62, "PGUP",16.25f, 0f, 1.00f, X68KeyRole.NavTop,   "v13: OSD Kilitli", "v13: OSD Locked"),
 
-            // Row 2 (13 main + DEL, PGDN)
-            new X68KeySpec(30, 48, "CAPS", 0.00f, 2f, 1.75f, X68KeyRole.Modifier),
+            // Row 2 main (30..42) + Top-Right Nav Row 1 (43=DEL, 44=PGDN at y=1!) — TFT sits at Row 2 (y=2)!
+            new X68KeySpec(30, 48, "CAPS", 0.00f, 2f, 1.75f, X68KeyRole.LeftMod),
             new X68KeySpec(31, 49, "A",    1.75f, 2f, 1.00f, X68KeyRole.Alpha,    "Windows Modu", "Windows Mode"),
             new X68KeySpec(32, 50, "S",    2.75f, 2f, 1.00f, X68KeyRole.Alpha,    "macOS Modu", "macOS Mode"),
             new X68KeySpec(33, 51, "D",    3.75f, 2f, 1.00f, X68KeyRole.Alpha),
@@ -78,12 +85,12 @@ namespace VgnX68Hub {
             new X68KeySpec(39, 57, "L",    9.75f, 2f, 1.00f, X68KeyRole.Alpha),
             new X68KeySpec(40, 58, ";",   10.75f, 2f, 1.00f, X68KeyRole.Alpha),
             new X68KeySpec(41, 59, "'",   11.75f, 2f, 1.00f, X68KeyRole.Alpha),
-            new X68KeySpec(42, 61, "↵ ENTER",12.75f,2f, 2.25f, X68KeyRole.Accent),
-            new X68KeySpec(43, 46, "DEL", 15.25f, 2f, 1.00f, X68KeyRole.Modifier, "RGB Aç / Kapat", "Toggle RGB On/Off"),
-            new X68KeySpec(44, 63, "PGDN",16.25f, 2f, 1.00f, X68KeyRole.Modifier, "v13: OSD Kilitli", "v13: OSD Locked"),
+            new X68KeySpec(42, 61, "↵ ENTER",12.75f,2f,2.25f, X68KeyRole.EnterKey),
+            new X68KeySpec(43, 46, "DEL", 15.25f, 1f, 1.00f, X68KeyRole.NavTop,   "RGB Aç / Kapat", "Toggle RGB On/Off"),
+            new X68KeySpec(44, 63, "PGDN",16.25f, 1f, 1.00f, X68KeyRole.NavTop,   "v13: OSD Kilitli", "v13: OSD Locked"),
 
-            // Row 3 (12 main + UP)
-            new X68KeySpec(45, 64, "⇧ SHIFT", 0.00f, 3f, 2.25f, X68KeyRole.Modifier),
+            // Row 3 (12 main + UP arrow directly under TFT screen!)
+            new X68KeySpec(45, 64, "⇧ SHIFT", 0.00f, 3f, 2.25f, X68KeyRole.LeftMod),
             new X68KeySpec(46, 66, "Z",     2.25f, 3f, 1.00f, X68KeyRole.Alpha,   "BT1 / 3sn Eşleştir", "BT1 / Hold 3s Pair"),
             new X68KeySpec(47, 67, "X",     3.25f, 3f, 1.00f, X68KeyRole.Alpha,   "BT2 / 3sn Eşleştir", "BT2 / Hold 3s Pair"),
             new X68KeySpec(48, 68, "C",     4.25f, 3f, 1.00f, X68KeyRole.Alpha,   "BT3 / 3sn Eşleştir", "BT3 / Hold 3s Pair"),
@@ -94,26 +101,26 @@ namespace VgnX68Hub {
             new X68KeySpec(53, 73, ",",     9.25f, 3f, 1.00f, X68KeyRole.Alpha),
             new X68KeySpec(54, 74, ".",    10.25f, 3f, 1.00f, X68KeyRole.Alpha),
             new X68KeySpec(55, 75, "/",    11.25f, 3f, 1.00f, X68KeyRole.Alpha),
-            new X68KeySpec(56, 77, "⇧ SHIFT",12.25f, 3f, 2.75f, X68KeyRole.Modifier),
-            new X68KeySpec(57, 78, "▲",    15.25f, 3f, 1.00f, X68KeyRole.Accent,  "RGB Parlaklık +", "RGB Brightness +"),
+            new X68KeySpec(56, 77, "⇧ SHIFT",12.25f,3f, 2.75f, X68KeyRole.RightMod),
+            new X68KeySpec(57, 78, "▲",    15.25f, 3f, 1.00f, X68KeyRole.Arrow,   "RGB Parlaklık +", "RGB Brightness +"),
 
-            // Row 4 (7 main + 0.5u blocker + 3 arrows)
-            new X68KeySpec(58, 80, "CTRL",  0.00f, 4f, 1.25f, X68KeyRole.Modifier),
-            new X68KeySpec(59, 81, "WIN",   1.25f, 4f, 1.25f, X68KeyRole.Modifier,"Win Tuşu Kilidi", "Toggle WinLock"),
-            new X68KeySpec(60, 82, "ALT",   2.50f, 4f, 1.25f, X68KeyRole.Modifier),
+            // Row 4 (7 main + 0.5u blocker + 3 arrows aligned with right cluster!)
+            new X68KeySpec(58, 80, "CTRL",  0.00f, 4f, 1.25f, X68KeyRole.LeftMod),
+            new X68KeySpec(59, 81, "WIN",   1.25f, 4f, 1.25f, X68KeyRole.LeftMod, "Win Tuşu Kilidi", "Toggle WinLock"),
+            new X68KeySpec(60, 82, "ALT",   2.50f, 4f, 1.25f, X68KeyRole.LeftMod),
             new X68KeySpec(61, 85, "VGN X68", 3.75f, 4f, 6.25f, X68KeyRole.Alpha, "Renk Paleti Seçici", "Color Palette Picker"),
-            new X68KeySpec(62, 89, "ALT",  10.00f, 4f, 1.25f, X68KeyRole.Modifier),
-            new X68KeySpec(63, 90, "FN",   11.25f, 4f, 1.25f, X68KeyRole.Modifier,"Fn Katmanı", "Fn Layer Key"),
-            new X68KeySpec(64, 92, "CTRL", 12.50f, 4f, 1.25f, X68KeyRole.Modifier),
-            new X68KeySpec(65, 93, "◄",    14.25f, 4f, 1.00f, X68KeyRole.Accent,  "RGB Hızı -", "RGB Speed -"),
-            new X68KeySpec(66, 94, "▼",    15.25f, 4f, 1.00f, X68KeyRole.Accent,  "RGB Parlaklık -", "RGB Brightness -"),
-            new X68KeySpec(67, 95, "►",    16.25f, 4f, 1.00f, X68KeyRole.Accent,  "RGB Hızı +", "RGB Speed +")
+            new X68KeySpec(62, 89, "ALT",  10.00f, 4f, 1.25f, X68KeyRole.RightMod),
+            new X68KeySpec(63, 90, "FN",   11.25f, 4f, 1.25f, X68KeyRole.RightMod,"Fn Katmanı", "Fn Layer Key"),
+            new X68KeySpec(64, 92, "CTRL", 12.50f, 4f, 1.25f, X68KeyRole.RightMod),
+            new X68KeySpec(65, 93, "◄",    14.25f, 4f, 1.00f, X68KeyRole.Arrow,   "RGB Hızı -", "RGB Speed -"),
+            new X68KeySpec(66, 94, "▼",    15.25f, 4f, 1.00f, X68KeyRole.Arrow,   "RGB Parlaklık -", "RGB Brightness -"),
+            new X68KeySpec(67, 95, "►",    16.25f, 4f, 1.00f, X68KeyRole.Arrow,   "RGB Hızı +", "RGB Speed +")
         };
     }
 
-    // ==================== AUTHENTIC VGN X68 INTERACTIVE 68-KEY VISUAL (RETRO / OBSIDIAN / POLAR) ====================
+    // ==================== AUTHENTIC VGN x SUBOR X68 INTERACTIVE 68-KEY VISUAL ====================
     public class VgnX68KeyboardControl : Control {
-        public X68Colorway Colorway = X68Colorway.Retro;
+        public X68Colorway Colorway = X68Colorway.SuborOriginal;
         public bool InteractivePaint = false;
         public bool ShowFnLayer = false;
         public bool MacFnPreview = false;
@@ -142,14 +149,14 @@ namespace VgnX68Hub {
         RectangleF _tftRect;
 
         static readonly Font FKey = new Font("Segoe UI", 7.3f, FontStyle.Bold);
-        static readonly Font FKeySm = new Font("Segoe UI", 6.0f, FontStyle.Bold);
-        static readonly Font FBrand = new Font("Consolas", 6.3f, FontStyle.Bold);
+        static readonly Font FKeySm = new Font("Segoe UI", 5.9f, FontStyle.Bold);
+        static readonly Font FBrand = new Font("Consolas", 6.2f, FontStyle.Bold);
 
         public VgnX68KeyboardControl() {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
             BackColor = Color.FromArgb(19, 24, 36);
             Cursor = Cursors.Hand;
-            for (int i = 0; i < 68; i++) PerKeyColors[i] = 0xFF6A2Bu;
+            for (int i = 0; i < 68; i++) PerKeyColors[i] = 0x00D4FFu;
         }
 
         public bool NeedsContinuousAnimation {
@@ -190,7 +197,7 @@ namespace VgnX68Hub {
         Color ComputeKeyRgb(int idx) {
             if (ShowFnLayer) {
                 var k = VgnX68Layout.Keys[idx];
-                if (idx == 63) return AccentColor;
+                if (k.Idx == 63) return AccentColor;
                 string fn = k.GetFnDesc(MacFnPreview);
                 return !string.IsNullOrEmpty(fn) ? Color.FromArgb(255, 195, 45) : Color.Empty;
             }
@@ -214,13 +221,36 @@ namespace VgnX68Hub {
         }
 
         void GetColorwayPalette(X68KeyRole role, out Color skirtTop, out Color skirtBot, out Color dishTop, out Color dishBot, out Color legend) {
-            if (Colorway == X68Colorway.Retro) {
-                // Authentic VGN X68 Retro Edition (Subor/Famicom inspired: Warm Cream + Retro Cool Grey + Vermilion Orange-Red!)
-                if (role == X68KeyRole.Accent) {
+            if (Colorway == X68Colorway.SuborOriginal) {
+                // EXACT VGN x Subor X68 "Back In The Game" Original Colorway!
+                if (role == X68KeyRole.EnterKey) {
+                    skirtTop = Color.FromArgb(228, 198, 28); skirtBot = Color.FromArgb(196, 166, 18);
+                    dishTop  = Color.FromArgb(250, 228, 62); dishBot  = Color.FromArgb(240, 212, 42);
+                    legend   = Color.FromArgb(52, 34, 102);
+                } else if (role == X68KeyRole.RightMod) {
+                    skirtTop = Color.FromArgb(218, 60, 128); skirtBot = Color.FromArgb(182, 42, 102);
+                    dishTop  = Color.FromArgb(246, 86, 154); dishBot  = Color.FromArgb(232, 68, 138);
+                    legend   = Color.White;
+                } else if (role == X68KeyRole.LeftMod || role == X68KeyRole.Arrow) {
+                    skirtTop = Color.FromArgb(72, 206, 198); skirtBot = Color.FromArgb(52, 174, 168);
+                    dishTop  = Color.FromArgb(116, 236, 228); dishBot  = Color.FromArgb(92, 220, 212);
+                    legend   = Color.FromArgb(40, 34, 86);
+                } else if (role == X68KeyRole.NavTop) {
+                    skirtTop = Color.FromArgb(88, 104, 218); skirtBot = Color.FromArgb(66, 80, 186);
+                    dishTop  = Color.FromArgb(118, 134, 246); dishBot  = Color.FromArgb(100, 116, 232);
+                    legend   = Color.White;
+                } else {
+                    // Deep Indigo-Purple Alphas + Spacebar
+                    skirtTop = Color.FromArgb(58, 40, 112); skirtBot = Color.FromArgb(40, 26, 82);
+                    dishTop  = Color.FromArgb(82, 60, 146); dishBot  = Color.FromArgb(66, 46, 124);
+                    legend   = Color.FromArgb(245, 248, 255);
+                }
+            } else if (Colorway == X68Colorway.RetroCream) {
+                if (role == X68KeyRole.EnterKey || role == X68KeyRole.Arrow) {
                     skirtTop = Color.FromArgb(204, 66, 36); skirtBot = Color.FromArgb(160, 44, 22);
                     dishTop  = Color.FromArgb(234, 86, 48); dishBot  = Color.FromArgb(212, 68, 34);
                     legend   = Color.FromArgb(255, 248, 240);
-                } else if (role == X68KeyRole.Modifier) {
+                } else if (role == X68KeyRole.LeftMod || role == X68KeyRole.RightMod || role == X68KeyRole.NavTop) {
                     skirtTop = Color.FromArgb(124, 130, 140); skirtBot = Color.FromArgb(94, 100, 110);
                     dishTop  = Color.FromArgb(148, 154, 164); dishBot  = Color.FromArgb(130, 136, 146);
                     legend   = Color.FromArgb(30, 34, 42);
@@ -230,12 +260,11 @@ namespace VgnX68Hub {
                     legend   = Color.FromArgb(36, 40, 48);
                 }
             } else if (Colorway == X68Colorway.Polar) {
-                // VGN X68 Polar White / Ice Blue Edition
-                if (role == X68KeyRole.Accent) {
+                if (role == X68KeyRole.EnterKey || role == X68KeyRole.Arrow) {
                     skirtTop = Color.FromArgb(28, 138, 184); skirtBot = Color.FromArgb(18, 102, 142);
                     dishTop  = Color.FromArgb(46, 168, 218); dishBot  = Color.FromArgb(32, 146, 194);
                     legend   = Color.White;
-                } else if (role == X68KeyRole.Modifier) {
+                } else if (role != X68KeyRole.Alpha) {
                     skirtTop = Color.FromArgb(186, 204, 220); skirtBot = Color.FromArgb(156, 176, 196);
                     dishTop  = Color.FromArgb(212, 228, 242); dishBot  = Color.FromArgb(196, 214, 230);
                     legend   = Color.FromArgb(28, 42, 62);
@@ -245,14 +274,13 @@ namespace VgnX68Hub {
                     legend   = Color.FromArgb(30, 38, 52);
                 }
             } else {
-                // VGN X68 Obsidian Carbon (Dark Slate + Charcoal Modifiers + Accent-colored Esc/Enter/Arrows)
-                if (role == X68KeyRole.Accent) {
+                // Obsidian Dark
+                if (role == X68KeyRole.EnterKey || role == X68KeyRole.Arrow) {
                     skirtTop = Color.FromArgb(Math.Max(20, AccentColor.R * 3 / 5), Math.Max(20, AccentColor.G * 3 / 5), Math.Max(20, AccentColor.B * 3 / 5));
                     skirtBot = Color.FromArgb(Math.Max(12, AccentColor.R * 2 / 5), Math.Max(12, AccentColor.G * 2 / 5), Math.Max(12, AccentColor.B * 2 / 5));
                     dishTop  = Color.FromArgb(Math.Max(30, AccentColor.R * 4 / 5), Math.Max(30, AccentColor.G * 4 / 5), Math.Max(30, AccentColor.B * 4 / 5));
-                    dishBot  = skirtTop;
-                    legend   = Color.White;
-                } else if (role == X68KeyRole.Modifier) {
+                    dishBot  = skirtTop; legend = Color.White;
+                } else if (role != X68KeyRole.Alpha) {
                     skirtTop = Color.FromArgb(36, 42, 54); skirtBot = Color.FromArgb(24, 28, 38);
                     dishTop  = Color.FromArgb(48, 55, 70); dishBot  = Color.FromArgb(38, 44, 58);
                     legend   = Color.FromArgb(196, 208, 226);
@@ -281,15 +309,18 @@ namespace VgnX68Hub {
             g.Clear(BackColor);
 
             float padX = 12f, padY = 8f;
-            float u = Math.Min((Width - padX * 2) / 18.21f, (Height - padY * 2) / 5.96f);
-            float caseW = 18.21f * u, caseH = 5.96f * u;
+            float u = Math.Min((Width - padX * 2) / 18.45f, (Height - padY * 2) / 5.96f);
+            float caseW = 18.45f * u, caseH = 5.96f * u;
             float caseX = (Width - caseW) / 2f, caseY = (Height - caseH) / 2f;
-            float fieldX = caseX + 0.48f * u, fieldY = caseY + 0.48f * u;
+            float fieldX = caseX + 0.62f * u, fieldY = caseY + 0.48f * u;
 
-            // 1. Authentic VGN X68 Gasket-Mount Chassis (Matches selected colorway!)
+            // 1. Authentic VGN x Subor X68 Chassis
             var caseRect = new RectangleF(caseX, caseY, caseW, caseH);
             Color cTop, cBot, cRim, badgeCol;
-            if (Colorway == X68Colorway.Retro) {
+            if (Colorway == X68Colorway.SuborOriginal) {
+                cTop = Color.FromArgb(182, 244, 240); cBot = Color.FromArgb(140, 214, 212);
+                cRim = Color.FromArgb(218, 252, 250); badgeCol = Color.FromArgb(52, 46, 102);
+            } else if (Colorway == X68Colorway.RetroCream) {
                 cTop = Color.FromArgb(218, 214, 204); cBot = Color.FromArgb(174, 170, 160);
                 cRim = Color.FromArgb(242, 239, 232); badgeCol = Color.FromArgb(88, 92, 100);
             } else if (Colorway == X68Colorway.Polar) {
@@ -299,27 +330,36 @@ namespace VgnX68Hub {
                 cTop = Color.FromArgb(40, 46, 60); cBot = Color.FromArgb(20, 24, 34);
                 cRim = Color.FromArgb(74, 86, 112); badgeCol = Color.FromArgb(132, 146, 172);
             }
-            // Drop shadow under board
-            using (var shPath = RoundPath(new RectangleF(caseX + 2, caseY + 4, caseW, caseH), 12f))
+            using (var shPath = RoundPath(new RectangleF(caseX + 2, caseY + 4, caseW, caseH), 11f))
             using (var shBr = new SolidBrush(Color.FromArgb(90, 0, 0, 0))) g.FillPath(shBr, shPath);
 
-            using (var gp = RoundPath(caseRect, 11f)) {
+            using (var gp = RoundPath(caseRect, 10f)) {
                 using (var br = new LinearGradientBrush(caseRect, cTop, cBot, 90f)) g.FillPath(br, gp);
                 using (var rim = new Pen(cRim, 1.3f)) g.DrawPath(rim, gp);
             }
-            // Subtle recessed dark PC switch plate well
-            var wellRect = new RectangleF(fieldX - 3.5f, fieldY - 3.5f, 17.25f * u + 7f, 5.00f * u + 7f);
-            using (var gp = RoundPath(wellRect, 6f))
-            using (var br = new SolidBrush(Color.FromArgb(18, 20, 26))) g.FillPath(br, gp);
 
-            // 2. Top-Right 1.06" 160x96 Flush Acrylic TFT Screen Module (Crisp, NO foggy triangle!)
-            var bezelRect = new RectangleF(fieldX + 15.25f * u + 1f, fieldY + 1f, 2.00f * u - 2f, 1.00f * u - 2f);
-            _tftRect = bezelRect;
-            using (var gp = RoundPath(bezelRect, 4.5f)) {
-                using (var br = new SolidBrush(Color.FromArgb(8, 10, 14))) g.FillPath(br, gp);
-                using (var rim = new Pen(Color.FromArgb(58, 66, 82), 1.0f)) g.DrawPath(rim, gp);
+            // Left-bezel physical 3-mode switch detail (BT / USB / 2.4G — exact VGN X68 signature!)
+            var swRect = new RectangleF(caseX + 0.14f * u, fieldY + 0.15f * u, 0.26f * u, 1.45f * u);
+            using (var gp = RoundPath(swRect, 3f)) {
+                using (var br = new SolidBrush(Color.FromArgb(48, 56, 78))) g.FillPath(br, gp);
+                using (var rim = new Pen(Color.FromArgb(100, 120, 160), 0.9f)) g.DrawPath(rim, gp);
             }
-            var lcdRect = new RectangleF(fieldX + 15.46f * u, fieldY + 0.08f * u, 1.58f * u, 0.84f * u);
+            using (var kn = new SolidBrush(Color.FromArgb(220, 230, 245)))
+                g.FillRectangle(kn, swRect.X + 2f, swRect.Y + swRect.Height * 0.38f, swRect.Width - 4f, swRect.Height * 0.24f);
+
+            // Recessed dark switch-plate well
+            var wellRect = new RectangleF(fieldX - 3.5f, fieldY - 3.5f, 17.25f * u + 7f, 5.00f * u + 7f);
+            using (var gp = RoundPath(wellRect, 5.5f))
+            using (var br = new SolidBrush(Color.FromArgb(16, 18, 26))) g.FillPath(br, gp);
+
+            // 2. AUTHENTIC ROW-2 1.06" 160x96 TFT DISPLAY MODULE (Right beside ENTER, directly below DEL/PGDN, above UP arrow!)
+            var bezelRect = new RectangleF(fieldX + 15.25f * u + 1f, fieldY + 2.00f * u + 1.5f, 2.00f * u - 2f, 1.00f * u - 3f);
+            _tftRect = bezelRect;
+            using (var gp = RoundPath(bezelRect, 4.0f)) {
+                using (var br = new SolidBrush(Color.FromArgb(8, 10, 14))) g.FillPath(br, gp);
+                using (var rim = new Pen(Color.FromArgb(62, 70, 88), 1.1f)) g.DrawPath(rim, gp);
+            }
+            var lcdRect = new RectangleF(bezelRect.X + 0.18f * u, bezelRect.Y + 0.06f * u, bezelRect.Width - 0.36f * u, bezelRect.Height - 0.12f * u);
             if (_liveTft != null) {
                 g.InterpolationMode = InterpolationMode.NearestNeighbor;
                 g.PixelOffsetMode = PixelOffsetMode.Half;
@@ -328,21 +368,20 @@ namespace VgnX68Hub {
             } else {
                 using (var br = new SolidBrush(Color.FromArgb(12, 16, 24))) g.FillRectangle(br, lcdRect);
             }
-            // Clean 1px top bezel highlight
             using (var hi = new Pen(Color.FromArgb(45, 255, 255, 255), 1f))
                 g.DrawLine(hi, bezelRect.Left + 4, bezelRect.Top + 1.5f, bezelRect.Right - 4, bezelRect.Top + 1.5f);
 
-            // 3. Hardware VGN X68 Micro-Badge + 3 Status LEDs (x=16.25, y=3.00)
+            // 3. Hardware X68 Status LEDs beside UP arrow (x=16.25, y=3.00)
             float badgeX = fieldX + 16.25f * u, badgeY = fieldY + 3.00f * u;
-            using (var br = new SolidBrush(Color.FromArgb(24, 28, 36)))
+            using (var br = new SolidBrush(Color.FromArgb(24, 28, 38)))
             using (var gp = RoundPath(new RectangleF(badgeX + 2f, badgeY + 2f, u - 4f, u - 4f), 4f)) g.FillPath(br, gp);
-            using (var b = new SolidBrush(badgeCol))
+            using (var b = new SolidBrush(badgeCol == Color.FromArgb(52, 46, 102) ? Color.FromArgb(148, 232, 228) : badgeCol))
                 g.DrawString("X68", FBrand, b, badgeX + u * 0.14f, badgeY + u * 0.16f);
-            DrawMicroLed(g, badgeX + u * 0.22f, badgeY + u * 0.66f, CapsLedOn ? Color.FromArgb(255, 200, 40) : Color.FromArgb(46, 52, 64));
-            DrawMicroLed(g, badgeX + u * 0.48f, badgeY + u * 0.66f, WinLockLedOn ? Color.FromArgb(255, 84, 62) : Color.FromArgb(46, 52, 64));
-            DrawMicroLed(g, badgeX + u * 0.74f, badgeY + u * 0.66f, ConnectedLedOn ? Color.FromArgb(0, 232, 148) : Color.FromArgb(46, 52, 64));
+            DrawMicroLed(g, badgeX + u * 0.22f, badgeY + u * 0.66f, CapsLedOn ? Color.FromArgb(255, 200, 40) : Color.FromArgb(48, 54, 68));
+            DrawMicroLed(g, badgeX + u * 0.48f, badgeY + u * 0.66f, WinLockLedOn ? Color.FromArgb(255, 84, 62) : Color.FromArgb(48, 54, 68));
+            DrawMicroLed(g, badgeX + u * 0.74f, badgeY + u * 0.66f, ConnectedLedOn ? Color.FromArgb(0, 232, 148) : Color.FromArgb(48, 54, 68));
 
-            // 4. All 68 Authentic Sculpted PBT Keycaps + Subtle Plate RGB Underglow
+            // 4. All 68 Sculpted Keycaps + Plate RGB Halo
             using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) {
                 for (int i = 0; i < 68; i++) {
                     var k = VgnX68Layout.Keys[i];
@@ -350,38 +389,41 @@ namespace VgnX68Hub {
                     _keyRects[i] = kr;
                     Color kc = ComputeKeyRgb(i);
 
-                    // Soft recessed plate RGB bleed around key skirt
                     if (kc != Color.Empty) {
                         var glowR = new RectangleF(kr.X - 1.2f, kr.Y - 1.2f, kr.Width + 2.4f, kr.Height + 2.4f);
                         using (var gp = RoundPath(glowR, 4.5f))
-                        using (var gb = new SolidBrush(Color.FromArgb(ShowFnLayer ? 175 : 135, kc))) g.FillPath(gb, gp);
+                        using (var gb = new SolidBrush(Color.FromArgb(ShowFnLayer ? 185 : 135, kc))) g.FillPath(gb, gp);
                     }
 
                     Color skT, skB, diT, diB, leg;
                     GetColorwayPalette(k.Role, out skT, out skB, out diT, out diB, out leg);
 
-                    // In Mode 19 Per-Key Painter, tint top surface slightly so painted keys are immediately visible on light keycaps too!
                     if (PreviewRgbMode == 19 && !ShowFnLayer && kc != Color.Empty) {
-                        diT = Blend(diT, kc, Colorway == X68Colorway.Obsidian ? 0.32f : 0.42f);
-                        diB = Blend(diB, kc, Colorway == X68Colorway.Obsidian ? 0.25f : 0.36f);
+                        diT = Blend(diT, kc, 0.40f); diB = Blend(diB, kc, 0.34f);
                     } else if (ShowFnLayer && kc != Color.Empty) {
-                        diT = Blend(diT, kc, 0.35f);
-                        diB = Blend(diB, kc, 0.28f);
+                        diT = Blend(diT, kc, 0.38f); diB = Blend(diB, kc, 0.30f);
                     }
 
                     using (var gp = RoundPath(kr, 4.0f)) {
                         using (var sk = new LinearGradientBrush(kr, skT, skB, 90f)) g.FillPath(sk, gp);
-                        Color brdCol = (i == _hoveredKey) ? AccentColor : Color.FromArgb(40, 0, 0, 0);
-                        using (var brd = new Pen(brdCol, i == _hoveredKey ? 1.7f : 0.8f)) g.DrawPath(brd, gp);
+                        Color brdCol = (i == _hoveredKey) ? AccentColor : Color.FromArgb(45, 0, 0, 0);
+                        using (var brd = new Pen(brdCol, i == _hoveredKey ? 1.8f : 0.8f)) g.DrawPath(brd, gp);
                     }
 
-                    // Sculpted cylindrical top keycap dish
                     var dish = new RectangleF(kr.X + 2.6f, kr.Y + 1.8f, Math.Max(4, kr.Width - 5.2f), Math.Max(4, kr.Height - 5.8f));
                     using (var gp = RoundPath(dish, 2.8f))
                     using (var db = new LinearGradientBrush(dish, diT, diB, 90f)) g.FillPath(db, gp);
 
-                    // Legend (in Obsidian mode subtle RGB shine-through; in Retro/Polar crisp dye-sub PBT legend)
-                    Color legCol = (Colorway == X68Colorway.Obsidian && kc != Color.Empty && k.Role != X68KeyRole.Accent)
+                    // Signature Subor X68 pixel-rainbow accent stripe on left side of Spacebar!
+                    if (Colorway == X68Colorway.SuborOriginal && k.Idx == 61) {
+                        Color[] stripes = { Color.FromArgb(116, 236, 228), Color.FromArgb(248, 224, 62), Color.FromArgb(246, 86, 154), Color.FromArgb(118, 134, 246) };
+                        float sw = dish.Width * 0.06f;
+                        for (int st = 0; st < stripes.Length; st++)
+                            using (var sb = new SolidBrush(stripes[st]))
+                                g.FillRectangle(sb, dish.X + dish.Width * 0.08f + st * sw, dish.Y + 1f, sw, dish.Height - 2f);
+                    }
+
+                    Color legCol = (Colorway == X68Colorway.Obsidian && kc != Color.Empty && k.Role != X68KeyRole.EnterKey)
                         ? Blend(leg, kc, 0.45f) : leg;
                     Font lf = k.Label.Length > 2 ? FKeySm : FKey;
                     using (var lb = new SolidBrush(legCol)) g.DrawString(k.Label, lf, lb, dish, sf);
@@ -394,21 +436,15 @@ namespace VgnX68Hub {
         }
 
         static Color Blend(Color a, Color b, float t) {
-            return Color.FromArgb(
-                (int)(a.R + (b.R - a.R) * t),
-                (int)(a.G + (b.G - a.G) * t),
-                (int)(a.B + (b.B - a.B) * t));
+            return Color.FromArgb((int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));
         }
-
         static void DrawMicroLed(Graphics g, float x, float y, Color col) {
             using (var b = new SolidBrush(col)) g.FillEllipse(b, x, y, 4.4f, 4.4f);
         }
-
         int HitTestKey(Point pt) {
             for (int i = 0; i < 68; i++) if (_keyRects[i].Contains(pt)) return i;
             return -1;
         }
-
         void PaintKeyAt(Point pt) {
             int idx = HitTestKey(pt);
             if (idx < 0) return;
@@ -420,7 +456,6 @@ namespace VgnX68Hub {
                 if (KeyPainted != null) KeyPainted(idx, col);
             }
         }
-
         protected override void OnMouseDown(MouseEventArgs e) {
             base.OnMouseDown(e);
             if (_tftRect.Contains(e.Location)) { if (TftScreenClicked != null) TftScreenClicked(); return; }
@@ -436,7 +471,6 @@ namespace VgnX68Hub {
             if (_mouseDown && InteractivePaint && !ShowFnLayer) PaintKeyAt(e.Location);
         }
         protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); _mouseDown = false; _hoveredKey = -1; Invalidate(); }
-
         protected override void Dispose(bool disposing) {
             if (disposing && _liveTft != null) { _liveTft.Dispose(); _liveTft = null; }
             base.Dispose(disposing);

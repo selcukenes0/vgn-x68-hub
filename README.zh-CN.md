@@ -1,4 +1,4 @@
-# VGN X68 Hub v4.0 PRO 与定制固件 v13
+# VGN X68 Hub v4.1 PRO 与定制固件 v13
 
 > [English (README.md)](README.md) | [Türkçe (README.tr.md)](README.tr.md) | **简体中文**
 

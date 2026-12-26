@@ -721,15 +721,16 @@ namespace VgnX68Hub {
         static void R_E08_MiniKeyMatrix(Graphics g, LiveState s, DateTime now) {
             DrawText(g, "VGN X68 MATRİS", F6B, C_CYAN, 6, 4); DrawRight(g, s.Wpm + " WPM", F6B, C_YELLOW, 154, 4);
             DrawGlassCard(g, 6, 20, 148, 54, 5, Color.FromArgb(16, 20, 30), C_LOQ_BRD, 30);
-            int hot = s.KeyPressedNow ? (Math.Abs(s.LastPressedKeyHint + s.FrameCount * 7) % 60) : -1;
+            int hot = s.KeyPressedNow ? (Math.Abs(s.LastPressedKeyHint) % 68) : -1;
             for (int r = 0; r < 5; r++)
                 for (int c = 0; c < 14; c++) {
                     int idx = r * 14 + c;
-                    bool lit = idx == hot || (s.KeyPressedNow && Math.Abs(idx - hot) == 1);
-                    using (var b = new SolidBrush(lit ? C_CYAN : Color.FromArgb(34, 42, 58)))
+                    bool lit = idx == hot;
+                    using (var b = new SolidBrush(lit ? Color.FromArgb(234, 86, 48) : Color.FromArgb(34, 42, 58)))
                         g.FillRectangle(b, 12 + c * 10, 26 + r * 9, 8, 7);
                 }
-            DrawText(g, "GÜNLÜK: " + s.DailyKeys, F6, C_MUTED, 6, 80); DrawRight(g, now.ToString("HH:mm"), F6B, Color.White, 154, 80);
+            string kbBat = s.KbBatteryPct >= 0 ? (" • KB %" + s.KbBatteryPct) : "";
+            DrawText(g, "TUŞ: " + s.DailyKeys + kbBat, F6, C_MUTED, 6, 80); DrawRight(g, now.ToString("HH:mm"), F6B, Color.White, 154, 80);
         }
 
         static void R_E09_TempPlasmaFlame(Graphics g, LiveState s, DateTime now) {

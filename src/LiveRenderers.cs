@@ -1035,7 +1035,7 @@ namespace VgnX68Hub {
             DrawText(g, "CPU // " + FmtTC(s.CpuTemp), F8, C_CYAN, 6, 24); DrawRight(g, s.CpuUsage + "%", F8, C_YELLOW, 154, 24);
             DrawText(g, "GPU // " + (s.GpuTempOk ? FmtTC(s.GpuTemp) : "--°C"), F8, C_CYAN, 6, 41); DrawRight(g, s.GpuOk ? s.GpuUsage + "%" : "--", F8, C_YELLOW, 154, 41);
             DrawText(g, "VRAM " + FmtVram(s), F7, Color.FromArgb(255, 60, 140), 6, 60); DrawRight(g, FmtW(s), F7, C_ORANGE, 154, 60);
-            DrawGlowingBar(g, 6, 78, 148, 8, s.RamPct, C_CYAN); DrawRight(g, "RAM " + s.RamPct + "%", F55, Color.Black, 148, 78);
+            DrawGlowingBar(g, 6, 78, 148, 8, s.RamPct, C_CYAN); DrawRight(g, "RAM " + s.RamPct + "%", F55, Color.White, 148, 78);
         }
 
         static void R_G07_GtTachometers(Graphics g, LiveState s, DateTime now) {
@@ -1173,7 +1173,13 @@ namespace VgnX68Hub {
             Color mc = MediaCol(s), acc = s.MediaPlaying ? AdaptiveAccent(s.MediaDominantColor, mc) : C_CYAN;
             if (s.MediaPlaying && s.MediaArt != null) {
                 g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                g.DrawImage(s.MediaArt, new Rectangle(0, 0, 160, 96));
+                // Center-crop square cover to 160:96 aspect ratio (never stretch/squish!)
+                int sw = s.MediaArt.Width, sh = s.MediaArt.Height;
+                float targetAsp = 160f / 96f, srcAsp = (float)sw / Math.Max(1, sh);
+                Rectangle srcR = srcAsp < targetAsp
+                    ? new Rectangle(0, Math.Max(0, (sh - (int)(sw / targetAsp)) / 2), sw, Math.Max(1, (int)(sw / targetAsp)))
+                    : new Rectangle(Math.Max(0, (sw - (int)(sh * targetAsp)) / 2), 0, Math.Max(1, (int)(sh * targetAsp)), sh);
+                g.DrawImage(s.MediaArt, new Rectangle(0, 0, 160, 96), srcR, GraphicsUnit.Pixel);
                 using (var ov = new LinearGradientBrush(new Rectangle(0, 0, 160, 96), Color.FromArgb(115, 6, 8, 14), Color.FromArgb(228, 6, 8, 14), 90f))
                     g.FillRectangle(ov, 0, 0, 160, 96);
             } else {
@@ -1201,11 +1207,15 @@ namespace VgnX68Hub {
             }
         }
 
+        static float _vuSmoothL = 0f, _vuSmoothR = 0f;
         static void R_M06_AnalogDualVu(Graphics g, LiveState s, DateTime now) {
+            // Ballistic VU smoothing: fast attack, warm analog release
+            _vuSmoothL = s.AudioPeakL > _vuSmoothL ? (_vuSmoothL * 0.35f + s.AudioPeakL * 0.65f) : (_vuSmoothL * 0.78f + s.AudioPeakL * 0.22f);
+            _vuSmoothR = s.AudioPeakR > _vuSmoothR ? (_vuSmoothR * 0.35f + s.AudioPeakR * 0.65f) : (_vuSmoothR * 0.78f + s.AudioPeakR * 0.22f);
             g.Clear(Color.FromArgb(16, 13, 10));
             DrawText(g, "ANALOG VU METRE", F6B, Color.FromArgb(245, 195, 110), 6, 3); DrawRight(g, now.ToString("HH:mm"), F6B, C_MUTED, 154, 3);
-            DrawVuDial(g, 4, 16, 74, 74, "SOL (L)", s.AudioPeakL);
-            DrawVuDial(g, 82, 16, 74, 74, "SAĞ (R)", s.AudioPeakR);
+            DrawVuDial(g, 4, 16, 74, 74, "SOL (L)", _vuSmoothL);
+            DrawVuDial(g, 82, 16, 74, 74, "SAĞ (R)", _vuSmoothR);
         }
         static void DrawVuDial(Graphics g, int x, int y, int w, int h, string lbl, float lvl) {
             using (var bg = new LinearGradientBrush(new Rectangle(x, y, w, h), Color.FromArgb(245, 224, 175), Color.FromArgb(215, 182, 120), 90f))

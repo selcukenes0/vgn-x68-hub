@@ -13,6 +13,7 @@ New-Item -ItemType Directory -Force -Path "$root\dist" | Out-Null
 Write-Host "[1/2] Compiling VGN_X68_Hub.exe (x64, embedding v13/v12/v11/stock firmwares)..." -ForegroundColor Cyan
 & $csc /nologo /target:winexe /platform:x64 /codepage:65001 /optimize+ /warn:4 `
   /out:"$root\dist\VGN_X68_Hub.exe" /win32icon:"$root\assets\vgn_x68_hub.ico" `
+  /res:"$root\assets\vgn_x68_hub_logo.png,vgn_x68_hub_logo.png" `
   /res:"$root\firmware\stock-v0113-TR-v13.bin,stock-v0113-TR-v13.bin" `
   /res:"$root\firmware\stock-v0113-TR-v12.bin,stock-v0113-TR-v12.bin" `
   /res:"$root\firmware\stock-v0113-TR-v11.bin,stock-v0113-TR-v11.bin" `

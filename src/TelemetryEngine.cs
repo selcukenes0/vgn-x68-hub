@@ -67,7 +67,8 @@ namespace VgnX68Hub {
         public const string AuthorName = "Selçuk Enes Emik";
 
         public string Language = "tr";           // tr, en, zh
-        public int AccentThemeIndex = 0;         // 0=Cyan, 1=ROG Red, 2=Emerald, 3=Violet, 4=Amber, 5=Ice White
+        public int AccentThemeIndex = 0;         // 0=VGN Cyan, 1=VGN Crimson, 2=Emerald, 3=Violet, 4=Amber, 5=Polar Ice
+        public int KeyboardColorway = 0;         // 0=Retro (Subor), 1=Obsidian Carbon, 2=Polar White
         public int ActiveMode = 10;              // Default: O01 (#011) LOQ Pro Carbon (or T01 #001)
         public bool AutoSpotify = true;
         public int SpotifyMode = 30;             // Default: M01 (#031) Real-Cover Media Glass
@@ -173,6 +174,7 @@ namespace VgnX68Hub {
                     else if (k == "EnableIdleDimming" && bool.TryParse(v, out bv)) c.EnableIdleDimming = bv;
                     else if (k == "IdleDimMinutes" && int.TryParse(v, out iv)) c.IdleDimMinutes = Math.Max(1, Math.Min(60, iv));
                     else if (k == "EnableToasts" && bool.TryParse(v, out bv)) c.EnableToasts = bv;
+                    else if (k == "KeyboardColorway" && int.TryParse(v, out iv)) c.KeyboardColorway = Math.Max(0, Math.Min(2, iv));
                     else if (k == "ToastVolume" && bool.TryParse(v, out bv)) c.ToastVolume = bv;
                     else if (k == "ToastMicMute" && bool.TryParse(v, out bv)) c.ToastMicMute = bv;
                     else if (k == "ToastLockKeys" && bool.TryParse(v, out bv)) c.ToastLockKeys = bv;
@@ -244,6 +246,7 @@ namespace VgnX68Hub {
                     var sb = new StringBuilder();
                     sb.AppendLine("Language=" + Language);
                     sb.AppendLine("AccentThemeIndex=" + AccentThemeIndex);
+                    sb.AppendLine("KeyboardColorway=" + KeyboardColorway);
                     sb.AppendLine("ActiveMode=" + ActiveMode);
                     sb.AppendLine("AutoSpotify=" + AutoSpotify);
                     sb.AppendLine("SpotifyMode=" + SpotifyMode);
@@ -336,6 +339,8 @@ namespace VgnX68Hub {
         public string ActiveProfileName = "";
         public bool CapsLockOn, NumLockOn, ScrollLockOn;
         public string KbLayoutCode = "TR";
+        public int KbBatteryPct = -1;
+        public int KbChargeState = 0;
         public bool IsWireless24G;
         public bool IsConnected;
 
@@ -859,7 +864,7 @@ namespace VgnX68Hub {
                 if (IsReady) return;
                 try {
                     string bestName = "GPU", bestLuid = "";
-                    double bestVram = 0; bool isIgpu = false;
+                    double bestDedicated = -1, bestVram = 0; bool isIgpu = true;
                     Guid iid = new Guid("770aae78-f26f-4dba-a829-253c83d1b387");
                     IDXGIFactory1 fac = null;
                     try {
@@ -872,10 +877,16 @@ namespace VgnX68Hub {
                                     if (adp.GetDesc1(out d) == 0 && (d.Flags & 2u) == 0) {
                                         double v = d.DedicatedVideoMemory.ToUInt64() / 1073741824.0;
                                         double sh = d.SharedSystemMemory.ToUInt64() / 1073741824.0;
-                                        if (string.IsNullOrEmpty(bestLuid) || v > bestVram) {
+                                        bool curDiscrete = v >= 0.25;
+                                        bool bestDiscrete = bestDedicated >= 0.25;
+                                        bool better = string.IsNullOrEmpty(bestLuid)
+                                            || (curDiscrete && !bestDiscrete)
+                                            || (curDiscrete == bestDiscrete && v > bestDedicated);
+                                        if (better) {
                                             bestName = ShortenGpu(d.Description ?? "GPU");
-                                            bestVram = v >= 0.25 ? v : sh;
-                                            isIgpu = v < 0.25;
+                                            bestDedicated = v;
+                                            bestVram = curDiscrete ? v : sh;
+                                            isIgpu = !curDiscrete;
                                             bestLuid = string.Format(CultureInfo.InvariantCulture, "luid_0x{0:x8}_0x{1:x8}", (uint)d.AdapterLuidHigh, d.AdapterLuidLow);
                                         }
                                     }
@@ -1237,6 +1248,9 @@ namespace VgnX68Hub {
             } catch { }
         }
 
+        static DateTime _lhmSkipUntilUtc = DateTime.MinValue, _ohmSkipUntilUtc = DateTime.MinValue;
+        public static void ResetWmiBackoff() { _lhmSkipUntilUtc = DateTime.MinValue; _ohmSkipUntilUtc = DateTime.MinValue; }
+
         // Universal Poll: enumerates HWiNFO64, LibreHM, OpenHM, Lenovo WMI (if Lenovo), and individual ACPI Thermal Zones!
         public static void PollTempOnce() {
             var opts = new List<SensorOption>();
@@ -1272,9 +1286,17 @@ namespace VgnX68Hub {
                 }
             }
 
-            // 2. LibreHardwareMonitor & OpenHardwareMonitor WMI (Zero Admin for Hub, ALL PCs!)
-            ScanHmWmi(@"root\LibreHardwareMonitor", "LibreHM", "lhm:", opts, ref f1, ref f2, ref egT, ref egU, ref egW, ref egTok, ref egUok, ref egWok, ref egSrc);
-            ScanHmWmi(@"root\OpenHardwareMonitor",  "OpenHM",  "ohm:", opts, ref f1, ref f2, ref egT, ref egU, ref egW, ref egTok, ref egUok, ref egWok, ref egSrc);
+            // 2. LibreHardwareMonitor & OpenHardwareMonitor WMI (45s backoff when absent -> 0 WMI exception storm!)
+            if (DateTime.UtcNow >= _lhmSkipUntilUtc) {
+                int before = opts.Count;
+                ScanHmWmi(@"root\LibreHardwareMonitor", "LibreHM", "lhm:", opts, ref f1, ref f2, ref egT, ref egU, ref egW, ref egTok, ref egUok, ref egWok, ref egSrc);
+                if (opts.Count == before && !egTok) _lhmSkipUntilUtc = DateTime.UtcNow.AddSeconds(45);
+            }
+            if (DateTime.UtcNow >= _ohmSkipUntilUtc) {
+                int before = opts.Count;
+                ScanHmWmi(@"root\OpenHardwareMonitor",  "OpenHM",  "ohm:", opts, ref f1, ref f2, ref egT, ref egU, ref egW, ref egTok, ref egUok, ref egWok, ref egSrc);
+                if (opts.Count == before && !egTok) _ohmSkipUntilUtc = DateTime.UtcNow.AddSeconds(45);
+            }
 
             // 3. Lenovo GameZone WMI (Gated to Lenovo hardware + Admin!)
             if (_isLenovo && IsAdmin()) {
@@ -1348,21 +1370,41 @@ namespace VgnX68Hub {
             }
         }
 
-        // Combined Universal GPU Read (NVML v2 -> HWiNFO/LibreHM -> DXGI+PDH Universal AMD/Intel/NVIDIA!)
+        // Combined Universal GPU Read (Strictly respects user selection: auto / nvml / ext / pdh!)
         public static bool ReadUniversalGpu(out string model, out string src, out int temp, out bool tempOk, out int usage, out int powerW, out bool powerOk, out double vramU, out double vramT) {
             model = "GPU"; src = "--"; temp = 0; tempOk = false; usage = 0; powerW = 0; powerOk = false; vramU = 0; vramT = 0;
-            string pref = PreferredGpuSourceId;
+            string pref = (PreferredGpuSourceId ?? "auto").ToLowerInvariant();
 
-            if ((pref == "auto" || pref == "nvml") && Nvml.Read(out temp, out usage, out powerW, out powerOk, out vramU, out vramT)) {
-                model = Nvml.ShortGpuName; src = "NVML"; tempOk = temp > 0;
-                return true;
+            if (pref == "nvml") {
+                if (Nvml.Read(out temp, out usage, out powerW, out powerOk, out vramU, out vramT)) {
+                    model = Nvml.ShortGpuName; src = "NVML"; tempOk = temp > 0; return true;
+                }
+                return false;
             }
-            int pU; double pVu, pVt;
-            bool pdhOk = UniversalPdhGpu.Read(out pU, out pVu, out pVt);
+            if (pref == "pdh") {
+                int pU; double pVu, pVt;
+                if (UniversalPdhGpu.Read(out pU, out pVu, out pVt)) {
+                    model = UniversalPdhGpu.ShortName; usage = pU; vramU = pVu; vramT = pVt; src = "DXGI+PDH"; return true;
+                }
+                return false;
+            }
+            if (pref == "ext") {
+                if (ExtGpuTempOk || ExtGpuUsageOk) {
+                    model = UniversalPdhGpu.IsReady ? UniversalPdhGpu.ShortName : "GPU";
+                    temp = ExtGpuTemp; tempOk = ExtGpuTempOk; usage = ExtGpuUsage;
+                    powerW = ExtGpuPowerW; powerOk = ExtGpuPowerOk; src = ExtGpuSource; return true;
+                }
+                return false;
+            }
+            if (Nvml.Read(out temp, out usage, out powerW, out powerOk, out vramU, out vramT)) {
+                model = Nvml.ShortGpuName; src = "NVML"; tempOk = temp > 0; return true;
+            }
+            int aU; double aVu, aVt;
+            bool pdhOk = UniversalPdhGpu.Read(out aU, out aVu, out aVt);
             if (pdhOk || ExtGpuTempOk || ExtGpuUsageOk) {
                 model = UniversalPdhGpu.ShortName;
-                usage = ExtGpuUsageOk ? ExtGpuUsage : pU;
-                vramU = pVu; vramT = pVt;
+                usage = ExtGpuUsageOk ? ExtGpuUsage : aU;
+                vramU = aVu; vramT = aVt;
                 temp = ExtGpuTemp; tempOk = ExtGpuTempOk;
                 powerW = ExtGpuPowerW; powerOk = ExtGpuPowerOk;
                 src = ExtGpuTempOk ? (ExtGpuSource + "+PDH") : "DXGI+PDH";
@@ -1980,6 +2022,8 @@ namespace VgnX68Hub {
                 if (mHr.Success) {
                     string hr = mHr.Groups[1].Value;
                     int hStart = Math.Max(0, Math.Min(23, DateTime.Now.Hour));
+                    var mCurTime = Regex.Match(cur, @"""time""\s*:\s*""\d{4}-\d{2}-\d{2}T(\d{2}):");
+                    if (mCurTime.Success) int.TryParse(mCurTime.Groups[1].Value, out hStart);
                     double[] ht = ParseNumArray(hr, "temperature_2m", 48);
                     for (int i = 0; i < 12; i++) CachedHourlyTemp[i] = (hStart + i < ht.Length) ? (int)Math.Round(ht[hStart + i]) : CachedWeatherTemp;
                     double[] pp = ParseNumArray(hr, "precipitation_probability", 48);
@@ -2007,6 +2051,16 @@ namespace VgnX68Hub {
         }
 
         static string WmoToTr(int code) {
+            if (Loc.Current == AppLang.EN) {
+                if (code == 0) return "Clear"; if (code <= 2) return "Partly Cloudy"; if (code <= 3) return "Cloudy";
+                if (code <= 48) return "Foggy"; if (code <= 57) return "Drizzle"; if (code <= 67) return "Rain";
+                if (code <= 77) return "Snow"; if (code <= 82) return "Showers"; if (code <= 86) return "Snow Showers"; return "Storm";
+            }
+            if (Loc.Current == AppLang.ZH) {
+                if (code == 0) return "晴"; if (code <= 2) return "多云"; if (code <= 3) return "阴";
+                if (code <= 48) return "雾"; if (code <= 57) return "小雨"; if (code <= 67) return "雨";
+                if (code <= 77) return "雪"; if (code <= 82) return "阵雨"; if (code <= 86) return "阵雪"; return "雷暴";
+            }
             if (code == 0) return "Açık";
             if (code <= 2) return "Az Bulutlu";
             if (code == 3) return "Bulutlu";

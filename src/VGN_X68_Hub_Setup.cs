@@ -90,13 +90,23 @@ namespace VgnX68HubSetup {
         void SetProgress(int pct, string msg) { _prg.Value = Math.Max(0, Math.Min(100, pct)); _lblStatus.Text = msg; Application.DoEvents(); }
 
         void KillRunning() {
+            // First signal graceful exit so hidden tray app cleans up its NotifyIcon (zero ghost tray icon!)
+            try {
+                EventWaitHandle ev;
+                if (EventWaitHandle.TryOpenExisting("VGN_X68_Hub_ExitEvent_v4", out ev)) {
+                    using (ev) ev.Set();
+                    Thread.Sleep(600);
+                }
+            } catch { }
             foreach (string name in new[] { "VGN_X68_Hub", "X68Monitor_v3", "X68Monitor_v2", "X68Monitor" }) {
                 foreach (var p in Process.GetProcessesByName(name)) {
-                    try { p.CloseMainWindow(); if (!p.WaitForExit(1200)) p.Kill(); p.WaitForExit(1500); } catch { }
+                    try {
+                        if (!p.HasExited) { p.CloseMainWindow(); if (!p.WaitForExit(1000)) p.Kill(); p.WaitForExit(1200); }
+                    } catch { }
                     finally { try { p.Dispose(); } catch { } }
                 }
             }
-            Thread.Sleep(350);
+            Thread.Sleep(250);
         }
 
         int RunCmd(string file, string args) {
@@ -111,7 +121,7 @@ namespace VgnX68HubSetup {
                 sct.InvokeMember("TargetPath", BindingFlags.SetProperty, null, sc, new object[] { targetPath });
                 sct.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, sc, new object[] { Path.GetDirectoryName(targetPath) });
                 sct.InvokeMember("IconLocation", BindingFlags.SetProperty, null, sc, new object[] { targetPath + ",0" });
-                sct.InvokeMember("Description", BindingFlags.SetProperty, null, sc, new object[] { "VGN X68 Hub v4.0 PRO — 110 Live Screens, RGB Studio & Universal Control" });
+                sct.InvokeMember("Description", BindingFlags.SetProperty, null, sc, new object[] { "VGN X68 Hub v4.1 PRO — 110 Live Screens, RGB Studio & Universal Control" });
                 sct.InvokeMember("Save", BindingFlags.InvokeMethod, null, sc, null);
             } catch { }
         }

@@ -53,19 +53,24 @@ namespace VgnX68Hub {
         public static volatile bool OtaPaused = false;
         public static volatile int KbBatteryPct = -1;
         public static volatile int KbChargeState = 0; // 0=discharging, 1=charging, 2=full
+        static int _consecutiveAckFails = 0;
+        static volatile bool _wirelessSleeping = false;
+        static DateTime _lastWakeProbeUtc = DateTime.MinValue;
+        static DateTime _lastHeartbeatUtc = DateTime.MinValue;
+        static DateTime _lastUsbUpgradeCheckUtc = DateTime.MinValue;
 
         public static string GetConnLabel() {
-            if (!IsConnected) return Loc.T("conn_wait");
+            if (!IsConnected) return _wirelessSleeping ? Loc.T("conn_sleep") : Loc.T("conn_wait");
             string b = KbBatteryPct >= 0 ? string.Format(" ({0}%{1})", KbBatteryPct, KbChargeState == 1 ? "⚡" : "") : "";
             return (IsWireless24G ? Loc.T("conn_24g") : Loc.T("conn_usb")) + b;
         }
 
-        static bool ConnectLocked() {
-            if (OtaPaused) return false;
-            CloseLocked();
+        static List<string> EnumerateX68Paths() {
+            var usbPaths = new List<string>();
+            var w24Paths = new List<string>();
             Guid g; HidD_GetHidGuid(out g);
             IntPtr set = SetupDiGetClassDevs(ref g, IntPtr.Zero, IntPtr.Zero, 0x12);
-            if (set == new IntPtr(-1)) return false;
+            if (set == new IntPtr(-1)) return usbPaths;
             try {
                 var ifd = new SP_DEVINFO { cbSize = (uint)Marshal.SizeOf(typeof(SP_DEVINFO)) };
                 for (uint i = 0; SetupDiEnumDeviceInterfaces(set, IntPtr.Zero, ref g, i, ref ifd); i++) {
@@ -87,31 +92,65 @@ namespace VgnX68Hub {
                                 }
                             }
                             if (!match) continue;
-                            var h = CreateFile(path, GENERIC_RW, FILE_SHARE_RW, IntPtr.Zero, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, IntPtr.Zero);
-                            if (!h.IsInvalid) {
-                                _handle = h;
-                                _stream = new FileStream(h, FileAccess.ReadWrite, 64, true);
-                                IsWireless24G = path.IndexOf("pid_5088", StringComparison.OrdinalIgnoreCase) >= 0;
-                                IsConnected = true;
-                                return true;
-                            }
-                            h.Dispose();
+                            if (path.IndexOf("pid_5055", StringComparison.OrdinalIgnoreCase) >= 0) usbPaths.Add(path);
+                            else w24Paths.Add(path);
                         }
                     } finally { Marshal.FreeHGlobal(buf); }
                 }
             } finally { SetupDiDestroyDeviceInfoList(set); }
+            usbPaths.AddRange(w24Paths); // ALWAYS prioritize USB Wired (PID 5055) over 2.4GHz dongle (PID 5088)!
+            return usbPaths;
+        }
+
+        static bool ConnectLocked() {
+            if (OtaPaused) return false;
+            CloseLocked();
+            var paths = EnumerateX68Paths();
+            foreach (string path in paths) {
+                var h = CreateFile(path, GENERIC_RW, FILE_SHARE_RW, IntPtr.Zero, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, IntPtr.Zero);
+                if (!h.IsInvalid) {
+                    _handle = h;
+                    _stream = new FileStream(h, FileAccess.ReadWrite, 64, true);
+                    IsWireless24G = path.IndexOf("pid_5088", StringComparison.OrdinalIgnoreCase) >= 0;
+                    _consecutiveAckFails = 0;
+                    _wirelessSleeping = false;
+                    IsConnected = true;
+                    return true;
+                }
+                h.Dispose();
+            }
             IsConnected = false;
             return false;
         }
 
+        static void DrainStaleInputLocked() {
+            byte[] trash = new byte[64];
+            for (int i = 0; i < 6; i++) {
+                if (!ReadPacketTimeout(trash, 12)) break;
+            }
+        }
+
         static void CloseLocked() {
             IsConnected = false;
+            KbBatteryPct = -1;
+            KbChargeState = 0;
+            _consecutiveAckFails = 0;
+            _wirelessSleeping = false;
             if (_handle != null && !_handle.IsInvalid && !_handle.IsClosed) { try { CancelIoEx(_handle, IntPtr.Zero); } catch { } }
             if (_stream != null) { try { _stream.Dispose(); } catch { } _stream = null; }
             if (_handle != null) { try { _handle.Dispose(); } catch { } _handle = null; }
         }
         public static void Close() { lock (_lock) { CloseLocked(); } }
         public static bool EnsureConnected() { if (OtaPaused) return false; lock (_lock) { return _stream != null || ConnectLocked(); } }
+        public static void ExitPerKeyLiveRam() {
+            if (OtaPaused) return;
+            lock (_lock) {
+                if (OtaPaused || _stream == null) return;
+                byte[] pkt = new byte[64];
+                pkt[0] = 0x04; pkt[3] = 0x13;
+                WritePacketTimeout(pkt, 250);
+            }
+        }
 
         static bool WritePacketTimeout(byte[] pkt, int timeoutMs) {
             if (_stream == null || _handle == null || _handle.IsInvalid) return false;
@@ -197,6 +236,7 @@ namespace VgnX68Hub {
                     pkt[5] = (byte)(off & 0xFF); pkt[6] = (byte)((off >> 8) & 0xFF);
                     Buffer.BlockCopy(buf, off, pkt, 8, len);
                     if (!WritePacketTimeout(pkt, 300)) { CloseLocked(); return false; }
+                    if (IsWireless24G) Thread.Sleep(2);
                 }
                 return true;
             }
@@ -317,17 +357,72 @@ namespace VgnX68Hub {
             if (OtaPaused || rgb565 == null || rgb565.Length != 30720) return false;
             lock (_lock) {
                 if (OtaPaused) return false;
-                if (_stream == null && !ConnectLocked()) return false;
+
+                // If currently on 2.4GHz, check every 2.5s if user plugged in USB-C wired cable (PID 5055)!
+                if (_stream != null && IsWireless24G && (DateTime.UtcNow - _lastUsbUpgradeCheckUtc).TotalSeconds >= 2.5) {
+                    _lastUsbUpgradeCheckUtc = DateTime.UtcNow;
+                    var paths = EnumerateX68Paths();
+                    if (paths.Count > 0 && paths[0].IndexOf("pid_5055", StringComparison.OrdinalIgnoreCase) >= 0) {
+                        CloseLocked();
+                        prevRgb565 = null;
+                        forceFull = true;
+                    }
+                }
+
+                bool justOpened = false;
+                if (_stream == null) {
+                    if (!ConnectLocked()) { prevRgb565 = null; return false; }
+                    justOpened = true;
+                    prevRgb565 = null;
+                    forceFull = true;
+                }
+
+                // 2.4GHz sleep / power-off recovery: probe gently with 1 ACK packet every 450ms instead of flooding TX queue!
+                if (IsWireless24G && _wirelessSleeping) {
+                    prevRgb565 = null;
+                    if ((DateTime.UtcNow - _lastWakeProbeUtc).TotalMilliseconds < 450) return false;
+                    _lastWakeProbeUtc = DateTime.UtcNow;
+                    byte[] probe = new byte[64], pAck = new byte[64];
+                    probe[0] = 0x04; probe[1] = 0x4C; probe[2] = 0x43; probe[3] = 0x81; probe[4] = 0; probe[7] = 0x04;
+                    if (!WritePacketTimeout(probe, 250)) { CloseLocked(); return false; }
+                    if (!ReadExpectedResponse(pAck, 0x81, -1, 180)) return false;
+                    // Keyboard just woke up on 2.4GHz! Wait for cold-boot LCD init & drain stale packets!
+                    _wirelessSleeping = false;
+                    _consecutiveAckFails = 0;
+                    IsConnected = true;
+                    Thread.Sleep(550);
+                    DrainStaleInputLocked();
+                    forceFull = true;
+                } else if (justOpened) {
+                    // Fresh USB/2.4G handle: allow Telink cold-boot LCD init to finish so first full frame never collides with splash!
+                    Thread.Sleep(IsWireless24G ? 350 : 600);
+                    DrainStaleInputLocked();
+                }
+
                 int dirtyBytes;
                 var packets = EncodeFramePackets(rgb565, prevRgb565, forceFull, allowRle16, out dirtyBytes);
                 byte[] pkt = new byte[64], ack = new byte[64];
                 if (packets.Count == 0) {
-                    pkt[0] = 0x04; pkt[1] = 0x4C; pkt[2] = 0x43; pkt[3] = 0x81; pkt[4] = 0; pkt[7] = 0;
+                    // Request real ACK heartbeat every 1.8s so power-off on 2.4GHz or stalled USB is detected IMMEDIATELY!
+                    bool hbAck = (DateTime.UtcNow - _lastHeartbeatUtc).TotalMilliseconds >= 1800;
+                    pkt[0] = 0x04; pkt[1] = 0x4C; pkt[2] = 0x43; pkt[3] = 0x81; pkt[4] = 0; pkt[7] = hbAck ? (byte)0x04 : (byte)0x00;
                     if (!WritePacketTimeout(pkt, 300)) { CloseLocked(); prevRgb565 = null; return false; }
+                    if (hbAck) {
+                        _lastHeartbeatUtc = DateTime.UtcNow;
+                        if (!ReadExpectedResponse(ack, 0x81, -1, IsWireless24G ? 220 : 180)) {
+                            prevRgb565 = null;
+                            if (++_consecutiveAckFails >= 2) {
+                                if (IsWireless24G) { _wirelessSleeping = true; IsConnected = false; KbBatteryPct = -1; }
+                                else CloseLocked();
+                            }
+                            return false;
+                        }
+                        _consecutiveAckFails = 0;
+                    }
                     stats.PacketsSent = 1; stats.BytesSent = 64; stats.SavedPct = 99;
                     return true;
                 }
-                bool wireless = IsWireless24G, wirelessAckLost = false, anyRle = false;
+                bool wireless = IsWireless24G, ackLost = false, anyRle = false;
                 for (int idx = 0; idx < packets.Count; idx++) {
                     if (OtaPaused) return false;
                     var ep = packets[idx]; if (ep.IsRle16) anyRle = true;
@@ -337,17 +432,31 @@ namespace VgnX68Hub {
                     pkt[5] = (byte)(ep.DstOffset & 0xFF); pkt[6] = (byte)((ep.DstOffset >> 8) & 0xFF); pkt[7] = flags;
                     Buffer.BlockCopy(ep.Payload, 0, pkt, 8, ep.PayloadLen);
                     if (ep.PayloadLen < 56) Array.Clear(pkt, 8 + ep.PayloadLen, 56 - ep.PayloadLen);
-                    if (!WritePacketTimeout(pkt, 400)) { CloseLocked(); prevRgb565 = null; return false; }
-                    if (wantAck) { if (!ReadExpectedResponse(ack, 0x81, -1, wireless ? 250 : 200)) { if (wireless) { wirelessAckLost = true; break; } } }
-                    else if (wireless) Thread.Sleep(2);
+                    if (!WritePacketTimeout(pkt, 350)) { CloseLocked(); prevRgb565 = null; return false; }
+                    if (wantAck) {
+                        if (!ReadExpectedResponse(ack, 0x81, -1, wireless ? 250 : 220)) {
+                            ackLost = true; break;
+                        }
+                    } else if (wireless) Thread.Sleep(2);
                 }
-                if (wirelessAckLost) { prevRgb565 = null; return false; }
+                // Treat ACK failure as fatal on BOTH USB & 2.4GHz — NEVER cache an unacknowledged frame into prevRgb565!
+                if (ackLost) {
+                    prevRgb565 = null;
+                    if (++_consecutiveAckFails >= 2) {
+                        if (wireless) { _wirelessSleeping = true; IsConnected = false; KbBatteryPct = -1; }
+                        else CloseLocked();
+                    }
+                    return false;
+                }
+                _consecutiveAckFails = 0;
+                _lastHeartbeatUtc = DateTime.UtcNow;
+                IsConnected = true;
                 if (prevRgb565 == null || prevRgb565.Length != 30720) prevRgb565 = new byte[30720];
                 Buffer.BlockCopy(rgb565, 0, prevRgb565, 0, 30720);
                 stats.UsedRle16 = anyRle; stats.PacketsSent = packets.Count; stats.BytesSent = packets.Count * 64;
                 int rawPkts = Math.Max(1, (dirtyBytes + 55) / 56);
                 stats.SavedPct = allowRle16 ? Math.Max(0, Math.Min(99, (int)Math.Round(100.0 * (rawPkts - packets.Count) / rawPkts))) : 0;
-                Thread.Sleep(wireless ? 20 : 14);
+                Thread.Sleep(wireless ? 20 : 12);
                 return true;
             }
         }

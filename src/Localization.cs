@@ -10,7 +10,7 @@ namespace VgnX68Hub {
 
         static readonly Dictionary<string, string[]> Table = new Dictionary<string, string[]>(StringComparer.Ordinal) {
             // App & Navigation
-            { "app_title", new[] { "VGN X68 Hub v4.0 PRO — 110 Canlı Ekran • RGB Stüdyosu • Evrensel Kontrol", "VGN X68 Hub v4.0 PRO — 110 Live Screens • RGB Studio • Universal Control", "VGN X68 Hub v4.0 PRO — 110个实时屏幕 • RGB工作室 • 全平台控制" } },
+            { "app_title", new[] { "VGN X68 Hub v4.1 PRO — 110 Canlı Ekran • RGB Stüdyosu • Evrensel Kontrol", "VGN X68 Hub v4.1 PRO — 110 Live Screens • RGB Studio • Universal Control", "VGN X68 Hub v4.1 PRO — 110个实时屏幕 • RGB工作室 • 全平台控制" } },
             { "nav_dashboard", new[] { "Genel Bakış", "Dashboard", "总览面板" } },
             { "nav_screens", new[] { "Canlı Ekranlar (110)", "Live Screens (110)", "实时屏幕 (110)" } },
             { "nav_rgb", new[] { "Klavye, RGB & Fn", "Keyboard, RGB & Fn", "键盘、RGB 与 Fn" } },
@@ -23,6 +23,7 @@ namespace VgnX68Hub {
 
             // Connection & Top Header
             { "conn_wait", new[] { "Klavye bekleniyor...", "Waiting for keyboard...", "等待连接键盘..." } },
+            { "conn_sleep", new[] { "2.4G Uyku / Kapalı — Bekleniyor", "2.4G Sleep / Off — Waiting", "2.4G 休眠 / 关机 — 等待唤醒" } },
             { "conn_usb", new[] { "USB Kablolu • Bağlı", "USB Wired • Connected", "USB 有线 • 已连接" } },
             { "conn_24g", new[] { "2.4G Kablosuz • Bağlı", "2.4G Wireless • Connected", "2.4G 无线 • 已连接" } },
             { "conn_bt", new[] { "Bluetooth • Bağlı", "Bluetooth • Connected", "蓝牙 • 已连接" } },
@@ -138,8 +139,9 @@ namespace VgnX68Hub {
             { "fw_safety_note", new[] { "Güvenlik: Sadece USB kablolu (PID 5055) modda çalışır. Reset vektörü, VGN X68 VID/PID, KNLT başlığı ve Telink CRC32 doğrulanmadan yükleme başlamaz. Orijinal Stok v0113 her zaman içindedir.", "Safety: USB wired (PID 5055) only. Verifies reset vector, VGN X68 VID/PID, KNLT header & Telink CRC32 before flashing. Original Stock v0113 is always embedded for 1-click restore.", "安全保护：仅支持 USB 有线模式（PID 5055）。刷写前强制验证复位向量、VID/PID、KNLT 头部与 CRC32，内置原厂 v0113 固件可随时一键还原。" } },
             { "set_lang", new[] { "Uygulama Dili:", "App Language:", "界面语言：" } },
             { "set_theme", new[] { "Vurgu Rengi Teması:", "Accent Color Theme:", "主题强调色：" } },
-            { "set_export", new[] { "Profili Dışa Aktar (.json)", "Export Profile (.json)", "导出配置 (.json)" } },
-            { "set_import", new[] { "Profili İçe Aktar (.json)", "Import Profile (.json)", "导入配置 (.json)" } }
+            { "kb_colorway", new[] { "Klavye Rengi:", "Keyboard Colorway:", "键盘配色：" } },
+            { "set_export", new[] { "Profili Dışa Aktar", "Export Profile", "导出配置" } },
+            { "set_import", new[] { "Profili İçe Aktar", "Import Profile", "导入配置" } }
         };
 
         public static string T(string key) {

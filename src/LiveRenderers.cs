@@ -25,12 +25,14 @@ namespace VgnX68Hub {
     }
 
     public static partial class LiveRenderers {
+        public const int ScreenCount = 170; // max ID + 1 (array holds 158 unique, de-duplicated screens)
         public static readonly string[] CategoryKeys = {
             "cat_all", "cat_fav",
-            "cat_T", "cat_O", "cat_G", "cat_M", "cat_K", "cat_S", "cat_H", "cat_P", "cat_R", "cat_E", "cat_F"
+            "cat_T", "cat_O", "cat_G", "cat_M", "cat_K", "cat_S", "cat_H", "cat_P", "cat_R", "cat_E", "cat_F",
+            "cat_N", "cat_B", "cat_A", "cat_D", "cat_C", "cat_L"
         };
 
-        // ==================== SYSTEMATIC 11 CATEGORIES x 10 SCREENS = 110 POLISHED SCREENS ====================
+        // ==================== 158 UNIQUE, DE-DUPLICATED SCREENS ACROSS 17 CATEGORIES ====================
         public static readonly ScreenDef[] Screens = new ScreenDef[] {
             // 01: Telemetri & Donanım Pro (T01-T10, IDs 0-9)
             new ScreenDef(0,  "T01", "cat_T", "Neon Plazma Arklar",            "Neon Plasma Arcs",            "CPU/GPU 4-katman neon ark, GHz, Watt, VRAM, RAM"),
@@ -162,7 +164,67 @@ namespace VgnX68Hub {
             new ScreenDef(106,"F07", "cat_F", "404 Beyin Bulunamadı (BSOD)",   "Mini BSOD 404 Brain Error",   "Komik mini Windows mavi ekran şakası: :( 404_BRAIN_NOT_FOUND"),
             new ScreenDef(107,"F08", "cat_F", "Sonsuz %99 Yükleniyor Şakası",  "Infinite 99.9% Loading",      "Asla %100 olmayan retro yükleme çubuğu ('Az kaldı... söz!')"),
             new ScreenDef(108,"F09", "cat_F", "Chrome Piksel T-Rex Koşusu",    "Chrome Pixel T-Rex Runner",   "Kaktüslerin üstünden otomatik atlayan sonsuz T-Rex koşusu"),
-            new ScreenDef(109,"F10", "cat_F", "UFO İnek Kaçırma Operasyonu",   "UFO Cow Abduction",           "Yeşil çekim ışınıyla şaşkın ineği yukarı çeken piksel UFO")
+            new ScreenDef(109,"F10", "cat_F", "UFO İnek Kaçırma Operasyonu",   "UFO Cow Abduction",           "Yeşil çekim ışınıyla şaşkın ineği yukarı çeken piksel UFO"),
+
+            // 12: Uzay, Doğa & Atmosfer (8 unique — duplicate Aurora & Warp removed!)
+            new ScreenDef(110,"N01", "cat_N", "Güneş Sistemi Yörünge",         "Solar System Orrery",         "Dönen gezegen yörüngeleri, CPU/GPU sıcaklığı ve saat"),
+            new ScreenDef(112,"N03", "cat_N", "Yağmurlu Siber Pencere",        "Rainy Cyberpunk Window",      "Neon şehir ışıkları arkasında canlı yağmur çizgileri"),
+            new ScreenDef(113,"N04", "cat_N", "Kamp Ateşi & Kıvılcımlar",      "Campfire Sparks",             "Sıcak kamp ateşi animasyonu, yükselen kıvılcımlar ve ısı"),
+            new ScreenDef(114,"N05", "cat_N", "Derin Okyanus Sonar",           "Deep Ocean Sonar",            "Dönen yeşil sonar ekranı ve canlı Ping ms göstergesi"),
+            new ScreenDef(115,"N06", "cat_N", "Canlı Ay Fazı Gözlemevi",       "Moon Phase Observatory",      "Gerçek astronomik hesapla güncel ay evresi ve yüzde"),
+            new ScreenDef(117,"N08", "cat_N", "Volkan Lav Termometresi",       "Volcano Lava Telemetry",      "Sıcaklığa göre yükselen dalgalı lav seviyesi"),
+            new ScreenDef(118,"N09", "cat_N", "Sakura Çiçek Yağmuru",          "Sakura Blossom Drift",        "Süzülen pembe kiraz çiçekleri, saat ve hava durumu"),
+            new ScreenDef(119,"N10", "cat_N", "Çöl Kumulları Günbatımı",       "Desert Dunes Sunset",         "Sıcak günbatımı gradyanı ve katmanlı kumul silüetleri"),
+
+            // 13: Odak, İş & Finans (9 unique — duplicate Stopwatch removed!)
+            new ScreenDef(120,"B01", "cat_B", "Canlı Sistem Endeks Tablosu",   "System Market Ticker",        "Borsa ekranı tarzında CPU, GPU, RAM ve WPM satırları"),
+            new ScreenDef(121,"B02", "cat_B", "Yük Mum Grafiği (OHLC)",        "Load Candlestick Chart",      "Son CPU yük değişimlerini mum grafik olarak çizer"),
+            new ScreenDef(122,"B03", "cat_B", "Kaynak Portföy Halkası",        "Resource Portfolio Ring",     "CPU, GPU, RAM ve Disk paylaşımını halka grafikte gösterir"),
+            new ScreenDef(123,"B04", "cat_B", "Pomodoro Sprint Matrisi",       "Pomodoro Sprint Matrix",      "10'lu tamamlanan odak oturumu noktaları ve canlı sayaç"),
+            new ScreenDef(125,"B06", "cat_B", "Derin Odak (Flow) İbresi",      "Deep Work Flow Gauge",        "WPM ve odak durumuna göre 0–100 canlı akış puanı"),
+            new ScreenDef(126,"B07", "cat_B", "Günlük Tuş Hedefi (10K)",       "Daily Keystroke Quota",       "Günlük 10.000 tuş hedefine ilerleme çubuğu ve rekor WPM"),
+            new ScreenDef(127,"B08", "cat_B", "4-4-4 Kutu Nefes Egzersizi",    "Box Breathing Pacer",         "Göz dinlendiren nefes al / tut / ver / dinlen rehberi"),
+            new ScreenDef(128,"B09", "cat_B", "Su İçme Hatırlatıcısı",         "Desk Hydration Tracker",      "Saatlik animasyonlu su seviyesi ve kalan dakika"),
+            new ScreenDef(129,"B10", "cat_B", "Günlük Verimlilik Özeti",       "Daily Productivity Score",    "Tuş, Pomodoro, hava ve klavye pilini tek kartta özetler"),
+
+            // 14: Piksel Sanat & Arcade (7 unique — duplicate Pong/Aquarium/Fireplace removed!)
+            new ScreenDef(130,"A01", "cat_A", "Space Invaders Dalgası",        "Space Invaders Wave",         "Klasik uzaylı dizilimi, lazer atışı ve canlı skor"),
+            new ScreenDef(131,"A02", "cat_A", "Tetris Blok Yığını",            "Tetris Falling Blocks",       "Düşen neon bloklar, CPU tabanlı seviye ve saat"),
+            new ScreenDef(133,"A04", "cat_A", "Yılan (Snake AI)",              "Snake AI Runner",             "Neon çerçevede kendi kendine dolaşan piksel yılan"),
+            new ScreenDef(134,"A05", "cat_A", "Breakout Tuğla Kırma",          "Breakout Brick Smash",        "Renkli tuğlaları kıran retro top ve raket animasyonu"),
+            new ScreenDef(135,"A06", "cat_A", "Flappy Siber Kuş",              "Flappy Cyber Bird",           "Neon boruların arasından süzülen piksel kuş"),
+            new ScreenDef(137,"A08", "cat_A", "Masaüstü Evcil Dost (Pet)",     "Tamagotchi Desk Pet",         "Yazma hızına göre uyuyan, sevinen veya koşan dost"),
+            new ScreenDef(138,"A09", "cat_A", "Retro Arcade Kabini",           "Retro Arcade Cabinet",        "Neon X68 Arcade tabelası ve yanıp sönen INSERT COIN"),
+
+            // 15: Donanım Teşhis & Sistem Pro (9 unique — duplicate Net/Ping removed!)
+            new ScreenDef(140,"D01", "cat_D", "X68 Tam Donanım Pasaportu",     "Full Hardware Passport",      "WIN/MAC, WinLock, CPU/GPU, RAM/Disk, Bağlantı ve Pil"),
+            new ScreenDef(141,"D02", "cat_D", "Termal Isı Haritası",           "Thermal Heatmap Matrix",      "Sıcaklığa göre renk değiştiren 8×4 canlı ısı matrisi"),
+            new ScreenDef(142,"D03", "cat_D", "CPU vs GPU Çift Kadran",        "CPU vs GPU Split Dial",       "Yan yana dairesel CPU ve GPU sıcaklık/yük kadranları"),
+            new ScreenDef(143,"D04", "cat_D", "Bellek Blok Haritası",          "Memory Slab Allocator",       "RAM doluluk oranını 40 hücreli blok haritada gösterir"),
+            new ScreenDef(144,"D05", "cat_D", "Disk Alan Radarı",              "Disk Storage Radar",          "Sistem diski yüzdesi, boş GB alanı ve saat"),
+            new ScreenDef(146,"D07", "cat_D", "Güç & Batarya Akış Şeması",     "Battery & Power Flow",        "AC/Pil durumu, watt tüketimi ve akan enerji noktası"),
+            new ScreenDef(147,"D08", "cat_D", "Aktif Pencere & Kilit Analizi", "Active Window Inspector",     "Öndeki uygulama, klavye dili, OS, WinLock, Caps/Num"),
+            new ScreenDef(148,"D09", "cat_D", "Fan Eğrisi & Termal Nokta",     "Fan Curve Telemetry",         "Canlı fan RPM, sıcaklık eğrisi ve mevcut termal mod"),
+            new ScreenDef(149,"D10", "cat_D", "Sistem Vital EKG",              "System Vital ECG",            "Canlı CPU yüküne göre atan kalp ritmi EKG çizgisi"),
+
+            // 16: Sinematik & Cyber HUD (8 unique — duplicate Terminal & Oscilloscope removed!)
+            new ScreenDef(150,"C01", "cat_C", "Blade Runner Yağmur HUD",       "Blade Runner 2049 Rain",      "Neon yağmur, pembe/camgöbeği HUD ve CPU/GPU kartı"),
+            new ScreenDef(151,"C02", "cat_C", "Tron Işık İzleri",              "Tron Light Trails",           "Perspektif neon ızgara üzerinde akan ışık izleri"),
+            new ScreenDef(152,"C03", "cat_C", "Ark Reaktör Çekirdeği",         "Arc Reactor Core",            "Dönen enerji çekirdeği, CPU yükü ve sıcaklık"),
+            new ScreenDef(154,"C05", "cat_C", "Hologram Tel Küre",             "Hologram Wireframe Globe",    "Dönen 3D görünümlü tel küre, saat ve şehir havası"),
+            new ScreenDef(156,"C07", "cat_C", "Uzay Gemisi Köprüsü",           "Starship Bridge HUD",         "Fütüristik kokpit çerçevesi, saat, kalkan ve güç"),
+            new ScreenDef(157,"C08", "cat_C", "Neon Sinyal Kulesi",            "Neon Signal Tower",           "Yayılan radyo halkaları ve canlı Ping ms değeri"),
+            new ScreenDef(158,"C09", "cat_C", "Kuantum Dalga Girişimi",        "Quantum Wave Interference",   "Üç renkli girişim dalgaları ve canlı saat"),
+            new ScreenDef(159,"C10", "cat_C", "Cyberpunk Barkod Saat",         "Cyberpunk Barcode Clock",     "Sarı dijital saat, dinamik barkod ve CPU ısısı"),
+
+            // 17: Yaşam Tarzı & Estetik (7 unique — duplicate Vinyl, Winter Window & Ripples removed!)
+            new ScreenDef(160,"L01", "cat_L", "Kahve Buharı & Saat",           "Coffee Steam Clock",          "Tüten kahve fincanı, sıcak saat ve 'MOLA VAKTİ'"),
+            new ScreenDef(161,"L02", "cat_L", "Lofi Gece Masası",              "Lofi Night Desk",             "Ay ışığı, masa lambası, saat ve çalan müzik"),
+            new ScreenDef(162,"L03", "cat_L", "Minimalist Zen Dalgaları",      "Minimalist Zen Ripples",      "Huzurlu genişleyen su halkaları ve sade saat"),
+            new ScreenDef(164,"L05", "cat_L", "İstanbul Boğaz Silüeti",        "Bosphorus Skyline",           "Altın ışıklı Boğaz köprüsü silüeti ve saat"),
+            new ScreenDef(165,"L06", "cat_L", "Karlı Dağ Evi",                 "Snowy Mountain Cabin",        "Yağan kar, ışıklı dağ evi, saat ve hava derecesi"),
+            new ScreenDef(168,"L09", "cat_L", "Gün Doğumu Gradyan Saat",       "Sunrise Gradient Clock",      "Sıcak gün doğumu renk geçişi üzerinde dev saat"),
+            new ScreenDef(169,"L10", "cat_L", "Bauhaus Geometrik Sanat",       "Bauhaus Geometric Art",       "Krem zemin üzerinde klasik Bauhaus sanat saati")
         };
 
         public static bool IsNativeMode(int mode) { return mode == 99; }
@@ -170,7 +232,9 @@ namespace VgnX68Hub {
             return mode == 11 || mode == 13 || mode == 20 || mode == 31 || mode == 32 ||
                    mode == 34 || mode == 35 || mode == 36 || mode == 37 || mode == 42 ||
                    mode == 50 || mode == 69 || mode == 80 || mode == 81 || mode == 89 ||
-                   (mode >= 90 && mode <= 98) || (mode >= 100 && mode <= 109);
+                   (mode >= 90 && mode <= 98) || (mode >= 100 && mode <= 119) ||
+                   mode == 127 || (mode >= 130 && mode <= 139) || mode == 141 || mode == 146 || mode == 149 ||
+                   (mode >= 150 && mode <= 159) || mode == 162 || mode == 165 || mode == 166 || mode == 167;
         }
         public static ScreenDef FindById(int id) {
             if (id >= 0 && id < Screens.Length && Screens[id].Id == id) return Screens[id];
@@ -479,11 +543,58 @@ namespace VgnX68Hub {
                 using (var c = new SolidBrush(Color.FromArgb(200, 215, 235))) { g.FillEllipse(c, cx - 6, cy - 4, 9, 7); g.FillEllipse(c, cx - 1, cy - 6, 9, 9); }
             }
         }
+        // Classic Lenovo LOQ geometric vector wordmark (crisp solid white L-O-Q, zero blurry glow on 160x96 TFT)
         static void DrawLoqBadge(Graphics g, int x, int y) {
-            DrawText(g, "L", F8, Color.White, x, y);
-            using (var gl = new Pen(Color.FromArgb(75, C_LOQ_ICE), 3.4f)) g.DrawEllipse(gl, x + 9, y + 2, 7, 7);
-            using (var p = new Pen(C_LOQ_ICE, 1.7f)) g.DrawEllipse(p, x + 9, y + 2, 7, 7);
-            DrawText(g, "Q", F8, Color.White, x + 19, y);
+            var oldSm = g.SmoothingMode;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            float fy = y + 1.5f;
+            float h = 8.4f;
+            float t = 2.0f;
+            using (var wb = new SolidBrush(Color.White)) {
+                // Classic geometric 'L'
+                g.FillRectangle(wb, x, fy, t, h);
+                g.FillRectangle(wb, x, fy + h - t, 6.4f, t);
+
+                // Classic bold 'O' (rounded-square outer minus inner counter for razor-sharp edges)
+                using (var gpO = new GraphicsPath(FillMode.Alternate)) {
+                    gpO.AddArc(x + 8.0f, fy, 4.2f, 4.2f, 180, 90);
+                    gpO.AddArc(x + 12.6f, fy, 4.2f, 4.2f, 270, 90);
+                    gpO.AddArc(x + 12.6f, fy + h - 4.2f, 4.2f, 4.2f, 0, 90);
+                    gpO.AddArc(x + 8.0f, fy + h - 4.2f, 4.2f, 4.2f, 90, 90);
+                    gpO.CloseFigure();
+                    gpO.AddArc(x + 8.0f + t, fy + t, 2.2f, 2.2f, 180, 90);
+                    gpO.AddArc(x + 12.6f + 2.0f - t, fy + t, 2.2f, 2.2f, 270, 90);
+                    gpO.AddArc(x + 12.6f + 2.0f - t, fy + h - t - 2.2f, 2.2f, 2.2f, 0, 90);
+                    gpO.AddArc(x + 8.0f + t, fy + h - t - 2.2f, 2.2f, 2.2f, 90, 90);
+                    gpO.CloseFigure();
+                    g.FillPath(wb, gpO);
+                }
+
+                // Classic bold 'Q' (matching squircle + crisp diagonal tail)
+                using (var gpQ = new GraphicsPath(FillMode.Alternate)) {
+                    float qx = x + 18.6f;
+                    gpQ.AddArc(qx, fy, 4.2f, 4.2f, 180, 90);
+                    gpQ.AddArc(qx + 4.6f, fy, 4.2f, 4.2f, 270, 90);
+                    gpQ.AddArc(qx + 4.6f, fy + h - 4.2f, 4.2f, 4.2f, 0, 90);
+                    gpQ.AddArc(qx, fy + h - 4.2f, 4.2f, 4.2f, 90, 90);
+                    gpQ.CloseFigure();
+                    gpQ.AddArc(qx + t, fy + t, 2.2f, 2.2f, 180, 90);
+                    gpQ.AddArc(qx + 4.6f + 2.0f - t, fy + t, 2.2f, 2.2f, 270, 90);
+                    gpQ.AddArc(qx + 4.6f + 2.0f - t, fy + h - t - 2.2f, 2.2f, 2.2f, 0, 90);
+                    gpQ.AddArc(qx + t, fy + h - t - 2.2f, 2.2f, 2.2f, 90, 90);
+                    gpQ.CloseFigure();
+                    g.FillPath(wb, gpQ);
+
+                    PointF[] tail = {
+                        new PointF(qx + 5.0f, fy + h - 3.3f),
+                        new PointF(qx + 6.5f, fy + h - 4.0f),
+                        new PointF(qx + 9.4f, fy + h + 0.5f),
+                        new PointF(qx + 7.6f, fy + h + 1.0f)
+                    };
+                    g.FillPolygon(wb, tail);
+                }
+            }
+            g.SmoothingMode = oldSm;
         }
         static int AudioBandH(LiveState s, int i, int maxH) {
             float v = (s.AudioBands != null && i < s.AudioBands.Length) ? s.AudioBands[i] : 0f;
@@ -518,22 +629,88 @@ namespace VgnX68Hub {
             return outBuf;
         }
 
-        // ==================== MASTER RENDER DISPATCHER (110 SCREENS + LIVE TOAST OVERLAY!) ====================
+        static Bitmap _contentBuf = new Bitmap(160, 96, PixelFormat.Format24bppRgb);
+
+        // ==================== MASTER RENDER DISPATCHER (150 SCREENS + ZERO-OVERLAP WIN/MAC/WINLOCK BAR + TOASTS!) ====================
         public static void Render(int mode, LiveState s, Bitmap bmp) {
-            using (var g = Graphics.FromImage(bmp)) {
-                g.SmoothingMode = SmoothingMode.AntiAlias;
-                g.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
-                if (s.ScreenBlanked) { g.Clear(Color.Black); return; }
-                g.Clear(C_BG);
-                DateTime now = DateTime.Now;
-
-                if (mode < 50) RenderPart1(mode, g, s, now);
-                else RenderPart2(mode, g, s, now);
-
-                // ROG Azoth-Style Live Event Toast Overlay!
-                if (DateTime.UtcNow < s.ToastUntilUtc && !string.IsNullOrEmpty(s.ToastTitle))
-                    RenderToastOverlay(g, s);
+            if (s.ScreenBlanked) {
+                using (var g = Graphics.FromImage(bmp)) g.Clear(Color.Black);
+                return;
             }
+            DateTime now = DateTime.Now;
+            bool showBar = s.ShowStatusBar && !IsNativeMode(mode);
+
+            if (showBar) {
+                using (var cg = Graphics.FromImage(_contentBuf)) {
+                    cg.SmoothingMode = SmoothingMode.AntiAlias;
+                    cg.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
+                    cg.Clear(C_BG);
+                    DispatchScreen(mode, cg, s, now);
+                }
+                using (var g = Graphics.FromImage(bmp)) {
+                    g.Clear(Color.FromArgb(7, 10, 16));
+                    g.InterpolationMode = InterpolationMode.Bilinear;
+                    g.PixelOffsetMode = PixelOffsetMode.Half;
+                    int barH = 10;
+                    int contentY = s.StatusBarTop ? barH : 0;
+                    g.DrawImage(_contentBuf, new Rectangle(0, contentY, 160, 96 - barH), new Rectangle(0, 0, 160, 96), GraphicsUnit.Pixel);
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    g.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
+                    RenderHardwareStatusBar(g, s, s.StatusBarTop ? 0 : (96 - barH), barH);
+                    if (DateTime.UtcNow < s.ToastUntilUtc && !string.IsNullOrEmpty(s.ToastTitle))
+                        RenderToastOverlay(g, s);
+                }
+            } else {
+                using (var g = Graphics.FromImage(bmp)) {
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    g.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
+                    g.Clear(C_BG);
+                    DispatchScreen(mode, g, s, now);
+                    if (DateTime.UtcNow < s.ToastUntilUtc && !string.IsNullOrEmpty(s.ToastTitle))
+                        RenderToastOverlay(g, s);
+                }
+            }
+        }
+
+        static void DispatchScreen(int mode, Graphics g, LiveState s, DateTime now) {
+            if (mode < 50) RenderPart1(mode, g, s, now);
+            else if (mode < 110) RenderPart2(mode, g, s, now);
+            else if (mode < 150) RenderPart3(mode, g, s, now);
+            else RenderPart4(mode, g, s, now);
+        }
+
+        static void RenderHardwareStatusBar(Graphics g, LiveState s, int y, int h) {
+            using (var bg = new SolidBrush(Color.FromArgb(8, 11, 18))) g.FillRectangle(bg, 0, y, 160, h);
+            using (var ln = new Pen(Color.FromArgb(34, 46, 68), 1f)) {
+                int ly = (y == 0) ? (h - 1) : y;
+                g.DrawLine(ln, 0, ly, 160, ly);
+            }
+            int ty = (y == 0) ? 0 : (y + 1);
+            // 1. OS Mode badge: WIN (blue) or MAC (violet)
+            Color osCol = s.MacModeOn ? Color.FromArgb(196, 132, 252) : Color.FromArgb(56, 189, 248);
+            using (var ob = new SolidBrush(Color.FromArgb(46, osCol))) g.FillRectangle(ob, 2, ty, 24, 9);
+            DrawCenter(g, s.MacModeOn ? "MAC" : "WIN", F55, osCol, 14, ty);
+
+            // 2. WinLock badge: WIN ON (green) vs WIN LOCK (bright red alert!)
+            if (s.WinLockOn) {
+                using (var wb = new SolidBrush(Color.FromArgb(205, 42, 42))) g.FillRectangle(wb, 28, ty, 46, 9);
+                DrawCenter(g, "WIN:LOCK", F55, Color.White, 51, ty);
+            } else {
+                using (var wb = new SolidBrush(Color.FromArgb(28, 34, 197, 94))) g.FillRectangle(wb, 28, ty, 38, 9);
+                DrawCenter(g, "WIN:ON", F55, Color.FromArgb(74, 222, 128), 47, ty);
+            }
+
+            // 3. CapsLock badge (only highlighted when ON)
+            if (s.CapsLockOn) {
+                using (var cb = new SolidBrush(Color.FromArgb(215, 158, 12))) g.FillRectangle(cb, 77, ty, 26, 9);
+                DrawCenter(g, "CAPS", F55, Color.Black, 90, ty);
+            }
+
+            // 4. Connection + KB Battery on right
+            string link = s.IsConnected ? (s.IsWireless24G ? "2.4G" : "USB") : "OFF";
+            string bat = s.KbBatteryPct >= 0 ? (" " + s.KbBatteryPct + "%") : "";
+            Color lkCol = s.IsConnected ? (s.IsWireless24G ? Color.FromArgb(251, 191, 36) : Color.FromArgb(74, 222, 128)) : Color.FromArgb(148, 163, 184);
+            DrawRight(g, link + bat, F55, lkCol, 158, ty);
         }
 
         static void RenderToastOverlay(Graphics g, LiveState s) {
@@ -792,7 +969,7 @@ namespace VgnX68Hub {
             g.DrawImageUnscaled(_carbonBg, 0, 0);
             using (var rg = new LinearGradientBrush(new Rectangle(0, 0, 3, 96), Color.FromArgb(248, 42, 32), Color.FromArgb(148, 16, 12), 90f)) g.FillRectangle(rg, 0, 0, 3, 96);
             using (var gb = new SolidBrush(Color.FromArgb(42, 226, 35, 26))) g.FillRectangle(gb, 3, 0, 2, 96);
-            DrawLoqBadge(g, 8, 4); DrawText(g, "PRO", F55, C_MUTED, 37, 6);
+            DrawLoqBadge(g, 8, 4); DrawText(g, "PRO", F55, C_MUTED, 40, 6);
             Color tc = ThermalCol(s.ThermalMode);
             DrawGlassCard(g, 98, 4, 57, 13, 6, Color.FromArgb(215, 18, 22, 32), Color.FromArgb(125, tc), 0);
             using (var h = new SolidBrush(Color.FromArgb(75, tc))) g.FillEllipse(h, 102, 6, 9, 9);
@@ -909,7 +1086,7 @@ namespace VgnX68Hub {
             DrawBar(g, 6, 35, 148, 4, s.CpuUsage, C_CYAN);
             DrawText(g, "GPU", F7, C_ORANGE, 6, 44); DrawText(g, s.GpuTempOk ? FmtTC(s.GpuTemp) : "--°C", F10, Color.White, 34, 41); DrawRight(g, s.GpuOk ? s.GpuUsage + "%" : "--", F8, C_ORANGE, 154, 43);
             DrawBar(g, 6, 59, 148, 4, s.GpuOk ? s.GpuUsage : 0, C_ORANGE);
-            string app = !string.IsNullOrEmpty(s.ActiveProfileName) ? s.ActiveProfileName : (!string.IsNullOrEmpty(s.ActiveProcessName) ? s.ActiveProcessName.ToUpperInvariant() : "MASAÜSTÜ");
+            string app = !string.IsNullOrEmpty(s.ActiveProcessName) ? s.ActiveProcessName.ToUpperInvariant() : "MASAÜSTÜ";
             DrawText(g, "AKTİF: " + ClipPx(g, app, F7, 110), F7, Color.White, 6, 72);
             DrawText(g, "RAM " + s.RamPct + "% | PING " + (s.PingMs >= 0 ? s.PingMs + "ms" : "--"), F55, C_MUTED, 6, 84);
         }
@@ -1061,7 +1238,7 @@ namespace VgnX68Hub {
             Color c = live ? C_RED : C_GREEN;
             DrawGlassCard(g, 5, 5, 150, 34, 6, Color.FromArgb(55, c), c, 55);
             if (live && (s.FrameCount % 2 == 0)) using (var d = new SolidBrush(C_RED)) g.FillEllipse(d, 14, 15, 12, 12);
-            DrawCenter(g, live ? "● MİKROFON AÇIK" : "MİKROFON SESSİZ", F10, Color.White, 86, 14);
+            DrawCenter(g, live ? "MİKROFON AÇIK" : "MİKROFON SESSİZ", F10, Color.White, live ? 88 : 80, 14);
             DrawGlassCard(g, 5, 44, 150, 47, 5, C_CARD, C_LOQ_BRD, 35);
             DrawText(g, "↑ UPLOAD: " + FmtSpd(s.NetUpMBps) + " MB/s", F7, C_CYAN, 11, 50);
             DrawText(g, string.Format("CPU {0}% ({1}) | GPU {2}%", s.CpuUsage, FmtT(s.CpuTemp), s.GpuOk ? s.GpuUsage : 0), F6B, Color.White, 11, 65);
@@ -1070,7 +1247,7 @@ namespace VgnX68Hub {
         }
 
         static void R_G09_ActiveGameCard(Graphics g, LiveState s, DateTime now) {
-            string app = !string.IsNullOrEmpty(s.ActiveProfileName) ? s.ActiveProfileName : (!string.IsNullOrEmpty(s.ActiveProcessName) ? s.ActiveProcessName.ToUpperInvariant() : "MASAÜSTÜ");
+            string app = !string.IsNullOrEmpty(s.ActiveProcessName) ? s.ActiveProcessName.ToUpperInvariant() : "MASAÜSTÜ";
             DrawGlassCard(g, 4, 4, 152, 22, 5, Color.FromArgb(24, 34, 54), C_CYAN, 50);
             DrawText(g, "▶ " + ClipPx(g, app, F7, 104), F7, Color.White, 9, 9); DrawRight(g, now.ToString("HH:mm"), F7, C_CYAN, 150, 9);
             DrawGlassCard(g, 4, 30, 74, 36, 4, C_CARD, C_LOQ_BRD, 30);
@@ -1078,7 +1255,7 @@ namespace VgnX68Hub {
             DrawText(g, (s.GpuOk ? s.GpuUsage + "% • " : "") + FmtW(s), F6, C_ORANGE, 9, 50);
             DrawGlassCard(g, 82, 30, 74, 36, 4, C_CARD, C_LOQ_BRD, 30);
             DrawText(g, "CPU " + FmtT(s.CpuTemp), F8, HeatColor(s.CpuTemp), 87, 34);
-            DrawText(g, s.CpuUsage + "% • RAM " + s.RamPct + "%", F6, C_CYAN, 87, 50);
+            DrawText(g, ClipPx(g, s.CpuUsage + "% R:" + s.RamPct + "%", F55, 64), F55, C_CYAN, 87, 51);
             DrawGlassCard(g, 4, 70, 152, 22, 4, C_CARD, C_LOQ_BRD, 25);
             DrawText(g, "VRAM " + FmtVram(s), F6B, C_PURPLE, 9, 76);
             DrawRight(g, "PING " + (s.PingMs >= 0 ? s.PingMs + "ms" : "--"), F6B, s.PingMs >= 0 && s.PingMs < 60 ? C_GREEN : C_ORANGE, 150, 76);
@@ -1290,9 +1467,9 @@ namespace VgnX68Hub {
             SetHint(g, F8);
             using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter }) using (var wb = new SolidBrush(Color.White))
                 g.DrawString(s.MediaPlaying ? s.MediaTitle : "Video / Müzik Bekleniyor", F8, wb, new RectangleF(60, 28, 90, 28), sf);
-            DrawText(g, ClipPx(g, s.MediaPlaying ? s.MediaArtist : "YouTube / Spotify", F6, 88), F6, bc, 60, 58);
+            DrawText(g, ClipPx(g, s.MediaPlaying ? s.MediaArtist : "YouTube / Spotify", F6, 56), F6, bc, 60, 58);
             DrawGlowingBar(g, 10, 78, 140, 5, s.MediaProgressPct >= 0 ? s.MediaProgressPct : 0, bc);
-            DrawRight(g, !string.IsNullOrEmpty(s.MediaTimeStr) ? s.MediaTimeStr : "", F55, C_MUTED, 150, 68);
+            DrawRight(g, !string.IsNullOrEmpty(s.MediaTimeStr) ? s.MediaTimeStr : "", F55, C_MUTED, 150, 67);
         }
 
         // ==================== CAT 5: COMBINED COCKPITS (K01..K10) ====================
@@ -1357,9 +1534,9 @@ namespace VgnX68Hub {
 
         static void R_K05_MediaClockWeather(Graphics g, LiveState s, DateTime now) {
             DrawText(g, now.ToString("HH:mm"), F16, Color.White, 6, 5);
-            DrawMiniWeatherIcon(g, s.WeatherCode, 94, 18);
+            DrawMiniWeatherIcon(g, s.WeatherCode, 94, 16);
             DrawRight(g, FmtWT(s), F10, C_ORANGE, 154, 7);
-            DrawRight(g, ClipPx(g, ShortCity(s.WeatherCity), F55, 62), F55, C_MUTED, 154, 24);
+            DrawRight(g, ClipPx(g, ShortCity(s.WeatherCity), F55, 48), F55, C_MUTED, 154, 26);
             Color acc = s.MediaPlaying ? AdaptiveAccent(s.MediaDominantColor, MediaCol(s)) : C_CYAN;
             DrawGlassCard(g, 5, 40, 150, 51, 6, C_CARD, Color.FromArgb(85, acc), 45);
             DrawRoundedCover(g, s.MediaPlaying ? s.MediaArt : null, 10, 46, 38, 38, 5, acc, MediaIcon(s));
@@ -1388,7 +1565,7 @@ namespace VgnX68Hub {
         }
 
         static void R_K07_ActiveAppSysMedia(Graphics g, LiveState s, DateTime now) {
-            string app = !string.IsNullOrEmpty(s.ActiveProfileName) ? s.ActiveProfileName : (!string.IsNullOrEmpty(s.ActiveProcessName) ? s.ActiveProcessName : "Masaüstü");
+            string app = !string.IsNullOrEmpty(s.ActiveProcessName) ? s.ActiveProcessName : "Masaüstü";
             DrawGlassCard(g, 4, 4, 152, 20, 4, Color.FromArgb(24, 30, 46), C_CYAN, 35);
             DrawText(g, ClipPx(g, "◆ " + app, F7, 108), F7, Color.White, 9, 8); DrawRight(g, now.ToString("HH:mm"), F6B, C_CYAN, 150, 8);
             DrawText(g, string.Format("CPU {0} {1}%", FmtT(s.CpuTemp), s.CpuUsage), F7, HeatColor(s.CpuTemp), 6, 29);

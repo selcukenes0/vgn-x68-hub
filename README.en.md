@@ -1,4 +1,4 @@
-# VGN X68 Hub v4.1 PRO & Custom Firmware v13
+﻿# VGN X68 Hub v4.2 PRO & Custom Firmware v13
 
 > [Türkçe (README.md)](README.md) | **English** | [简体中文 (README.zh-CN.md)](README.zh-CN.md)
 
@@ -8,7 +8,7 @@
 [![Keyboard](https://img.shields.io/badge/Keyboard-VGN%20%C3%97%20Subor%20X68-FF4D92.svg)](#about-the-vgn-x68-keyboard)
 
 **Looking for working software, driver, or VGN Hub alternative for the VGN X68 (VGN × Subor / 小霸王 X68) mechanical keyboard?**  
-**VGN X68 Hub v4.1 PRO** is a **100% free, open-source, modern all-in-one control center and custom firmware suite** built specifically for the **VGN X68** — designed so **anyone on any Windows 10/11 PC** can download, install, and enjoy it in 30 seconds with **zero coding, zero accounts, and zero external dependencies**.
+**VGN X68 Hub v4.2 PRO** is a **100% free, open-source, modern all-in-one control center and custom firmware suite** built specifically for the **VGN X68** — designed so **anyone on any Windows 10/11 PC** can download, install, and enjoy it in 30 seconds with **zero coding, zero accounts, and zero external dependencies**.
 
 ---
 
@@ -18,7 +18,7 @@ The **VGN X68 (VGN × Subor / 小霸王 X68)** is a beloved 65% gasket-mount tri
 
 Unfortunately, official **VGN Hub / ATK Hub** dropped support for the X68, leaving owners stuck with an outdated, buggy Chinese-only legacy tool that offers almost no screen customization, no live PC telemetry, broken clock syncing, and poor UX.
 
-**VGN X68 Hub v4.1 PRO** replaces that legacy driver completely — turning your VGN X68's 1.06" TFT screen into a real-time **CPU/GPU hardware monitor, Spotify/YouTube album-art & audio visualizer, world clock, weather station, Pomodoro timer, gaming HUD, and desk toy**, while giving you full visual control over **21 RGB effects, Per-Key Mode 19 painting, Fn shortcuts, and hardware keyboard settings**.
+**VGN X68 Hub v4.2 PRO** replaces that legacy driver completely — turning your VGN X68's 1.06" TFT screen into a real-time **CPU/GPU hardware monitor, Spotify/YouTube album-art & audio visualizer, world clock, weather station, Pomodoro timer, gaming HUD, and desk toy**, while giving you full visual control over **21 RGB effects, Per-Key Mode 19 painting, Fn shortcuts, and hardware keyboard settings**.
 
 > **Free & Open for Everyone:** Anyone who owns a **VGN X68** can freely use, share, or modify this software under the [MIT License](LICENSE). It works on **every Windows 10/11 64-bit desktop or laptop** — Intel or AMD CPUs, NVIDIA GeForce / AMD Radeon / Intel Arc & iGPU, and any brand (ASUS, MSI, Gigabyte, Lenovo, Dell, HP, Acer, custom builds).
 
@@ -26,7 +26,7 @@ Unfortunately, official **VGN Hub / ATK Hub** dropped support for the X68, leavi
 
 ## Showcase
 
-### All 110 Live TFT Screens (11 Categories × 10)
+### All 158 Unique Live TFT Screens (11 Categories × 10)
 Rendered live on your PC and streamed directly to keyboard RAM (**0 Flash wear — completely safe for 24/7 use!**):
 
 ![All 110 Live OSD Screens](docs/all_110_screens.png)
@@ -43,7 +43,7 @@ Switch screens in 1 click without ever re-flashing firmware, mark favorites, sea
 - **`T01–T10` Telemetry & Hardware Pro:** Dual neon plasma rings, 4-card glass system deck, dual live CPU/GPU sparklines, oversized high-legibility gauges, 5-bar thermal spectrum, vertical LED tower, thermal graph, SSD/RAM/VRAM bars, live network speed & ping graph, uptime & system health.
 - **`O01–O10` OEM & Brand Cockpits:** Lenovo LOQ, VGN X68 Heritage, Razer Chroma Matrix, SteelSeries OLED, ROG-style Cyber, Minimalist Swiss, and more.
 - **`G01–G10` Gaming & Esports HUDs:** F1 Pit Board, CS2 Tactical, Valorant Spike, MOBA/LoL Arena, RPG Vitality, Cyberpunk NC2077, GT Tachometers, OBS/Streamer On-Air Mic Alert, Active Game Card, Cyber Command.
-- **`M01–M10` Media & Audio Visualizers:** Works automatically with **Spotify, YouTube (Chrome/Edge/Firefox), Apple Music, Tidal, VLC**, and any Windows 11 SMTC media player! Fetches **real album cover art**, extracts adaptive accent colors, and drives a real **16-band CoreAudio WASAPI speaker equalizer**, vinyl spinner, analog dual VU meters, oscilloscope, and volume/mic mixer.
+- **`M01–M10` Media & Audio Visualizers:** Works automatically with **Spotify, Netflix, Prime Video, Disney+, Twitch, YouTube (plus real browser names), Apple Music, Tidal, VLC**, and any Windows 11 SMTC media player! Fetches **real album cover art**, extracts adaptive accent colors, and drives a real **16-band CoreAudio WASAPI speaker equalizer**, vinyl spinner, analog dual VU meters, oscilloscope, and volume/mic mixer.
 - **`K01–K10` Combined Cockpits:** Telemetry + Media + Weather + Active App + Clock + Battery all on one screen.
 - **`S01–S10` Clocks & Calendars:** Deep neon clock, big digital date, Nixie tubes, analog chronograph, minimalist calendar, 4-city world clock, dual timezone, retro flip clock, binary LED clock, seconds ring.
 - **`H01–H10` Worldwide Weather & Atmosphere:** Keyless Open-Meteo global city search (type any city in the world!), 3-day forecast, 12-hour temperature curve (city local timezone!), sunrise/sunset arc, wind & pressure, rain/humidity, day/night radar.
@@ -106,7 +106,7 @@ Verified directly against the official `stock-v0113.bin` firmware keymap table (
 
 ## Custom Firmware v13 Pro (`stock-v0113-TR-v13.bin`) & Anti-Brick Safety
 
-**VGN X68 Hub v4.1 PRO** embeds **4 verified firmwares** (including the untouched official factory stock `stock-v0113.bin` for 1-click restoration at any time):
+**VGN X68 Hub v4.2 PRO** embeds **4 verified firmwares** (including the untouched official factory stock `stock-v0113.bin` for 1-click restoration at any time):
 
 | Firmware Binary | Telink CRC32 | Recommended Use & Key Improvements |
 | :--- | :--- | :--- |
@@ -135,9 +135,9 @@ VGN X68's `PCF8563` RTC chip has no separate coin battery; the center `USB` swit
 1. Download **`VGN_X68_Hub_Setup.exe`** from the [**Latest Release**](https://github.com/selcukenes0/vgn-x68-hub/releases/latest) (Windows 10/11 64-bit).
 2. Run the installer — it installs cleanly to `C:\Program Files\VGN X68 Hub\`, configures elevated system-tray auto-start (works on battery too), and creates Desktop & Start Menu shortcuts.
 3. *(First time only)* Open the **Firmware & Settings** tab → connect VGN X68 via USB-C cable with left switch on **`USB`** → select **`v13 Pro`** → follow the 4-step guided checklist (~12 seconds).
-4. Done! Now switch between all **110 live screens** anytime over **USB Wired** or **2.4GHz Wireless** with zero reflashing.
+4. Done! Now switch between all **158 unique live screens** anytime over **USB Wired** or **2.4GHz Wireless** with zero reflashing.
 
-> **Note:** On **v4.1 PRO**, if you already have `Firmware v13 Pro` installed, you do **not** need to re-flash the keyboard — just update the PC app!
+> **Note:** On **v4.2 PRO**, if you already have `Firmware v13 Pro` installed, you do **not** need to re-flash the keyboard — just update the PC app!
 
 ---
 

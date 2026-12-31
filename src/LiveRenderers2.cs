@@ -192,12 +192,12 @@ namespace VgnX68Hub {
             DateTime utc = DateTime.UtcNow;
             DrawGlassCard(g, 4, 6, 74, 84, 6, C_CARD, C_CYAN, 45);
             DrawCenter(g, "YEREL", F6B, C_CYAN, 41, 12);
-            DrawCenter(g, now.ToString("HH"), F20, Color.White, 41, 24);
-            DrawCenter(g, now.ToString("mm"), F20, C_CYAN, 41, 52);
+            DrawCenter(g, now.ToString("HH"), F20, Color.White, 41, 21);
+            DrawCenter(g, now.ToString("mm"), F20, C_CYAN, 41, 55);
             DrawGlassCard(g, 82, 6, 74, 84, 6, C_CARD, C_ORANGE, 45);
             DrawCenter(g, "UTC / GMT", F6B, C_ORANGE, 119, 12);
-            DrawCenter(g, utc.ToString("HH"), F20, Color.White, 119, 24);
-            DrawCenter(g, utc.ToString("mm"), F20, C_ORANGE, 119, 52);
+            DrawCenter(g, utc.ToString("HH"), F20, Color.White, 119, 21);
+            DrawCenter(g, utc.ToString("mm"), F20, C_ORANGE, 119, 55);
         }
 
         static void R_S08_FlipClock(Graphics g, LiveState s, DateTime now) {
@@ -249,8 +249,8 @@ namespace VgnX68Hub {
             string city = ShortCity(s.WeatherCity).ToUpper();
             DrawText(g, ClipPx(g, city, F7, 108), F7, Color.White, 7, 4); DrawRight(g, now.ToString("HH:mm"), F8, Color.White, 153, 4);
             DrawRichWeatherIcon(g, s.WeatherCode, isNight, 8, 20);
-            DrawText(g, FmtWT(s), F24, Color.White, 58, 16);
-            DrawText(g, ClipPx(g, s.WeatherDesc, F7, 96), F7, Color.FromArgb(255, 228, 135), 58, 51);
+            DrawText(g, FmtWT(s), F24, Color.White, 58, 15);
+            DrawText(g, ClipPx(g, s.WeatherDesc, F7, 96), F7, Color.FromArgb(255, 228, 135), 58, 54);
             DrawGlassCard(g, 5, 69, 150, 23, 5, Color.FromArgb(182, 10, 15, 26), Color.FromArgb(75, 255, 255, 255), 50);
             using (var dv = new Pen(Color.FromArgb(45, 255, 255, 255))) { g.DrawLine(dv, 55, 73, 55, 88); g.DrawLine(dv, 105, 73, 105, 88); }
             DrawCenter(g, "HİSS", F55, C_MUTED, 30, 71); DrawCenter(g, s.WeatherLoaded ? s.WeatherFeelsLikeC + "°C" : "--", F6B, C_ORANGE, 30, 81);
@@ -280,12 +280,12 @@ namespace VgnX68Hub {
             var pts = new PointF[12];
             for (int i = 0; i < 12; i++) {
                 float px = 12 + i * (136f / 11f);
-                float py = 65 - (float)((s.HourlyTempC[i] - mn) * 34.0 / (mx - mn));
+                float py = 58 - (float)((s.HourlyTempC[i] - mn) * 24.0 / (mx - mn));
                 pts[i] = new PointF(px, py);
             }
             using (var pen = new Pen(C_ORANGE, 2f)) g.DrawLines(pen, pts);
             for (int i = 0; i < 12; i += 3) using (var b = new SolidBrush(Color.White)) g.FillEllipse(b, pts[i].X - 2, pts[i].Y - 2, 4, 4);
-            DrawText(g, "Min " + mn + "°", F55, C_CYAN, 10, 62); DrawRight(g, "Max " + mx + "°", F55, C_ORANGE, 150, 22);
+            DrawText(g, "Min " + mn + "°", F55, C_CYAN, 10, 63); DrawRight(g, "Max " + mx + "°", F55, C_ORANGE, 150, 21);
             DrawText(g, s.WeatherDesc, F6B, Color.White, 6, 80); DrawRight(g, now.ToString("HH:mm"), F6B, C_MUTED, 154, 80);
         }
 
@@ -328,8 +328,8 @@ namespace VgnX68Hub {
             using (var bg = new LinearGradientBrush(new Rectangle(0, 0, 160, 96), Color.FromArgb(16, 46, 98), Color.FromArgb(10, 14, 28), 135f)) g.FillRectangle(bg, 0, 0, 160, 96);
             DrawGlassCard(g, 6, 8, 148, 80, 8, Color.FromArgb(165, 14, 20, 34), Color.FromArgb(85, 255, 255, 255), 65);
             DrawRichWeatherIcon(g, s.WeatherCode, now.Hour < 6 || now.Hour >= 19, 12, 16);
-            DrawText(g, FmtWT(s), F20, Color.White, 56, 14);
-            DrawRight(g, now.ToString("HH:mm"), F13, C_CYAN, 148, 20);
+            DrawText(g, FmtWT(s), F16, Color.White, 54, 17);
+            DrawRight(g, now.ToString("HH:mm"), F10, C_CYAN, 148, 22);
             DrawText(g, ClipPx(g, ShortCity(s.WeatherCity) + " • " + s.WeatherDesc, F7, 134), F7, C_ORANGE, 14, 62);
             DrawText(g, now.ToString("dd.MM.yyyy") + " " + TrDay(now.DayOfWeek), F55, C_MUTED, 14, 76);
         }
@@ -348,7 +348,7 @@ namespace VgnX68Hub {
         static void R_H09_WeatherSysStrip(Graphics g, LiveState s, DateTime now) {
             DrawGlassCard(g, 4, 4, 152, 54, 6, Color.FromArgb(18, 36, 68), C_CYAN, 45);
             DrawRichWeatherIcon(g, s.WeatherCode, now.Hour < 6 || now.Hour >= 19, 8, 10);
-            DrawText(g, FmtWT(s), F20, Color.White, 52, 8); DrawRight(g, now.ToString("HH:mm"), F8, C_CYAN, 150, 10);
+            DrawText(g, FmtWT(s), F16, Color.White, 52, 10); DrawRight(g, now.ToString("HH:mm"), F8, C_CYAN, 150, 10);
             DrawText(g, ClipPx(g, ShortCity(s.WeatherCity) + " • " + s.WeatherDesc, F6B, 98), F6B, C_ORANGE, 52, 42);
             DrawGlassCard(g, 4, 62, 152, 30, 5, C_CARD, C_LOQ_BRD, 30);
             DrawText(g, "CPU " + FmtT(s.CpuTemp) + " " + s.CpuUsage + "%", F6B, HeatColor(s.CpuTemp), 10, 67);
@@ -531,7 +531,7 @@ namespace VgnX68Hub {
             Color pb = Color.FromArgb(30, 255, 90);
             using (var sc = new Pen(Color.FromArgb(24, 30, 255, 90))) for (int y = 0; y < 96; y += 3) g.DrawLine(sc, 0, y, 160, y);
             using (var p = new Pen(pb, 1.5f)) g.DrawLine(p, 5, 16, 155, 16);
-            DrawText(g, "PIP-OS v4.1", F7, pb, 6, 4); DrawRight(g, now.ToString("HH:mm"), F7, pb, 154, 4);
+            DrawText(g, "PIP-OS v4.2", F7, pb, 6, 4); DrawRight(g, now.ToString("HH:mm"), F7, pb, 154, 4);
             DrawText(g, "CPU " + FmtT(s.CpuTemp), F7, pb, 6, 22); DrawBar(g, 58, 25, 96, 7, s.CpuUsage, pb);
             DrawText(g, "GPU " + (s.GpuTempOk ? FmtT(s.GpuTemp) : "--°"), F7, pb, 6, 40); DrawBar(g, 58, 43, 96, 7, s.GpuOk ? s.GpuUsage : 0, pb);
             DrawText(g, "RAM " + s.RamPct + "%", F7, pb, 6, 58); DrawBar(g, 58, 61, 96, 7, s.RamPct, pb);
@@ -573,7 +573,7 @@ namespace VgnX68Hub {
 
         static void R_R08_BiosPost(Graphics g, LiveState s, DateTime now) {
             g.Clear(Color.FromArgb(4, 12, 46));
-            DrawText(g, "VGN-BIOS v4.1 POST", F7, C_YELLOW, 5, 4); DrawRight(g, now.ToString("HH:mm"), F7, Color.White, 155, 4);
+            DrawText(g, "VGN-BIOS v4.2 POST", F7, C_YELLOW, 5, 4); DrawRight(g, now.ToString("HH:mm"), F7, Color.White, 155, 4);
             DrawText(g, "CPU: " + ClipPx(g, s.CpuModel, F6, 120), F6, Color.White, 5, 20);
             DrawText(g, "GPU: " + ClipPx(g, s.GpuModel, F6, 120), F6, Color.White, 5, 33);
             DrawText(g, string.Format("MEM: {0:F0}GB ({1}% USED)", s.RamTotalGb, s.RamPct), F6, C_CYAN, 5, 46);

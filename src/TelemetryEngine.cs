@@ -68,6 +68,9 @@ namespace VgnX68Hub {
         public bool EnableGlobalHotkeys = true;
         public bool EnableIdleDimming = false;
         public int IdleDimMinutes = 5;
+        public bool ShowStatusBar = true;
+        public bool StatusBarTop = false;
+        public bool ToastHwModes = true;
 
         // Live TFT Toast Overlays (ROG Azoth style)
         public bool EnableToasts = true;
@@ -89,7 +92,7 @@ namespace VgnX68Hub {
         public double WeatherLon = 37.3825;
 
         // Tools & Personalization
-        public string StickyNote = "VGN X68 Hub v4.1 PRO";
+        public string StickyNote = "VGN X68 Hub v4.2 PRO";
         public string CountdownLabel = "HEDEF";
         public string CountdownDate = DateTime.Now.AddDays(30).ToString("yyyy-MM-dd");
         public int PomodoroMinutes = 25;
@@ -103,6 +106,12 @@ namespace VgnX68Hub {
 
         // Per-Key Custom RGB Palette (68 keys, stored as RRGGBB hex)
         public uint[] PerKeyColors = DefaultPerKeyColors();
+
+        // Live Software RGB Engine (21 complex RAM-streamed modes, 0 flash wear)
+        public int LiveRgbMode = 0;               // 0=Off (built-in HW RGB), 1..21=Live modes
+        public int LiveRgbBrightnessPct = 100;    // 25..100%
+        public int LiveRgbSpeed = 3;              // 1..5
+        public bool LiveRgbStatusOverlay = true;  // WinLock=Red WIN key, Caps=White CAPS key
 
         static uint[] DefaultPerKeyColors() {
             uint[] cols = new uint[68];
@@ -134,9 +143,9 @@ namespace VgnX68Hub {
                     int iv; double dv; bool bv; uint uv;
                     if (k == "Language") c.Language = v;
                     else if (k == "AccentThemeIndex" && int.TryParse(v, out iv)) c.AccentThemeIndex = Math.Max(0, Math.Min(5, iv));
-                    else if (k == "ActiveMode" && int.TryParse(v, out iv)) c.ActiveMode = Math.Max(0, Math.Min(109, iv));
+                    else if (k == "ActiveMode" && int.TryParse(v, out iv)) c.ActiveMode = Math.Max(0, Math.Min(LiveRenderers.ScreenCount - 1, iv));
                     else if (k == "AutoSpotify" && bool.TryParse(v, out bv)) c.AutoSpotify = bv;
-                    else if (k == "SpotifyMode" && int.TryParse(v, out iv)) c.SpotifyMode = Math.Max(0, Math.Min(109, iv));
+                    else if (k == "SpotifyMode" && int.TryParse(v, out iv)) c.SpotifyMode = Math.Max(0, Math.Min(LiveRenderers.ScreenCount - 1, iv));
                     else if (k == "FetchMediaArt" && bool.TryParse(v, out bv)) c.FetchMediaArt = bv;
                     else if (k == "EnableCoreAudioEq" && bool.TryParse(v, out bv)) c.EnableCoreAudioEq = bv;
                     else if (k == "AutoClockSync" && bool.TryParse(v, out bv)) c.AutoClockSync = bv;
@@ -144,6 +153,9 @@ namespace VgnX68Hub {
                     else if (k == "EnableGlobalHotkeys" && bool.TryParse(v, out bv)) c.EnableGlobalHotkeys = bv;
                     else if (k == "EnableIdleDimming" && bool.TryParse(v, out bv)) c.EnableIdleDimming = bv;
                     else if (k == "IdleDimMinutes" && int.TryParse(v, out iv)) c.IdleDimMinutes = Math.Max(1, Math.Min(60, iv));
+                    else if (k == "ShowStatusBar" && bool.TryParse(v, out bv)) c.ShowStatusBar = bv;
+                    else if (k == "StatusBarTop" && bool.TryParse(v, out bv)) c.StatusBarTop = bv;
+                    else if (k == "ToastHwModes" && bool.TryParse(v, out bv)) c.ToastHwModes = bv;
                     else if (k == "EnableToasts" && bool.TryParse(v, out bv)) c.EnableToasts = bv;
                     else if (k == "KeyboardColorway" && int.TryParse(v, out iv)) c.KeyboardColorway = Math.Max(0, Math.Min(3, iv));
                     else if (k == "ToastVolume" && bool.TryParse(v, out bv)) c.ToastVolume = bv;
@@ -167,12 +179,16 @@ namespace VgnX68Hub {
                     else if (k == "SlideshowSeconds" && int.TryParse(v, out iv)) c.SlideshowSeconds = Math.Max(5, Math.Min(300, iv));
                     else if (k == "BrightnessPct" && int.TryParse(v, out iv)) c.BrightnessPct = Math.Max(20, Math.Min(100, iv));
                     else if (k == "RefreshPreset" && int.TryParse(v, out iv)) c.RefreshPreset = Math.Max(0, Math.Min(2, iv));
+                    else if (k == "LiveRgbMode" && int.TryParse(v, out iv)) c.LiveRgbMode = Math.Max(0, Math.Min(21, iv));
+                    else if (k == "LiveRgbBrightnessPct" && int.TryParse(v, out iv)) c.LiveRgbBrightnessPct = Math.Max(25, Math.Min(100, iv));
+                    else if (k == "LiveRgbSpeed" && int.TryParse(v, out iv)) c.LiveRgbSpeed = Math.Max(1, Math.Min(5, iv));
+                    else if (k == "LiveRgbStatusOverlay" && bool.TryParse(v, out bv)) c.LiveRgbStatusOverlay = bv;
                     else if (k == "LastDetectedFwCrc" && uint.TryParse(v, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uv)) c.LastDetectedFwCrc = uv;
                     else if (k == "Favorites") {
                         var list = new List<int>();
                         foreach (string part in v.Split(',')) {
                             int id;
-                            if (int.TryParse(part.Trim(), out id) && id >= 0 && id <= 109 && !list.Contains(id)) list.Add(id);
+                            if (int.TryParse(part.Trim(), out id) && id >= 0 && id < LiveRenderers.ScreenCount && !list.Contains(id)) list.Add(id);
                         }
                         if (list.Count > 0) c.Favorites = list;
                     }
@@ -205,6 +221,9 @@ namespace VgnX68Hub {
                     sb.AppendLine("EnableGlobalHotkeys=" + EnableGlobalHotkeys);
                     sb.AppendLine("EnableIdleDimming=" + EnableIdleDimming);
                     sb.AppendLine("IdleDimMinutes=" + IdleDimMinutes);
+                    sb.AppendLine("ShowStatusBar=" + ShowStatusBar);
+                    sb.AppendLine("StatusBarTop=" + StatusBarTop);
+                    sb.AppendLine("ToastHwModes=" + ToastHwModes);
                     sb.AppendLine("EnableToasts=" + EnableToasts);
                     sb.AppendLine("ToastVolume=" + ToastVolume);
                     sb.AppendLine("ToastMicMute=" + ToastMicMute);
@@ -227,6 +246,10 @@ namespace VgnX68Hub {
                     sb.AppendLine("SlideshowSeconds=" + SlideshowSeconds);
                     sb.AppendLine("BrightnessPct=" + BrightnessPct);
                     sb.AppendLine("RefreshPreset=" + RefreshPreset);
+                    sb.AppendLine("LiveRgbMode=" + LiveRgbMode);
+                    sb.AppendLine("LiveRgbBrightnessPct=" + LiveRgbBrightnessPct);
+                    sb.AppendLine("LiveRgbSpeed=" + LiveRgbSpeed);
+                    sb.AppendLine("LiveRgbStatusOverlay=" + LiveRgbStatusOverlay);
                     sb.AppendLine("LastDetectedFwCrc=" + LastDetectedFwCrc.ToString("X8", CultureInfo.InvariantCulture));
                     sb.AppendLine("Favorites=" + string.Join(",", Favorites));
                     var pkHex = new string[68];
@@ -285,6 +308,9 @@ namespace VgnX68Hub {
         public string ActiveProcessName = "";
         public string ActiveProfileName = "";
         public bool CapsLockOn, NumLockOn, ScrollLockOn;
+        public bool WinLockOn, MacModeOn;
+        public bool ShowStatusBar = true;
+        public bool StatusBarTop = false;
         public string KbLayoutCode = "TR";
         public int KbBatteryPct = -1;
         public int KbChargeState = 0;
@@ -333,7 +359,7 @@ namespace VgnX68Hub {
         public string SwLastLap = "--:--.-";
 
         // User Custom Text
-        public string StickyNote = "VGN X68 Hub v4.1 PRO";
+        public string StickyNote = "VGN X68 Hub v4.2 PRO";
         public string CountdownLabel = "HEDEF";
         public DateTime CountdownTarget = DateTime.Now.AddDays(30);
         public string QuoteText = "Odaklan, üret, başar.";
@@ -1493,12 +1519,31 @@ namespace VgnX68Hub {
 
         static string FriendlyApp(string aumid, string title) {
             string s = (aumid ?? "").ToLowerInvariant();
-            if (s.Contains("spotify")) return "Spotify";
-            if (s.Contains("youtube") || (title != null && title.IndexOf("YouTube", StringComparison.OrdinalIgnoreCase) >= 0)) return "YouTube";
-            if (s.Contains("opera") || s.Contains("chrome") || s.Contains("msedge") || s.Contains("brave") || s.Contains("firefox")) return "YouTube";
+            string t = (title ?? "").ToLowerInvariant();
+            if (s.Contains("spotify") || t.Contains("spotify")) return "Spotify";
+            if (s.Contains("netflix") || t.Contains("netflix")) return "Netflix";
+            if (s.Contains("disney") || t.Contains("disney+")) return "Disney+";
+            if (s.Contains("primevideo") || t.Contains("prime video")) return "Prime Video";
+            if (s.Contains("twitch") || t.Contains("twitch")) return "Twitch";
+            if (s.Contains("kick") && t.Contains("kick")) return "Kick";
+            if (t.Contains("crunchyroll")) return "Crunchyroll";
+            if (t.Contains("blutv")) return "BluTV";
+            if (t.Contains("exxen")) return "Exxen";
+            if (t.Contains("soundcloud") || s.Contains("soundcloud")) return "SoundCloud";
             if (s.Contains("apple") || s.Contains("itunes")) return "Apple Music";
+            if (s.Contains("deezer") || t.Contains("deezer")) return "Deezer";
+            if (s.Contains("tidal") || t.Contains("tidal")) return "Tidal";
+            if (s.Contains("youtube") || t.Contains("youtube")) return "YouTube";
             if (s.Contains("vlc")) return "VLC";
+            if (s.Contains("potplayer")) return "PotPlayer";
+            if (s.Contains("mpv")) return "MPV";
             if (s.Contains("discord")) return "Discord";
+            if (s.Contains("opera")) return "Opera";
+            if (s.Contains("msedge")) return "Edge";
+            if (s.Contains("brave")) return "Brave";
+            if (s.Contains("firefox")) return "Firefox";
+            if (s.Contains("vivaldi")) return "Vivaldi";
+            if (s.Contains("chrome")) return "Chrome";
             return "Medya";
         }
 

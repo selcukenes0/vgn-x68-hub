@@ -10,9 +10,9 @@ namespace VgnX68Hub {
 
         static readonly Dictionary<string, string[]> Table = new Dictionary<string, string[]>(StringComparer.Ordinal) {
             // App & Navigation
-            { "app_title", new[] { "VGN X68 Hub v4.1 PRO — 110 Canlı Ekran • RGB Stüdyosu • Evrensel Kontrol", "VGN X68 Hub v4.1 PRO — 110 Live Screens • RGB Studio • Universal Control", "VGN X68 Hub v4.1 PRO — 110个实时屏幕 • RGB工作室 • 全平台控制" } },
+            { "app_title", new[] { "VGN X68 Hub v4.2 PRO — 158 Benzersiz Ekran • 21 Canlı RGB • Evrensel Kontrol", "VGN X68 Hub v4.2 PRO — 158 Unique Screens • 21 Live RGB • Universal Control", "VGN X68 Hub v4.2 PRO — 158个精选屏幕 • 21种动态RGB • 全平台控制" } },
             { "nav_dashboard", new[] { "Genel Bakış", "Dashboard", "总览面板" } },
-            { "nav_screens", new[] { "Canlı Ekranlar (110)", "Live Screens (110)", "实时屏幕 (110)" } },
+            { "nav_screens", new[] { "Canlı Ekranlar (158)", "Live Screens (158)", "实时屏幕 (158)" } },
             { "nav_rgb", new[] { "Klavye, RGB & Fn", "Keyboard, RGB & Fn", "键盘、RGB 与 Fn" } },
             { "nav_sensors", new[] { "Sensörler & Hava", "Sensors & Weather", "传感器与天气" } },
             { "nav_features", new[] { "Özellikler & Kısayol", "Features & Hotkeys", "功能与快捷键" } },
@@ -38,11 +38,11 @@ namespace VgnX68Hub {
             { "dash_stage", new[] { "VGN X68 CANLI DONANIM SAHNESİ (Ekrana veya Tuşlara Tıklayın)", "VGN X68 LIVE HARDWARE STAGE (Click Screen or Keys)", "VGN X68 实时硬件舞台（点击屏幕或按键）" } },
             { "dash_quick_ctrl", new[] { "HIZLI KONTROL & AÇ/KAPAT ANAHTARLARI", "QUICK CONTROLS & TOGGLES", "快捷开关控制" } },
             { "dash_status", new[] { "AKTİF PROFİL & AKIŞ DURUMU", "ACTIVE PROFILE & STREAM STATUS", "当前配置与传输状态" } },
-            { "dash_open_screens", new[] { "110 Ekran Galerisi →", "110 Screen Gallery →", "110 屏幕图库 →" } },
+            { "dash_open_screens", new[] { "158 Ekran Galerisi →", "158 Screen Gallery →", "158 屏幕图库 →" } },
             { "dash_open_rgb", new[] { "RGB & Fn Stüdyosu →", "RGB & Fn Studio →", "RGB 与 Fn 工作室 →" } },
 
-            // Screen Categories (11 x 10 = 110 + All + Fav)
-            { "cat_all", new[] { "Tümü (110 Ekran)", "All (110 Screens)", "全部 (110 个屏幕)" } },
+            // Screen Categories (158 unique screens across 17 categories + All + Fav)
+            { "cat_all", new[] { "Tümü (158 Benzersiz Ekran)", "All (158 Unique Screens)", "全部 (158 个精选屏幕)" } },
             { "cat_fav", new[] { "★ Favoriler", "★ Favorites", "★ 收藏夹" } },
             { "cat_T", new[] { "01 • Telemetri & Donanım Pro", "01 • Telemetry & Hardware Pro", "01 • 专业硬件遥测" } },
             { "cat_O", new[] { "02 • OEM & Marka Kokpitleri", "02 • OEM & Brand Cockpits", "02 • 品牌联名座舱" } },
@@ -55,6 +55,12 @@ namespace VgnX68Hub {
             { "cat_R", new[] { "09 • Retro, Bilim-Kurgu & Estetik", "09 • Retro, Sci-Fi & Aesthetic", "09 • 复古科幻与美学" } },
             { "cat_E", new[] { "10 • Eğlence, Animasyon & OSD", "10 • Interactive & Native OSD", "10 • 互动动画与原生 OSD" } },
             { "cat_F", new[] { "11 • Komik & Eğlenceli (Meme)", "11 • Funny & Desk Toys (Meme)", "11 • 趣味搞笑动画" } },
+            { "cat_N", new[] { "12 • Uzay, Doğa & Atmosfer", "12 • Space, Nature & Atmosphere", "12 • 宇宙自然与氛围" } },
+            { "cat_B", new[] { "13 • Odak, İş & Finans", "13 • Focus, Work & Finance", "13 • 专注办公与数据" } },
+            { "cat_A", new[] { "14 • Piksel Sanat & Arcade", "14 • Pixel Art & Arcade", "14 • 像素艺术与街机" } },
+            { "cat_D", new[] { "15 • Donanım Teşhis & Sistem Pro", "15 • Hardware Diagnostics Pro", "15 • 硬件诊断与系统专业" } },
+            { "cat_C", new[] { "16 • Sinematik & Cyber HUD", "16 • Cinematic & Cyber HUD", "16 • 电影感与赛博 HUD" } },
+            { "cat_L", new[] { "17 • Yaşam Tarzı & Estetik", "17 • Lifestyle & Aesthetic", "17 • 生活方式与美学" } },
 
             // Screens Page
             { "scr_search", new[] { "Ekran ara (ör. T01, spotify, ping, dvd)...", "Search screens (e.g. T01, spotify, ping, dvd)...", "搜索屏幕 (例如 T01, spotify, ping, dvd)..." } },
@@ -121,6 +127,10 @@ namespace VgnX68Hub {
             { "feat_hotkeys_d", new[] { "Ctrl+Alt+Sağ/Sol (Ekran), Ctrl+Alt+B (Karart), Ctrl+Alt+N (Yerleşik OSD), Ctrl+Alt+P (Pomodoro), Ctrl+Alt+M (Mikrofon Sustur).", "Ctrl+Alt+Right/Left (Screen), Ctrl+Alt+B (Blank), Ctrl+Alt+N (Native OSD), Ctrl+Alt+P (Pomodoro), Ctrl+Alt+M (Mic Mute).", "Ctrl+Alt+左右(切屏)、Ctrl+Alt+B(熄屏)、Ctrl+Alt+N(原生OSD)、Ctrl+Alt+P(番茄钟)、Ctrl+Alt+M(麦克风静音)。" } },
             { "feat_idle_dim", new[] { "Boşta Otomatik Ekran Kısma / Koruma", "Auto Idle Screen Dimming / Saver", "空闲自动降亮 / 护屏模式" } },
             { "feat_idle_dim_d", new[] { "Bilgisayarda belirlenen süre hareket olmazsa TFT parlaklığını %25'e düşürür, tuşa basınca anında açar.", "Dims the keyboard TFT to 25% when PC is idle and wakes instantly on any keypress or mouse move.", "电脑空闲超过设定时间自动将屏幕亮度降至 25%，按键或移动鼠标立即唤醒。" } },
+            { "feat_statusbar", new[] { "Tüm Ekranlarda Win/Mac & WinLock Durum Şeridi (Çakışmasız)", "Win/Mac & WinLock Status Strip on All Screens (Zero Overlap)", "所有屏幕显示 Win/Mac 与 WinLock 状态栏（无遮挡）" } },
+            { "feat_statusbar_d", new[] { "150 ekranın tamamında ayrı bir 10px güvenlik şeridi açar: WIN/MAC modu, Win tuşu açık/kilitli, CAPS ve bağlantı durumunu hiç üst üste binmeden gösterir.", "Reserves a dedicated 10px safe strip across all 150 screens to show WIN/MAC mode, WinLock ON/OFF, CAPS & link status with zero overlap.", "在全部 150 个屏幕预留独立 10px 安全状态栏，无遮挡实时显示 WIN/MAC、Win 键锁定、大小写与连接状态。" } },
+            { "feat_toast_hw", new[] { "WinLock & Win/Mac Modu Değişim Bildirimi", "WinLock & Win/Mac Mode Change Popup", "Win 键锁与 Win/Mac 切换弹窗" } },
+            { "feat_toast_hw_d", new[] { "Fn+Win, Fn+A, Fn+S veya uygulamadan mod değiştiğinde ekranda 2.5 sn net bildirim gösterir.", "Flashes a crisp 2.5s popup on the TFT whenever WinLock or Win/Mac OS mode changes.", "当 WinLock 或 Win/Mac 系统模式切换时在屏幕弹出 2.5 秒清晰提示。" } },
 
             // Firmware & Settings
             { "fw_title", new[] { "GÜVENLİ USB OTA FİRMWARE MERKEZİ (Çift Bank + CRC32 Korumalı)", "SAFE USB OTA FIRMWARE CENTER (Dual-Bank + CRC32 Protected)", "安全 USB OTA 固件中心（双分区 + CRC32 校验防变砖）" } },

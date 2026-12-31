@@ -57,7 +57,9 @@ namespace VgnX68Hub {
         DateTime _lastClockSync = DateTime.MinValue;
         DateTime _lastSlideSwitch = DateTime.Now;
         DateTime _swLastTick = DateTime.Now, _pomoLastTick = DateTime.Now;
-        DateTime _lastProcScan = DateTime.MinValue, _lastBattPoll = DateTime.MinValue;
+        DateTime _lastProcScan = DateTime.MinValue, _lastBattPoll = DateTime.MinValue, _lastHwFlagPoll = DateTime.MinValue;
+        bool _hwFlagsInitDone = false;
+        volatile bool _prevHwWinLock = false, _prevHwMacMode = false;
 
         Bitmap _renderBmp = new Bitmap(160, 96);
         Bitmap _previewBmp = new Bitmap(160, 96);
@@ -82,6 +84,9 @@ namespace VgnX68Hub {
         // Mic mute toggle request (executed safely on CoreAudio thread)
         volatile bool _requestMicToggle = false;
         public string ActiveOverrideBanner = "";
+        public readonly uint[] LiveRgbFrame68 = new uint[68];
+        public readonly object LiveRgbLock = new object();
+        volatile bool _wasLiveRgbActive = false;
 
         public HubContext(bool startTray) {
             Cfg = HubConfig.Load();
@@ -122,7 +127,7 @@ namespace VgnX68Hub {
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(new ToolStripMenuItem("Çıkış / Exit", null, OnExit));
 
-            _tray = new NotifyIcon { Icon = CreateMiniIcon(), Text = "VGN X68 Hub v4.1 PRO", ContextMenuStrip = menu, Visible = true };
+            _tray = new NotifyIcon { Icon = CreateMiniIcon(), Text = "VGN X68 Hub v4.2 PRO", ContextMenuStrip = menu, Visible = true };
             _tray.DoubleClick += (s, e) => ShowForm();
             _form = new MainForm(this);
 
@@ -153,6 +158,7 @@ namespace VgnX68Hub {
 
             // Thread 2A: Turkish-Q WPM + Lock Keys + Idle Dimming (30ms)
             new Thread(() => {
+                int lastRippleDk = 0;
                 while (_running) {
                     int wpm, peak, dk, hint; bool pressed;
                     ExtraSensors.PollKeyboard(out wpm, out peak, out dk, out pressed, out hint);
@@ -168,6 +174,10 @@ namespace VgnX68Hub {
                             else if (num != _prevNum) { State.ShowToast("NUM LOCK", num ? "ON" : "OFF", num ? Color.Cyan : Color.Gray, -1, Cfg.ToastDurationMs, Cfg.ToastBottomDock); _wakeRender.Set(); }
                         }
                         _prevCaps = caps; _prevNum = num;
+                    }
+                    if (dk != lastRippleDk) {
+                        lastRippleDk = dk;
+                        if (hint >= 0 && Cfg.LiveRgbMode == 21) LiveRgbEngine.TriggerKeyRipple(hint);
                     }
                     Thread.Sleep(30);
                 }
@@ -340,6 +350,8 @@ namespace VgnX68Hub {
                         else { effectiveMode = Cfg.ActiveMode; ActiveOverrideBanner = ""; }
 
                         brightnessPct = State.IdleDimActive ? Math.Min(25, Cfg.BrightnessPct) : Cfg.BrightnessPct;
+                        State.ShowStatusBar = Cfg.ShowStatusBar;
+                        State.StatusBarTop = Cfg.StatusBarTop;
                         refreshPreset = Cfg.RefreshPreset;
                     }
 
@@ -371,6 +383,12 @@ namespace VgnX68Hub {
                     if (nowConn && !X68Hid.OtaPaused && (DateTime.Now - _lastBattPoll).TotalSeconds >= 60) {
                         _lastBattPoll = DateTime.Now;
                         ThreadPool.QueueUserWorkItem(_ => { int kbP, kbC; X68Hid.ReadKeyboardBattery(out kbP, out kbC); });
+                    }
+
+                    // Poll real hardware WinLock (P[21]) & OS Mode (P[27]) every 5s so Fn+Win / Fn+A / Fn+S reflect live!
+                    if (nowConn && !X68Hid.OtaPaused && (DateTime.Now - _lastHwFlagPoll).TotalSeconds >= 5) {
+                        _lastHwFlagPoll = DateTime.Now;
+                        ThreadPool.QueueUserWorkItem(_ => PollHwFlagsNow());
                     }
 
                     uint fwCrc = X68Ota.LastKnownCrc;
@@ -432,6 +450,38 @@ namespace VgnX68Hub {
             }) { IsBackground = true, Priority = ThreadPriority.Highest };
             _renderThread.Start();
 
+            // Thread 4: Live Software RGB RAM Streamer (12 full-brightness modes • cmd 0x12 • 0 flash wear!)
+            new Thread(() => {
+                uint[] buf = new uint[68];
+                float[] bands = new float[16];
+                double phase = 0;
+                while (_running) {
+                    int mode = Cfg.LiveRgbMode;
+                    if (mode <= 0 || X68Hid.OtaPaused || !X68Hid.IsConnected) {
+                        if (_wasLiveRgbActive && !X68Hid.OtaPaused && X68Hid.IsConnected) {
+                            _wasLiveRgbActive = false;
+                            X68Hid.ExitPerKeyLiveRam();
+                        }
+                        Thread.Sleep(180);
+                        continue;
+                    }
+                    _wasLiveRgbActive = true;
+                    bool wl, caps; int cpuT, wpm;
+                    lock (_stateLock) {
+                        wl = State.WinLockOn; caps = State.CapsLockOn; cpuT = State.CpuTemp; wpm = State.Wpm;
+                        Array.Copy(State.AudioBands, bands, 16);
+                    }
+                    double br = Cfg.LiveRgbBrightnessPct / 100.0;
+                    LiveRgbEngine.RenderFrame(mode, phase, br, Cfg.LiveRgbStatusOverlay, wl, caps, cpuT, wpm, bands, buf);
+                    lock (LiveRgbLock) { Array.Copy(buf, LiveRgbFrame68, 68); }
+                    X68Hid.StreamPerKeyRgbLiveRam(buf);
+                    bool w24 = X68Hid.IsWireless24G;
+                    double spdFactor = 0.55 + (Cfg.LiveRgbSpeed - 1) * 0.35; // 0.55x .. 1.95x
+                    phase += (w24 ? 0.14 : 0.08) * spdFactor;
+                    Thread.Sleep(w24 ? 110 : 40);
+                }
+            }) { IsBackground = true }.Start();
+
             _uiTimer = new System.Windows.Forms.Timer { Interval = 220 };
             _uiTimer.Tick += (s, e) => RefreshUi();
             _uiTimer.Start();
@@ -444,7 +494,7 @@ namespace VgnX68Hub {
         }
 
         public void TriggerTestToast() {
-            lock (_stateLock) State.ShowToast("VGN X68 HUB v4.1", "CANLI TFT TOAST TEST!", Color.Cyan, 78, Cfg.ToastDurationMs, Cfg.ToastBottomDock);
+            lock (_stateLock) State.ShowToast("VGN X68 HUB v4.2", "CANLI TFT TOAST TEST!", Color.Cyan, 78, Cfg.ToastDurationMs, Cfg.ToastBottomDock);
             _forceFullFrame = true; _wakeRender.Set();
         }
         public void RequestMicMuteToggle() { _requestMicToggle = true; }
@@ -461,8 +511,54 @@ namespace VgnX68Hub {
             _miQuickScreens.DropDownItems.Add(new ToolStripMenuItem("E10 • Yerleşik OSD (Native)", null, (s, e) => SelectScreen(99)) { Checked = (Cfg.ActiveMode == 99) });
         }
 
+        public void PollHwFlagsNow() {
+            if (X68Hid.OtaPaused || !X68Hid.IsConnected) return;
+            byte[] p = X68Hid.ReadParams64();
+            if (p == null) return;
+            UpdateHwFlags(p[21] != 0, p[27] != 0);
+        }
+
+        public void UpdateHwFlags(bool winLock, bool macMode) {
+            bool changedLock = _hwFlagsInitDone && (winLock != _prevHwWinLock);
+            bool changedOs = _hwFlagsInitDone && (macMode != _prevHwMacMode);
+            _prevHwWinLock = winLock;
+            _prevHwMacMode = macMode;
+            _hwFlagsInitDone = true;
+            lock (_stateLock) {
+                State.WinLockOn = winLock;
+                State.MacModeOn = macMode;
+                if (Cfg.EnableToasts && Cfg.ToastHwModes) {
+                    if (changedLock) State.ShowToast("WIN KEY", winLock ? "KİLİTLİ (OFF)" : "AÇIK (ON)", winLock ? Color.OrangeRed : Color.LimeGreen, -1, Cfg.ToastDurationMs, Cfg.ToastBottomDock);
+                    else if (changedOs) State.ShowToast("OS MODU", macMode ? "macOS" : "WINDOWS", macMode ? Color.Plum : Color.Cyan, -1, Cfg.ToastDurationMs, Cfg.ToastBottomDock);
+                }
+            }
+            if (changedLock || changedOs) { _forceFullFrame = true; _wakeRender.Set(); }
+        }
+
+        public void ToggleHwWinLock() {
+            ThreadPool.QueueUserWorkItem(_ => {
+                byte[] p = X68Hid.ReadParams64();
+                if (p == null) return;
+                bool next = (p[21] == 0);
+                p[21] = (byte)(next ? 0xFF : 0x00);
+                p[33] = 0;
+                if (X68Hid.WriteParams64(p)) UpdateHwFlags(next, p[27] != 0);
+            });
+        }
+
+        public void ToggleHwOsMode() {
+            ThreadPool.QueueUserWorkItem(_ => {
+                byte[] p = X68Hid.ReadParams64();
+                if (p == null) return;
+                bool nextMac = (p[27] == 0);
+                p[27] = (byte)(nextMac ? 0xFF : 0x00);
+                p[33] = 0;
+                if (X68Hid.WriteParams64(p)) UpdateHwFlags(p[21] != 0, nextMac);
+            });
+        }
+
         public void SelectScreen(int id) {
-            Cfg.ActiveMode = Math.Max(0, Math.Min(109, id)); Cfg.Save();
+            Cfg.ActiveMode = LiveRenderers.FindById(id).Id; Cfg.Save();
             _lastSlideSwitch = DateTime.Now; _forceFullFrame = true; _wakeRender.Set();
             if (_form != null && _form.IsHandleCreated) _form.BeginInvoke((Action)(() => _form.SyncSelectedScreen()));
         }
@@ -471,7 +567,12 @@ namespace VgnX68Hub {
             int idx = Cfg.Favorites.IndexOf(Cfg.ActiveMode);
             SelectScreen(Cfg.Favorites[(idx < 0) ? 0 : (idx + delta + Cfg.Favorites.Count) % Cfg.Favorites.Count]);
         }
-        public void StepAllScreens(int delta) { SelectScreen((Cfg.ActiveMode + delta + 110) % 110); }
+        public void StepAllScreens(int delta) {
+            var arr = LiveRenderers.Screens;
+            int idx = 0;
+            for (int i = 0; i < arr.Length; i++) if (arr[i].Id == Cfg.ActiveMode) { idx = i; break; }
+            SelectScreen(arr[(idx + delta + arr.Length) % arr.Length].Id);
+        }
         public void ToggleBlank() { lock (_stateLock) State.ScreenBlanked = !State.ScreenBlanked; _forceFullFrame = true; _wakeRender.Set(); }
         public void ToggleNativeOsd() {
             if (Cfg.ActiveMode == 99) {
@@ -518,7 +619,8 @@ namespace VgnX68Hub {
                     WeatherLoaded = State.WeatherLoaded, WeatherTempC = State.WeatherTempC, WeatherDesc = State.WeatherDesc, WeatherCity = State.WeatherCity,
                     MediaPlaying = State.MediaPlaying, MediaApp = State.MediaApp, MediaTitle = State.MediaTitle,
                     VolumePct = State.VolumePct, VolumeMuted = State.VolumeMuted, MicMuted = State.MicMuted,
-                    CapsLockOn = State.CapsLockOn, ActiveProcessName = State.ActiveProcessName, ActiveProfileName = State.ActiveProfileName,
+                    CapsLockOn = State.CapsLockOn, WinLockOn = State.WinLockOn, MacModeOn = State.MacModeOn,
+                    ActiveProcessName = State.ActiveProcessName, ActiveProfileName = State.ActiveProfileName,
                     PomoRunning = State.PomoRunning, PomoSecLeft = State.PomoSecLeft, SwRunning = State.SwRunning, SwElapsedSec = State.SwElapsedSec, SwLastLap = State.SwLastLap
                 };
             }
@@ -550,6 +652,7 @@ namespace VgnX68Hub {
             _running = false;
             _uiTimer.Stop();
             _wakeRender.Set();
+            if (_wasLiveRgbActive && !X68Ota.IsFlashing) { try { X68Hid.ExitPerKeyLiveRam(); } catch { } }
             X68Hid.Close(); // Unblocks any pending HID overlapped I/O immediately!
             if (_renderThread != null && _renderThread.IsAlive) { try { _renderThread.Join(1500); } catch { } }
             lock (_stateLock) State.MediaArt = null;
@@ -584,7 +687,7 @@ namespace VgnX68Hub {
         }
     }
 
-    // ==================== VGN X68 HUB v4.1 PRO DARK-GLASS STUDIO UI (REAL THEME ENGINE + RETRO VGN X68 + TR/EN/ZH) ====================
+    // ==================== VGN X68 HUB v4.2 PRO DARK-GLASS STUDIO UI (REAL THEME ENGINE + RETRO VGN X68 + TR/EN/ZH) ====================
     class MainForm : Form {
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int val, int sz);
         [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
@@ -649,7 +752,10 @@ namespace VgnX68Hub {
 
         // Page 2: Keyboard, RGB & Fn Studio
         VgnX68KeyboardControl _rgbKb;
-        ComboBox _cmbRgbMode, _cmbRgbDir, _cmbHwOs, _cmbHwDebounce, _cmbRgbColorway;
+        ComboBox _cmbRgbMode, _cmbRgbDir, _cmbHwOs, _cmbHwDebounce, _cmbRgbColorway, _cmbLiveRgb;
+        CheckBox _chkLiveRgbOverlay;
+        TrackBar _trkLiveRgbBright;
+        Label _lblLiveRgbBrightV;
         TrackBar _trkRgbBright, _trkRgbSpeed;
         CheckBox _chkRgbRainbow, _chkFnLayer, _chkFnMac, _chkHwWinLock, _chkHwWasd, _chkHwNkro;
         Panel _pnlBrushSwatch;
@@ -815,9 +921,9 @@ namespace VgnX68Hub {
             };
             _rail.Controls.Add(brandBadge);
             _rail.Controls.Add(new Label { Text = "VGN X68", Location = new Point(58, 10), Size = new Size(140, 22), Font = new Font("Segoe UI", 12.5f, FontStyle.Bold), ForeColor = FgText });
-            _lblBrandSub = MkAccentHdr("HUB • PRO v4.1", 59, 32, 138, 14, 7.2f);
+            _lblBrandSub = MkAccentHdr("HUB • PRO v4.2", 59, 32, 138, 14, 7.2f);
             _rail.Controls.Add(_lblBrandSub);
-            _lblVerBadge = new Label { Text = "v4.1 PRO", Location = new Point(14, 54), Size = new Size(64, 17), Font = new Font("Consolas", 7.5f, FontStyle.Bold), ForeColor = Accent, BackColor = Color.FromArgb(20, 30, 42), TextAlign = ContentAlignment.MiddleCenter };
+            _lblVerBadge = new Label { Text = "v4.2 PRO", Location = new Point(14, 54), Size = new Size(64, 17), Font = new Font("Consolas", 7.5f, FontStyle.Bold), ForeColor = Accent, BackColor = Color.FromArgb(20, 30, 42), TextAlign = ContentAlignment.MiddleCenter };
             _accentLabels.Add(_lblVerBadge);
             _lblRailFw = new Label { Text = "v13 RLE16", Location = new Point(84, 54), Size = new Size(112, 17), Font = new Font("Consolas", 7.5f, FontStyle.Bold), ForeColor = Color.LimeGreen, BackColor = Color.FromArgb(22, 30, 44), TextAlign = ContentAlignment.MiddleCenter };
             _lblRailConn = new Label { Text = Loc.T("conn_wait"), Location = new Point(14, 76), Size = new Size(184, 20), Font = new Font("Segoe UI", 8.0f, FontStyle.Bold), ForeColor = Accent, AutoEllipsis = true };
@@ -1064,9 +1170,10 @@ namespace VgnX68Hub {
             qa.Controls.Add(btnDashSync);
             qa.Controls.Add(MkBtn("🔔 Test Toast", 190, 38, 168, 48, (s, e) => _ctx.TriggerTestToast()));
             qa.Controls.Add(MkBtn("🎤 Mic Mute Toggle", 366, 38, 168, 48, (s, e) => _ctx.RequestMicMuteToggle()));
-            qa.Controls.Add(MkBtn("◐ Boss-Key", 14, 98, 168, 48, (s, e) => _ctx.ToggleBlank()));
-            qa.Controls.Add(MkBtn("⌨ Native OSD (E10)", 190, 98, 168, 48, (s, e) => _ctx.ToggleNativeOsd()));
-            qa.Controls.Add(MkBtn("🎲 " + Loc.T("scr_rand"), 366, 98, 168, 48, (s, e) => _ctx.SelectScreen(_rng.Next(110))));
+            qa.Controls.Add(MkBtn("🔒 WinLock", 14, 98, 126, 48, (s, e) => _ctx.ToggleHwWinLock()));
+            qa.Controls.Add(MkBtn("⊞ WIN/MAC", 146, 98, 126, 48, (s, e) => _ctx.ToggleHwOsMode()));
+            qa.Controls.Add(MkBtn("◐ Boss-Key", 278, 98, 126, 48, (s, e) => _ctx.ToggleBlank()));
+            qa.Controls.Add(MkBtn("🎲 " + Loc.T("scr_rand"), 410, 98, 124, 48, (s, e) => _ctx.SelectScreen(LiveRenderers.Screens[_rng.Next(LiveRenderers.Screens.Length)].Id)));
             p.Controls.Add(qa);
 
             var st = MkCard(580, 472, 310, 164);
@@ -1163,7 +1270,7 @@ namespace VgnX68Hub {
         // ==================== PAGE 2: KEYBOARD VISUAL, 21 RGB + MODE 19 PER-KEY + FN LAYER + HARDWARE PARAMS64 ====================
         Panel BuildRgbFnPage() {
             var p = new Panel { BackColor = BgCanvas };
-            var stage = MkCard(18, 14, 872, 314);
+            var stage = MkCard(18, 12, 872, 266);
 
             // Top Toolbar on Interactive Keyboard Stage
             _chkFnLayer = new CheckBox { Text = "⚡ " + Loc.T("rgb_fn_toggle"), Location = new Point(14, 10), Size = new Size(154, 22), ForeColor = Color.Gold, Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
@@ -1193,7 +1300,7 @@ namespace VgnX68Hub {
             _lblKbHover.TextAlign = ContentAlignment.MiddleRight; _lblKbHover.AutoEllipsis = true;
             stage.Controls.Add(_lblKbHover);
 
-            _rgbKb = new VgnX68KeyboardControl { Location = new Point(31, 38), Size = new Size(810, 268), BackColor = BgCard, InteractivePaint = true, AccentColor = Accent, Colorway = (X68Colorway)_ctx.Cfg.KeyboardColorway };
+            _rgbKb = new VgnX68KeyboardControl { Location = new Point(31, 36), Size = new Size(810, 222), BackColor = BgCard, InteractivePaint = true, AccentColor = Accent, Colorway = (X68Colorway)_ctx.Cfg.KeyboardColorway };
             Array.Copy(_ctx.Cfg.PerKeyColors, _rgbKb.PerKeyColors, 68);
             _rgbKb.KeyHovered += idx => {
                 if (idx < 0) { _lblKbHover.Text = _rgbKb.ShowFnLayer ? "Fn kombinasyonunu görmek için tuşun üzerine gelin" : Loc.T("rgb_mode_19_hint"); return; }
@@ -1204,6 +1311,7 @@ namespace VgnX68Hub {
                     : string.Format("[{0}] {1} (LED #{2}){3}", idx, k.Label, k.LedIdx, string.IsNullOrEmpty(fn) ? "" : "  |  Fn: " + fn);
             };
             _rgbKb.KeyPainted += (idx, col) => {
+                if (_ctx.Cfg.LiveRgbMode > 0) { _ctx.Cfg.LiveRgbMode = 0; if (_cmbLiveRgb != null) _cmbLiveRgb.SelectedIndex = 0; }
                 uint hex = (uint)((col.R << 16) | (col.G << 8) | col.B);
                 _ctx.Cfg.PerKeyColors[idx] = hex;
                 if (_dashKb != null) { _dashKb.PerKeyColors[idx] = hex; _dashKb.Invalidate(); }
@@ -1214,16 +1322,69 @@ namespace VgnX68Hub {
             stage.Controls.Add(_rgbKb);
             p.Controls.Add(stage);
 
+            // Sleek Live Software RGB Bar (12 Full-Brightness RAM-Streamed Modes • 0 Flash Wear!)
+            var liveBar = MkCard(18, 286, 872, 44);
+            liveBar.Controls.Add(MkAccentHdr("⚡ CANLI HUB RGB:", 12, 13, 122, 18, 8.2f));
+            _cmbLiveRgb = MkCombo(136, 10, 260);
+            _cmbLiveRgb.Items.AddRange(LiveRgbEngine.ModeNames);
+            _cmbLiveRgb.SelectedIndex = Math.Max(0, Math.Min(LiveRgbEngine.ModeNames.Length - 1, _ctx.Cfg.LiveRgbMode));
+            _cmbLiveRgb.SelectedIndexChanged += (s, e) => {
+                if (_suppressEvents) return;
+                _ctx.Cfg.LiveRgbMode = _cmbLiveRgb.SelectedIndex;
+                _ctx.Cfg.Save();
+                if (_ctx.Cfg.LiveRgbMode > 0) {
+                    _rgbKb.PreviewRgbMode = 19;
+                    if (_dashKb != null) _dashKb.PreviewRgbMode = 19;
+                    _lblRgbStatus.Text = "⚡ Canlı Hub RGB aktif (Tam parlaklık • 0 Flash aşınması)!";
+                } else {
+                    _rgbKb.PreviewRgbMode = _cmbRgbMode.SelectedIndex;
+                    if (_dashKb != null) _dashKb.PreviewRgbMode = _cmbRgbMode.SelectedIndex;
+                    _lblRgbStatus.Text = "Dahili donanım RGB moduna dönüldü.";
+                }
+            };
+            liveBar.Controls.Add(_cmbLiveRgb);
+
+            _chkLiveRgbOverlay = new CheckBox { Text = "Kilit Işığı (Win/Caps)", Location = new Point(404, 12), Size = new Size(154, 20), Checked = _ctx.Cfg.LiveRgbStatusOverlay, ForeColor = Color.Gold, Font = new Font("Segoe UI", 8.0f, FontStyle.Bold) };
+            _chkLiveRgbOverlay.CheckedChanged += (s, e) => { _ctx.Cfg.LiveRgbStatusOverlay = _chkLiveRgbOverlay.Checked; _ctx.Cfg.Save(); };
+            liveBar.Controls.Add(_chkLiveRgbOverlay);
+
+            var lblSpd = new Label { Text = "Hız:" + _ctx.Cfg.LiveRgbSpeed, Location = new Point(564, 13), Size = new Size(38, 18), ForeColor = FgMuted, Font = new Font("Consolas", 8.0f, FontStyle.Bold) };
+            var trkSpd = new TrackBar { Location = new Point(602, 9), Width = 66, Minimum = 1, Maximum = 5, Value = Math.Max(1, Math.Min(5, _ctx.Cfg.LiveRgbSpeed)), TickStyle = TickStyle.None };
+            trkSpd.ValueChanged += (s, e) => { _ctx.Cfg.LiveRgbSpeed = trkSpd.Value; lblSpd.Text = "Hız:" + trkSpd.Value; _ctx.Cfg.Save(); };
+            liveBar.Controls.Add(lblSpd); liveBar.Controls.Add(trkSpd);
+
+            _lblLiveRgbBrightV = new Label { Text = "%" + _ctx.Cfg.LiveRgbBrightnessPct, Location = new Point(674, 13), Size = new Size(38, 18), ForeColor = Color.White, Font = new Font("Consolas", 8.0f, FontStyle.Bold) };
+            _trkLiveRgbBright = new TrackBar { Location = new Point(712, 9), Width = 148, Minimum = 25, Maximum = 100, Value = Math.Max(25, Math.Min(100, _ctx.Cfg.LiveRgbBrightnessPct)), TickStyle = TickStyle.None };
+            _trkLiveRgbBright.ValueChanged += (s, e) => { _ctx.Cfg.LiveRgbBrightnessPct = _trkLiveRgbBright.Value; _lblLiveRgbBrightV.Text = "%" + _trkLiveRgbBright.Value; _ctx.Cfg.Save(); };
+            liveBar.Controls.Add(_lblLiveRgbBrightV); liveBar.Controls.Add(_trkLiveRgbBright);
+            p.Controls.Add(liveBar);
+
             // Bottom Col 1: 21 RGB Effects
             var col1 = MkCard(18, 338, 314, 298);
             col1.Controls.Add(MkAccentHdr(Loc.T("rgb_effect"), 12, 10, 280, 18, 8.5f));
             _cmbRgbMode = MkCombo(12, 32, 290);
             _cmbRgbMode.Items.AddRange(new object[] {
-                "0  - Kapalı (Off)", "1  - Sütun Dalga (Varsayılan)", "2  - Yavaş Akış / Dalga", "3  - Sabit / Spiral",
-                "4  - Spektrum Döngüsü", "5  - Çapraz Tarama", "6  - Eş Merkezli Nabız", "7  - Tuş Tepkili (Reaction)",
-                "8  - Tuş Dalga Halkası", "9  - Satır Geçişi", "10 - Yıldız Işığı", "11 - Gökkuşağı Yıldızlar",
-                "12 - Bulut Akışı", "13 - Yağmur Damlası", "14 - Yılan (Snake)", "15 - Nefes Alma (Breathing)",
-                "16 - Yazma Hızı Parlama", "17 - 4 Renkli Halka", "18 - Tepkili Girdap", "19 - ★ Özel Tek Tuş (Per-Key)", "20 - Ses Senkron Modu"
+                "00 • Işıklar Kapalı (Off)",
+                "01 • Klasik Sütun Dalga",
+                "02 • Akıcı Renk Nehri",
+                "03 • Sabit / Saf Tek Renk",
+                "04 • Spektrum Döngüsü",
+                "05 • Çapraz Neon Tarama",
+                "06 • Merkezden Nabız Dalgası",
+                "07 • Tuş Tepkili Işık (Reaktif)",
+                "08 • Tuş Dalga Halkası",
+                "09 • Satır Geçiş Dalgası",
+                "10 • Gece Yıldız Işıltısı",
+                "11 • Gökkuşağı Yıldızlar",
+                "12 • Süzülen Bulut Akışı",
+                "13 • Neon Yağmur Damlaları",
+                "14 • Yılan Takibi (Snake)",
+                "15 • Yumuşak Nefes Alma",
+                "16 • Hızlı Yazım Parlaması",
+                "17 • 4-Renk Dönen Halka",
+                "18 • Tepkili Girdap",
+                "19 • ★ Özel Tek Tuş Haritası",
+                "20 • Dahili Ses Senkronu"
             });
             _cmbRgbMode.SelectedIndex = 1;
             _cmbRgbMode.SelectedIndexChanged += (s, e) => { _rgbKb.PreviewRgbMode = _cmbRgbMode.SelectedIndex; if (_dashKb != null) { _dashKb.PreviewRgbMode = _cmbRgbMode.SelectedIndex; _dashKb.Invalidate(); } _rgbKb.Invalidate(); };
@@ -1370,6 +1531,7 @@ namespace VgnX68Hub {
                     _chkHwNkro.Checked = d[20] != 0;
                     _chkHwWinLock.Checked = d[21] != 0;
                     _cmbHwOs.SelectedIndex = d[27] == 0 ? 0 : 1;
+                    _ctx.UpdateHwFlags(d[21] != 0, d[27] != 0);
                     _cmbHwDebounce.SelectedIndex = d[44] >= 4 ? 3 : d[44] >= 2 ? 2 : d[44] >= 1 ? 1 : 0;
                     _lblRgbStatus.Text = "✓ Tüm RGB ve donanım ayarları okundu (Mod " + d[1] + ").";
                 }));
@@ -1378,6 +1540,11 @@ namespace VgnX68Hub {
 
         void ApplyRgbOnlyToKeyboard() {
             if (X68Ota.IsFlashing) return;
+            // Applying a built-in hardware RGB mode turns off Live Hub RGB override cleanly
+            if (_ctx.Cfg.LiveRgbMode > 0) {
+                _ctx.Cfg.LiveRgbMode = 0; _ctx.Cfg.Save();
+                _suppressEvents = true; if (_cmbLiveRgb != null) _cmbLiveRgb.SelectedIndex = 0; _suppressEvents = false;
+            }
             int mode = _cmbRgbMode.SelectedIndex, dir = _cmbRgbDir.SelectedIndex, br = _trkRgbBright.Value, fwSpd = 4 - _trkRgbSpeed.Value;
             bool rb = _chkRgbRainbow.Checked; Color col = _rgbColor;
             uint[] pkSnap = (uint[])_ctx.Cfg.PerKeyColors.Clone();
@@ -1417,6 +1584,7 @@ namespace VgnX68Hub {
                 }
                 if (IsHandleCreated && !IsDisposed) BeginInvoke((Action)(() => {
                     if (ok) {
+                        _ctx.UpdateHwFlags(wl, os != 0);
                         _rgbKb.WinLockLedOn = wl; _rgbKb.Invalidate();
                         if (_dashKb != null) { _dashKb.WinLockLedOn = wl; _dashKb.Invalidate(); }
                     }
@@ -1681,6 +1849,15 @@ namespace VgnX68Hub {
             scroll.Controls.Add(tuneCard);
             y += 58;
 
+            addToggle("feat_statusbar",    "feat_statusbar_d",  _ctx.Cfg.ShowStatusBar,       v => { _ctx.Cfg.ShowStatusBar = v; _ctx.ForceRefreshFrame(); });
+            addToggle("feat_toast_hw",     "feat_toast_hw_d",   _ctx.Cfg.ToastHwModes,        v => _ctx.Cfg.ToastHwModes = v);
+            var barPosCard = MkCard(0, y, 846, 44);
+            var chkBarTop = new CheckBox { Text = "Durum Şeridini Üst Kenara Al (İşaretsiz = Alt Kenar)", Location = new Point(14, 12), Size = new Size(460, 22), Checked = _ctx.Cfg.StatusBarTop, ForeColor = FgText };
+            chkBarTop.CheckedChanged += (s, e) => { _ctx.Cfg.StatusBarTop = chkBarTop.Checked; _ctx.Cfg.Save(); _ctx.ForceRefreshFrame(); };
+            barPosCard.Controls.Add(chkBarTop);
+            scroll.Controls.Add(barPosCard);
+            y += 50;
+
             addToggle("feat_auto_media",   "feat_auto_media_d", _ctx.Cfg.AutoSpotify,         v => _ctx.Cfg.AutoSpotify = v);
             addToggle("feat_media_art",    "feat_media_art_d",  _ctx.Cfg.FetchMediaArt,       v => _ctx.Cfg.FetchMediaArt = v);
             addToggle("feat_coreaudio",    "feat_coreaudio_d",  _ctx.Cfg.EnableCoreAudioEq,   v => _ctx.Cfg.EnableCoreAudioEq = v);
@@ -1794,9 +1971,9 @@ namespace VgnX68Hub {
 
             // Right Bottom: About & Author & GitHub
             var abt = MkCard(566, 340, 324, 296);
-            abt.Controls.Add(MkAccentHdr("VGN X68 HUB v4.1 PRO", 16, 14, 292, 24, 12f));
+            abt.Controls.Add(MkAccentHdr("VGN X68 HUB v4.2 PRO", 16, 14, 292, 24, 12f));
             abt.Controls.Add(new Label {
-                Text = "• 110 Canlı Ekran (11 Kategori × 10)\n• Gerçek VGN X68 Retro / Obsidian / Polar Görünüm\n• Firmware v13: Sadece OSD + RLE16 + Saat Koruması\n• 21 RGB Efekti + Tek Tuş Boyama (Mod 19)\n• Evrensel Tak-Çalıştır PC Sensörleri\n• Oyun Profilleri + Canlı TFT Toast Bildirimleri\n• Açık Kaynak (MIT) • 0 Harici DLL",
+                Text = "• 158 Benzersiz Ekran (17 Kategori)\n• 21 Canlı Hub RGB Modu (+ Tuş Dalgası Ripple!)\n• Çakışmasız Win/Mac & WinLock Durum Şeridi\n• Gerçek VGN X68 Retro / Obsidian / Polar Görünüm\n• Firmware v13: Sadece OSD + RLE16 + Saat Koruması\n• Evrensel Tak-Çalıştır PC Sensörleri + Canlı Toast\n• Açık Kaynak (MIT) • 0 Harici DLL",
                 Location = new Point(16, 44), Size = new Size(292, 134), Font = new Font("Segoe UI", 8.3f), ForeColor = FgText
             });
             abt.Controls.Add(new Label { Text = "Geliştirici / Creator:  ◆ " + HubConfig.AuthorName, Location = new Point(16, 186), Size = new Size(292, 22), Font = new Font("Segoe UI", 9.0f, FontStyle.Bold), ForeColor = Color.White });
@@ -1993,13 +2170,15 @@ namespace VgnX68Hub {
             _ctx.CopyPreviewInto(_picMiniTft.FrameBuffer);
             _picMiniTft.Invalidate();
             if (_activePage == 0 && _dashKb != null) {
-                _dashKb.CapsLedOn = s.CapsLockOn; _dashKb.ConnectedLedOn = X68Hid.IsConnected;
+                _dashKb.CapsLedOn = s.CapsLockOn; _dashKb.WinLockLedOn = s.WinLockOn; _dashKb.ConnectedLedOn = X68Hid.IsConnected;
+                if (_ctx.Cfg.LiveRgbMode > 0) { lock (_ctx.LiveRgbLock) Array.Copy(_ctx.LiveRgbFrame68, _dashKb.PerKeyColors, 68); _dashKb.PreviewRgbMode = 19; _dashKb.Invalidate(); }
                 _dashKb.UpdateLiveTft(_picMiniTft.FrameBuffer);
             } else if (_activePage == 1 && _picLive != null) {
                 _ctx.CopyPreviewInto(_picLive.FrameBuffer);
                 _picLive.Invalidate();
             } else if (_activePage == 2 && _rgbKb != null) {
-                _rgbKb.CapsLedOn = s.CapsLockOn; _rgbKb.ConnectedLedOn = X68Hid.IsConnected;
+                _rgbKb.CapsLedOn = s.CapsLockOn; _rgbKb.WinLockLedOn = s.WinLockOn; _rgbKb.ConnectedLedOn = X68Hid.IsConnected;
+                if (_ctx.Cfg.LiveRgbMode > 0) { lock (_ctx.LiveRgbLock) Array.Copy(_ctx.LiveRgbFrame68, _rgbKb.PerKeyColors, 68); _rgbKb.PreviewRgbMode = 19; _rgbKb.Invalidate(); }
                 _rgbKb.UpdateLiveTft(_picMiniTft.FrameBuffer);
             }
         }

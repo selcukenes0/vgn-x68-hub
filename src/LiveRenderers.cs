@@ -25,14 +25,14 @@ namespace VgnX68Hub {
     }
 
     public static partial class LiveRenderers {
-        public const int ScreenCount = 170; // max ID + 1 (array holds 158 unique, de-duplicated screens)
+        public const int ScreenCount = 172; // max ID + 1 (array holds 160 unique, de-duplicated screens)
         public static readonly string[] CategoryKeys = {
             "cat_all", "cat_fav",
             "cat_T", "cat_O", "cat_G", "cat_M", "cat_K", "cat_S", "cat_H", "cat_P", "cat_R", "cat_E", "cat_F",
             "cat_N", "cat_B", "cat_A", "cat_D", "cat_C", "cat_L"
         };
 
-        // ==================== 158 UNIQUE, DE-DUPLICATED SCREENS ACROSS 17 CATEGORIES ====================
+        // ==================== 160 UNIQUE, DE-DUPLICATED SCREENS ACROSS 17 CATEGORIES ====================
         public static readonly ScreenDef[] Screens = new ScreenDef[] {
             // 01: Telemetri & Donanım Pro (T01-T10, IDs 0-9)
             new ScreenDef(0,  "T01", "cat_T", "Neon Plazma Arklar",            "Neon Plasma Arcs",            "CPU/GPU 4-katman neon ark, GHz, Watt, VRAM, RAM"),
@@ -224,7 +224,9 @@ namespace VgnX68Hub {
             new ScreenDef(164,"L05", "cat_L", "İstanbul Boğaz Silüeti",        "Bosphorus Skyline",           "Altın ışıklı Boğaz köprüsü silüeti ve saat"),
             new ScreenDef(165,"L06", "cat_L", "Karlı Dağ Evi",                 "Snowy Mountain Cabin",        "Yağan kar, ışıklı dağ evi, saat ve hava derecesi"),
             new ScreenDef(168,"L09", "cat_L", "Gün Doğumu Gradyan Saat",       "Sunrise Gradient Clock",      "Sıcak gün doğumu renk geçişi üzerinde dev saat"),
-            new ScreenDef(169,"L10", "cat_L", "Bauhaus Geometrik Sanat",       "Bauhaus Geometric Art",       "Krem zemin üzerinde klasik Bauhaus sanat saati")
+            new ScreenDef(169,"L10", "cat_L", "Bauhaus Geometrik Sanat",       "Bauhaus Geometric Art",       "Krem zemin üzerinde klasik Bauhaus sanat saati"),
+            new ScreenDef(170,"C11", "cat_C", "Retro Kaset Çalar (Mixtape)",   "Retro Cassette Mixtape",      "Dönen çift makaralı kaset, çalan şarkı ve ilerleme çubuğu"),
+            new ScreenDef(171,"L11", "cat_L", "Minimalist Yörünge Saat",       "Minimalist Orbit Clock",      "VGN Mint & Pembe yörünge halkasında saniye noktası ve hava")
         };
 
         public static bool IsNativeMode(int mode) { return mode == 99; }
@@ -234,7 +236,7 @@ namespace VgnX68Hub {
                    mode == 50 || mode == 69 || mode == 80 || mode == 81 || mode == 89 ||
                    (mode >= 90 && mode <= 98) || (mode >= 100 && mode <= 119) ||
                    mode == 127 || (mode >= 130 && mode <= 139) || mode == 141 || mode == 146 || mode == 149 ||
-                   (mode >= 150 && mode <= 159) || mode == 162 || mode == 165 || mode == 166 || mode == 167;
+                   (mode >= 150 && mode <= 159) || mode == 162 || mode == 165 || mode == 166 || mode == 167 || mode == 170 || mode == 171;
         }
         public static ScreenDef FindById(int id) {
             if (id >= 0 && id < Screens.Length && Screens[id].Id == id) return Screens[id];

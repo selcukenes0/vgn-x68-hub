@@ -51,7 +51,7 @@ namespace VgnX68HubSetup {
 
             var hdr = new Panel { Location = new Point(0, 0), Size = new Size(510, 82), BackColor = Color.FromArgb(19, 24, 36) };
             hdr.Controls.Add(new Label { Text = "VGN X68 Hub v4.2 PRO", Location = new Point(18, 12), Size = new Size(470, 28), Font = new Font("Segoe UI", 14.5f, FontStyle.Bold), ForeColor = Color.FromArgb(0, 212, 255) });
-            hdr.Controls.Add(new Label { Text = "158 Benzersiz Ekran • 21 Canlı RGB • Win/Mac & WinLock Şeridi • FW v13", Location = new Point(20, 44), Size = new Size(475, 18), Font = new Font("Segoe UI", 8.4f), ForeColor = Color.FromArgb(165, 180, 205) });
+            hdr.Controls.Add(new Label { Text = "160 Benzersiz Ekran • 21 Canlı RGB • Win/Mac & WinLock Şeridi • FW v13", Location = new Point(20, 44), Size = new Size(475, 18), Font = new Font("Segoe UI", 8.4f), ForeColor = Color.FromArgb(165, 180, 205) });
             hdr.Controls.Add(new Label { Text = "by Selçuk Enes Emik  •  github.com/selcukenes0/vgn-x68-hub", Location = new Point(20, 62), Size = new Size(475, 16), Font = new Font("Consolas", 7.8f), ForeColor = Color.FromArgb(115, 135, 165) });
             Controls.Add(hdr);
 
@@ -121,7 +121,7 @@ namespace VgnX68HubSetup {
                 sct.InvokeMember("TargetPath", BindingFlags.SetProperty, null, sc, new object[] { targetPath });
                 sct.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, sc, new object[] { Path.GetDirectoryName(targetPath) });
                 sct.InvokeMember("IconLocation", BindingFlags.SetProperty, null, sc, new object[] { targetPath + ",0" });
-                sct.InvokeMember("Description", BindingFlags.SetProperty, null, sc, new object[] { "VGN X68 Hub v4.2 PRO — 158 Unique Screens, 21 Live RGB Modes & Universal Control" });
+                sct.InvokeMember("Description", BindingFlags.SetProperty, null, sc, new object[] { "VGN X68 Hub v4.2 PRO — 160 Unique Screens, 21 Live RGB Modes & Universal Control" });
                 sct.InvokeMember("Save", BindingFlags.InvokeMethod, null, sc, null);
             } catch { }
         }
@@ -178,7 +178,7 @@ namespace VgnX68HubSetup {
                 }
                 SetProgress(100, "Kurulum tamamlandı!");
                 if (_chkLaunch.Checked) Process.Start(new ProcessStartInfo(DestExe) { WorkingDirectory = InstallDir, UseShellExecute = true });
-                MessageBox.Show("VGN X68 Hub v4.2 PRO başarıyla kuruldu!\n\n• 158 Benzersiz Ekran (17 Kategori, kopyalar temizlendi)\n• 21 Canlı Hub RGB Modu (+ Tepkisel Tuş Dalgası Ripple!)\n• Tüm Ekranlarda Çakışmasız Win/Mac & WinLock Durum Şeridi\n• Gerçek Medya Sağlayıcı Algılama (Netflix / Prime / Twitch / Spotify / YouTube)\n• Tak-Çalıştır Evrensel Sensörler + TR/EN/中文", "Kurulum Tamamlandı", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("VGN X68 Hub v4.2 PRO başarıyla kuruldu!\n\n• 160 Benzersiz Ekran (17 Kategori, kopyalar temizlendi)\n• 21 Canlı Hub RGB Modu (+ Tepkisel Tuş Dalgası Ripple!)\n• Tüm Ekranlarda Çakışmasız Win/Mac & WinLock Durum Şeridi\n• Gerçek Medya Sağlayıcı Algılama (Netflix / Prime / Twitch / Spotify / YouTube)\n• Tak-Çalıştır Evrensel Sensörler + TR/EN/中文", "Kurulum Tamamlandı", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 _busy = false; Close();
             } catch (Exception ex) {
                 _busy = false; ControlBox = true; _lblStatus.Text = "Hata: " + ex.Message;

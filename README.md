@@ -1,4 +1,4 @@
-# VGN X68 Hub v4.2 PRO & Özel Firmware v13
+﻿# VGN X68 Hub v4.2 PRO & Özel Firmware v13
 
 > **Türkçe** | [English (README.en.md)](README.en.md) | [简体中文 (README.zh-CN.md)](README.zh-CN.md)
 
@@ -26,10 +26,10 @@ Ancak resmi **VGN Hub / ATK Hub** bu modele desteği kesti ve kullanıcılar kı
 
 ## Ekran Görüntüleri
 
-### 158 Benzersiz Canlı TFT Ekranı (17 Kategori)
+### 160 Benzersiz Canlı TFT Ekranı (17 Kategori)
 PC'de canlı çizilir ve doğrudan klavye RAM'ine aktarılır (**0 Flash yıpranması — 7/24 kullanım için tamamen güvenli!**). Tüm ekranlarda ayrı **10px çakışmasız `WIN/MAC`, `WIN:ON/WIN:LOCK`, `CAPS`, `USB/2.4G` ve pil % durum şeridi** bulunur.
 
-![110 Canlı OSD Ekranı](docs/all_110_screens.png)
+![160 Benzersiz Canlı TFT Ekranı](docs/all_160_screens.png)
 
 ### Birebir VGN × Subor X68 Etkileşimli Sahne, Canlı Toast Bildirimleri ve 10 Komik Ekran
 ![Gerçek VGN x Subor X68 ve 10 Komik Ekran](docs/showcase_funny_10.png)
@@ -38,8 +38,8 @@ PC'de canlı çizilir ve doğrudan klavye RAM'ine aktarılır (**0 Flash yıpran
 
 ## Tüm Özellikler (Detaylı)
 
-### 1. 158 Benzersiz Canlı TFT Ekranı (`17 Kategori` — kopyalar temizlendi)
-Bir kez kurulumdan sonra bir daha firmware yüklemeden tek tıkla 158 benzersiz ekran arasında geçiş yapın, favori listesi oluşturun, arama yapın veya otomatik slayt açın:
+### 1. 160 Benzersiz Canlı TFT Ekranı (`17 Kategori` — kopyalar temizlendi)
+Bir kez kurulumdan sonra bir daha firmware yüklemeden tek tıkla 160 benzersiz ekran arasında geçiş yapın, favori listesi oluşturun, arama yapın veya otomatik slayt açın:
 - **`T01–T10` Telemetri & Donanım Pro:** Çift neon CPU/GPU halkası, 4'lü cam sistem kartı, canlı çift grafik, büyük okunaklı sıcaklıklar, 5'li ısı spektrumu, LED bar, SSD/RAM/VRAM, canlı ağ hızı & ping grafiği, sistem sağlığı.
 - **`O01–O10` OEM & Marka Kokpitleri:** Lenovo LOQ, VGN X68 Heritage, Razer Chroma, SteelSeries OLED, Minimalist Swiss vb.
 - **`G01–G10` Oyun & E-Spor HUD'ları:** F1 Pit, CS2 Taktik, Valorant Spike, MOBA/LoL, RPG, Cyberpunk NC2077, GT Devir Saati, OBS/Yayıncı Mikrofon Uyarısı, Aktif Oyun Kartı, Siber Komuta.
@@ -129,7 +129,7 @@ Uygulamanın içinde **4 adet doğrulanmış firmware** gömülüdür (orijinal 
 1. [**Son Sürüm (Releases)**](https://github.com/selcukenes0/vgn-x68-hub/releases/latest) sayfasından **`VGN_X68_Hub_Setup.exe`** dosyasını indirin (Windows 10/11 64-bit).
 2. Çalıştırın — `C:\Program Files\VGN X68 Hub\` klasörüne kurulur, PC açılışında sağ alt tepside otomatik başlar (pilde de çalışır).
 3. *(Sadece ilk kurulumda)* **Firmware & Ayarlar** sekmesine girin → Klavyeyi USB-C kablo ile bağlayıp sol anahtarı **`USB`** yapın → **`v13 Pro`** seçip 4 adımlı rehberi takip edin (~12 sn).
-4. Bitti! Artık hem **USB** hem **2.4GHz Kablosuz** modda **158 benzersiz canlı ekranı** ve **21 canlı Hub RGB modunu** dilediğiniz gibi kullanabilirsiniz.
+4. Bitti! Artık hem **USB** hem **2.4GHz Kablosuz** modda **160 benzersiz canlı ekranı** ve **21 canlı Hub RGB modunu** dilediğiniz gibi kullanabilirsiniz.
 
 ### Kaynaktan Derleme (Harici Program Gerekmez)
 ```powershell

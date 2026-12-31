@@ -1973,7 +1973,7 @@ namespace VgnX68Hub {
             var abt = MkCard(566, 340, 324, 296);
             abt.Controls.Add(MkAccentHdr("VGN X68 HUB v4.2 PRO", 16, 14, 292, 24, 12f));
             abt.Controls.Add(new Label {
-                Text = "• 158 Benzersiz Ekran (17 Kategori)\n• 21 Canlı Hub RGB Modu (+ Tuş Dalgası Ripple!)\n• Çakışmasız Win/Mac & WinLock Durum Şeridi\n• Gerçek VGN X68 Retro / Obsidian / Polar Görünüm\n• Firmware v13: Sadece OSD + RLE16 + Saat Koruması\n• Evrensel Tak-Çalıştır PC Sensörleri + Canlı Toast\n• Açık Kaynak (MIT) • 0 Harici DLL",
+                Text = "• 160 Benzersiz Ekran (17 Kategori)\n• 21 Canlı Hub RGB Modu (+ Tuş Dalgası Ripple!)\n• Çakışmasız Win/Mac & WinLock Durum Şeridi\n• Gerçek VGN X68 Retro / Obsidian / Polar Görünüm\n• Firmware v13: Sadece OSD + RLE16 + Saat Koruması\n• Evrensel Tak-Çalıştır PC Sensörleri + Canlı Toast\n• Açık Kaynak (MIT) • 0 Harici DLL",
                 Location = new Point(16, 44), Size = new Size(292, 134), Font = new Font("Segoe UI", 8.3f), ForeColor = FgText
             });
             abt.Controls.Add(new Label { Text = "Geliştirici / Creator:  ◆ " + HubConfig.AuthorName, Location = new Point(16, 186), Size = new Size(292, 22), Font = new Font("Segoe UI", 9.0f, FontStyle.Bold), ForeColor = Color.White });

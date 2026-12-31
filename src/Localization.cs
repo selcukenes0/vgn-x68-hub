@@ -10,9 +10,9 @@ namespace VgnX68Hub {
 
         static readonly Dictionary<string, string[]> Table = new Dictionary<string, string[]>(StringComparer.Ordinal) {
             // App & Navigation
-            { "app_title", new[] { "VGN X68 Hub v4.2 PRO — 158 Benzersiz Ekran • 21 Canlı RGB • Evrensel Kontrol", "VGN X68 Hub v4.2 PRO — 158 Unique Screens • 21 Live RGB • Universal Control", "VGN X68 Hub v4.2 PRO — 158个精选屏幕 • 21种动态RGB • 全平台控制" } },
+            { "app_title", new[] { "VGN X68 Hub v4.2 PRO — 160 Benzersiz Ekran • 21 Canlı RGB • Evrensel Kontrol", "VGN X68 Hub v4.2 PRO — 160 Unique Screens • 21 Live RGB • Universal Control", "VGN X68 Hub v4.2 PRO — 160个精选屏幕 • 21种动态RGB • 全平台控制" } },
             { "nav_dashboard", new[] { "Genel Bakış", "Dashboard", "总览面板" } },
-            { "nav_screens", new[] { "Canlı Ekranlar (158)", "Live Screens (158)", "实时屏幕 (158)" } },
+            { "nav_screens", new[] { "Canlı Ekranlar (160)", "Live Screens (160)", "实时屏幕 (160)" } },
             { "nav_rgb", new[] { "Klavye, RGB & Fn", "Keyboard, RGB & Fn", "键盘、RGB 与 Fn" } },
             { "nav_sensors", new[] { "Sensörler & Hava", "Sensors & Weather", "传感器与天气" } },
             { "nav_features", new[] { "Özellikler & Kısayol", "Features & Hotkeys", "功能与快捷键" } },
@@ -38,11 +38,11 @@ namespace VgnX68Hub {
             { "dash_stage", new[] { "VGN X68 CANLI DONANIM SAHNESİ (Ekrana veya Tuşlara Tıklayın)", "VGN X68 LIVE HARDWARE STAGE (Click Screen or Keys)", "VGN X68 实时硬件舞台（点击屏幕或按键）" } },
             { "dash_quick_ctrl", new[] { "HIZLI KONTROL & AÇ/KAPAT ANAHTARLARI", "QUICK CONTROLS & TOGGLES", "快捷开关控制" } },
             { "dash_status", new[] { "AKTİF PROFİL & AKIŞ DURUMU", "ACTIVE PROFILE & STREAM STATUS", "当前配置与传输状态" } },
-            { "dash_open_screens", new[] { "158 Ekran Galerisi →", "158 Screen Gallery →", "158 屏幕图库 →" } },
+            { "dash_open_screens", new[] { "160 Ekran Galerisi →", "160 Screen Gallery →", "160 屏幕图库 →" } },
             { "dash_open_rgb", new[] { "RGB & Fn Stüdyosu →", "RGB & Fn Studio →", "RGB 与 Fn 工作室 →" } },
 
-            // Screen Categories (158 unique screens across 17 categories + All + Fav)
-            { "cat_all", new[] { "Tümü (158 Benzersiz Ekran)", "All (158 Unique Screens)", "全部 (158 个精选屏幕)" } },
+            // Screen Categories (160 unique screens across 17 categories + All + Fav)
+            { "cat_all", new[] { "Tümü (160 Benzersiz Ekran)", "All (160 Unique Screens)", "全部 (160 个精选屏幕)" } },
             { "cat_fav", new[] { "★ Favoriler", "★ Favorites", "★ 收藏夹" } },
             { "cat_T", new[] { "01 • Telemetri & Donanım Pro", "01 • Telemetry & Hardware Pro", "01 • 专业硬件遥测" } },
             { "cat_O", new[] { "02 • OEM & Marka Kokpitleri", "02 • OEM & Brand Cockpits", "02 • 品牌联名座舱" } },

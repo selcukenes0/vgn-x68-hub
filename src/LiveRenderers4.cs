@@ -28,6 +28,8 @@ namespace VgnX68Hub {
                 case 167: R_L08_RainDropRipple(g, s, now); break;
                 case 168: R_L09_SunriseGradient(g, s, now); break;
                 case 169: R_L10_BauhausArt(g, s, now); break;
+                case 170: R_C11_RetroCassette(g, s, now); break;
+                case 171: R_L11_MinimalOrbitClock(g, s, now); break;
                 default: R_C01_BladeRunnerRain(g, s, now); break;
             }
         }
@@ -260,6 +262,39 @@ namespace VgnX68Hub {
             using (var b = new SolidBrush(Color.FromArgb(28, 76, 168))) g.FillRectangle(b, 82, 12, 66, 36);
             using (var y = new SolidBrush(Color.FromArgb(245, 195, 25))) g.FillPolygon(y, new[] { new Point(82, 86), new Point(116, 52), new Point(148, 86) });
             DrawText(g, now.ToString("HH:mm"), F13, Color.FromArgb(24, 24, 28), 12, 68);
+        }
+
+        static void R_C11_RetroCassette(Graphics g, LiveState s, DateTime now) {
+            g.Clear(Color.FromArgb(14, 12, 20));
+            DrawGlassCard(g, 10, 10, 140, 74, 8, Color.FromArgb(28, 26, 42), Color.FromArgb(246, 86, 154), 50);
+            using (var lbl = new SolidBrush(Color.FromArgb(242, 236, 220))) FillRoundRect(g, lbl, 18, 16, 124, 20, 4);
+            DrawCenter(g, ClipPx(g, s.MediaPlaying ? s.MediaTitle : "X68 MIXTAPE", F6B, 114), F6B, Color.FromArgb(30, 26, 46), 80, 21);
+            // Twin spinning tape reels
+            int[] rx = { 50, 110 };
+            double ang = s.MediaPlaying ? (s.FrameCount * 0.35) : 0.4;
+            for (int r = 0; r < 2; r++) {
+                using (var rb = new SolidBrush(Color.FromArgb(12, 12, 18))) g.FillEllipse(rb, rx[r] - 14, 42, 28, 28);
+                using (var rp = new Pen(Color.FromArgb(116, 236, 228), 2f)) g.DrawEllipse(rp, rx[r] - 10, 46, 20, 20);
+                for (int sp = 0; sp < 3; sp++) {
+                    double a = ang + sp * 2.094;
+                    using (var spP = new Pen(Color.White, 1.5f))
+                        g.DrawLine(spP, rx[r], 56, rx[r] + (float)(Math.Cos(a) * 8), 56 + (float)(Math.Sin(a) * 8));
+                }
+            }
+            DrawGlowingBar(g, 24, 76, 112, 4, s.MediaProgressPct >= 0 ? s.MediaProgressPct : 50, Color.FromArgb(116, 236, 228));
+            DrawRight(g, now.ToString("HH:mm"), F55, Color.White, 152, 86);
+        }
+
+        static void R_L11_MinimalOrbitClock(Graphics g, LiveState s, DateTime now) {
+            g.Clear(Color.FromArgb(6, 9, 16));
+            int cx = 80, cy = 48, r = 36;
+            using (var ring = new Pen(Color.FromArgb(34, 48, 72), 2.2f)) g.DrawEllipse(ring, cx - r, cy - r, r * 2, r * 2);
+            double a = (now.Second * 6.0 - 90.0) * Math.PI / 180.0;
+            float ox = cx + (float)(Math.Cos(a) * r), oy = cy + (float)(Math.Sin(a) * r);
+            using (var gl = new SolidBrush(Color.FromArgb(95, 116, 236, 228))) g.FillEllipse(gl, ox - 6, oy - 6, 12, 12);
+            using (var dt = new SolidBrush(Color.FromArgb(246, 86, 154))) g.FillEllipse(dt, ox - 3, oy - 3, 6, 6);
+            DrawCenter(g, now.ToString("HH:mm"), F16, Color.White, cx, cy - 15);
+            DrawCenter(g, FmtWT(s) + " • " + now.ToString("dd.MM"), F6B, Color.FromArgb(116, 236, 228), cx, cy + 12);
         }
     }
 }

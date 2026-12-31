@@ -26,10 +26,10 @@ Unfortunately, official **VGN Hub / ATK Hub** dropped support for the X68, leavi
 
 ## Showcase
 
-### All 158 Unique Live TFT Screens (11 Categories × 10)
+### All 160 Unique Live TFT Screens (11 Categories × 10)
 Rendered live on your PC and streamed directly to keyboard RAM (**0 Flash wear — completely safe for 24/7 use!**):
 
-![All 110 Live OSD Screens](docs/all_110_screens.png)
+![All 160 Unique Live TFT Screens](docs/all_160_screens.png)
 
 ### Authentic VGN × Subor X68 Interactive Stage, Live Toast Pop-ups & 10 Funny Desk Toys
 ![Real VGN x Subor X68 Stage & 10 Funny Screens](docs/showcase_funny_10.png)
@@ -135,7 +135,7 @@ VGN X68's `PCF8563` RTC chip has no separate coin battery; the center `USB` swit
 1. Download **`VGN_X68_Hub_Setup.exe`** from the [**Latest Release**](https://github.com/selcukenes0/vgn-x68-hub/releases/latest) (Windows 10/11 64-bit).
 2. Run the installer — it installs cleanly to `C:\Program Files\VGN X68 Hub\`, configures elevated system-tray auto-start (works on battery too), and creates Desktop & Start Menu shortcuts.
 3. *(First time only)* Open the **Firmware & Settings** tab → connect VGN X68 via USB-C cable with left switch on **`USB`** → select **`v13 Pro`** → follow the 4-step guided checklist (~12 seconds).
-4. Done! Now switch between all **158 unique live screens** anytime over **USB Wired** or **2.4GHz Wireless** with zero reflashing.
+4. Done! Now switch between all **160 unique live screens** anytime over **USB Wired** or **2.4GHz Wireless** with zero reflashing.
 
 > **Note:** On **v4.2 PRO**, if you already have `Firmware v13 Pro` installed, you do **not** need to re-flash the keyboard — just update the PC app!
 

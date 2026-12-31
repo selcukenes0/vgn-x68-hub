@@ -238,9 +238,12 @@ namespace VgnX68Hub {
                     pkt[0] = 0x04; pkt[3] = 0x12; pkt[4] = (byte)len;
                     pkt[5] = (byte)(off & 0xFF); pkt[6] = (byte)((off >> 8) & 0xFF);
                     Buffer.BlockCopy(buf, off, pkt, 8, len);
-                    if (!WritePacketTimeout(pkt, 300)) { CloseLocked(); return false; }
+                    if (!WritePacketTimeout(pkt, 250)) { CloseLocked(); return false; }
                     if (IsWireless24G) Thread.Sleep(2);
                 }
+                // Drain any pending cmd 0x12 ACK packets so TFT & Params64 never stall or lag!
+                byte[] trash = new byte[64];
+                for (int d = 0; d < 2; d++) if (!ReadPacketTimeout(trash, 4)) break;
                 return true;
             }
         }
@@ -494,6 +497,7 @@ namespace VgnX68Hub {
                 // Avoid tearing down a sleeping 2.4GHz handle during passive UI/background queries
                 if (OtaPaused || (IsWireless24G && _wirelessSleeping)) return null;
                 if (_stream == null && !ConnectLocked()) return null;
+                DrainStaleInputLocked();
                 byte[] res = new byte[64];
                 for (int off = 0; off < 64; off += 32) {
                     byte[] req = new byte[64], resp = new byte[64];

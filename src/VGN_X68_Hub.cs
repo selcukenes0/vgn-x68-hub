@@ -58,6 +58,7 @@ namespace VgnX68Hub {
         DateTime _lastSlideSwitch = DateTime.Now;
         DateTime _swLastTick = DateTime.Now, _pomoLastTick = DateTime.Now;
         DateTime _lastProcScan = DateTime.MinValue, _lastBattPoll = DateTime.MinValue, _lastHwFlagPoll = DateTime.MinValue;
+        int _hwFlagPollBusy = 0;
         bool _hwFlagsInitDone = false;
         volatile bool _prevHwWinLock = false, _prevHwMacMode = false;
 
@@ -385,8 +386,9 @@ namespace VgnX68Hub {
                         ThreadPool.QueueUserWorkItem(_ => { int kbP, kbC; X68Hid.ReadKeyboardBattery(out kbP, out kbC); });
                     }
 
-                    // Poll real hardware WinLock (P[21]) & OS Mode (P[27]) every 5s so Fn+Win / Fn+A / Fn+S reflect live!
-                    if (nowConn && !X68Hid.OtaPaused && (DateTime.Now - _lastHwFlagPoll).TotalSeconds >= 5) {
+                    // Poll real hardware WinLock (P[21]) & OS Mode (P[27]) FAST (0.45s USB / 2.2s 2.4G) so Fn+Win / Fn+A / Fn+S appear instantaneously!
+                    double hwPollSec = X68Hid.IsWireless24G ? 2.2 : 0.45;
+                    if (nowConn && !X68Hid.OtaPaused && (DateTime.Now - _lastHwFlagPoll).TotalSeconds >= hwPollSec) {
                         _lastHwFlagPoll = DateTime.Now;
                         ThreadPool.QueueUserWorkItem(_ => PollHwFlagsNow());
                     }
@@ -478,7 +480,7 @@ namespace VgnX68Hub {
                     bool w24 = X68Hid.IsWireless24G;
                     double spdFactor = 0.55 + (Cfg.LiveRgbSpeed - 1) * 0.35; // 0.55x .. 1.95x
                     phase += (w24 ? 0.14 : 0.08) * spdFactor;
-                    Thread.Sleep(w24 ? 110 : 40);
+                    Thread.Sleep(w24 ? 130 : 55);
                 }
             }) { IsBackground = true }.Start();
 
@@ -513,9 +515,13 @@ namespace VgnX68Hub {
 
         public void PollHwFlagsNow() {
             if (X68Hid.OtaPaused || !X68Hid.IsConnected) return;
-            byte[] p = X68Hid.ReadParams64();
-            if (p == null) return;
-            UpdateHwFlags(p[21] != 0, p[27] != 0);
+            if (Interlocked.CompareExchange(ref _hwFlagPollBusy, 1, 0) != 0) return;
+            try {
+                byte[] p = X68Hid.ReadParams64();
+                if (p != null) UpdateHwFlags(p[21] != 0, p[27] != 0);
+            } finally {
+                Interlocked.Exchange(ref _hwFlagPollBusy, 0);
+            }
         }
 
         public void UpdateHwFlags(bool winLock, bool macMode) {
@@ -737,6 +743,8 @@ namespace VgnX68Hub {
         // Page 0: Dashboard
         VgnX68KeyboardControl _dashKb;
         ComboBox _cmbDashColorway;
+        // Dashboard live hardware buttons
+        Button _btnDashWinLock, _btnDashOsMode;
         Label _dCpuVal, _dCpuSub, _dGpuVal, _dGpuSub, _dRamVal, _dRamSub, _dWeaVal, _dWeaSub, _dProfStatus, _dStreamStatus;
 
         // Page 1: Live Screens (110)
@@ -1170,8 +1178,10 @@ namespace VgnX68Hub {
             qa.Controls.Add(btnDashSync);
             qa.Controls.Add(MkBtn("🔔 Test Toast", 190, 38, 168, 48, (s, e) => _ctx.TriggerTestToast()));
             qa.Controls.Add(MkBtn("🎤 Mic Mute Toggle", 366, 38, 168, 48, (s, e) => _ctx.RequestMicMuteToggle()));
-            qa.Controls.Add(MkBtn("🔒 WinLock", 14, 98, 126, 48, (s, e) => _ctx.ToggleHwWinLock()));
-            qa.Controls.Add(MkBtn("⊞ WIN/MAC", 146, 98, 126, 48, (s, e) => _ctx.ToggleHwOsMode()));
+            _btnDashWinLock = MkBtn("🔒 WinLock", 14, 98, 126, 48, (s, e) => _ctx.ToggleHwWinLock());
+            _btnDashOsMode  = MkBtn("⊞ WIN/MAC", 146, 98, 126, 48, (s, e) => _ctx.ToggleHwOsMode());
+            qa.Controls.Add(_btnDashWinLock);
+            qa.Controls.Add(_btnDashOsMode);
             qa.Controls.Add(MkBtn("◐ Boss-Key", 278, 98, 126, 48, (s, e) => _ctx.ToggleBlank()));
             qa.Controls.Add(MkBtn("🎲 " + Loc.T("scr_rand"), 410, 98, 124, 48, (s, e) => _ctx.SelectScreen(LiveRenderers.Screens[_rng.Next(LiveRenderers.Screens.Length)].Id)));
             p.Controls.Add(qa);
@@ -1523,7 +1533,10 @@ namespace VgnX68Hub {
                     _trkRgbSpeed.Value = Math.Max(0, Math.Min(4, 4 - (int)d[3]));
                     _cmbRgbDir.SelectedIndex = d[4] == 0 ? 0 : 1;
                     _chkRgbRainbow.Checked = d[5] != 0;
-                    _rgbColor = Color.FromArgb(d[6], d[7], d[8]); _pnlBrushSwatch.BackColor = _rgbColor;
+                    // Guard against washed-out factory gray-blue (e.g. AA AA B5) that breaks Rainbow vibrancy!
+                    Color rawCol = Color.FromArgb(d[6], d[7], d[8]);
+                    _rgbColor = (rawCol.GetSaturation() < 0.30f) ? Color.FromArgb(0, 212, 255) : rawCol;
+                    _pnlBrushSwatch.BackColor = _rgbColor;
                     _rgbKb.PreviewStaticColor = _rgbColor; _rgbKb.PaintBrushColor = _rgbColor;
                     if (_dashKb != null) { _dashKb.PreviewStaticColor = _rgbColor; _dashKb.WinLockLedOn = d[21] != 0; _dashKb.Invalidate(); }
                     _rgbKb.WinLockLedOn = d[21] != 0; _rgbKb.Invalidate();
@@ -1559,9 +1572,11 @@ namespace VgnX68Hub {
                     X68Hid.ExitPerKeyLiveRam();
                     byte[] d = X68Hid.ReadParams64(); ok = false;
                     if (d != null) {
+                        // Force full-saturation base color when Rainbow is ON so firmware never displays pale gray!
+                        Color sendCol = (rb && col.GetSaturation() < 0.30f) ? Color.FromArgb(0, 212, 255) : col;
                         d[1] = (byte)mode; d[2] = (byte)br; d[3] = (byte)fwSpd;
                         d[4] = (byte)(dir == 0 ? 0x00 : 0xFF); d[5] = (byte)(rb ? 0xFF : 0x00);
-                        d[6] = col.R; d[7] = col.G; d[8] = col.B; d[33] = 0;
+                        d[6] = sendCol.R; d[7] = sendCol.G; d[8] = sendCol.B; d[33] = 0;
                         ok = X68Hid.WriteParams64(d);
                     }
                 }
@@ -2163,6 +2178,14 @@ namespace VgnX68Hub {
             }
 
             if (_lblPomoLive != null) _lblPomoLive.Text = string.Format("{0:D2}:{1:D2} {2}", s.PomoSecLeft / 60, s.PomoSecLeft % 60, s.PomoRunning ? "●" : "");
+            if (_btnDashWinLock != null) {
+                _btnDashWinLock.Text = s.WinLockOn ? "🔒 Win: KİLİTLİ" : "🔓 Win: AÇIK";
+                _btnDashWinLock.ForeColor = s.WinLockOn ? Color.FromArgb(255, 110, 110) : Color.FromArgb(95, 240, 160);
+            }
+            if (_btnDashOsMode != null) {
+                _btnDashOsMode.Text = s.MacModeOn ? "⌘ Mod: macOS" : "⊞ Mod: WIN";
+                _btnDashOsMode.ForeColor = s.MacModeOn ? Color.Plum : Color.Cyan;
+            }
             if (_lblSwLive != null) _lblSwLive.Text = string.Format("Kronometre: {0:D2}:{1:00.0}", (int)(s.SwElapsedSec / 60), s.SwElapsedSec % 60);
             if (_btnSwToggle != null) _btnSwToggle.Text = s.SwRunning ? "Durdur" : "Başlat";
 

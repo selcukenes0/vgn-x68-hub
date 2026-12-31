@@ -350,14 +350,14 @@ namespace VgnX68Hub {
                         else col = Lerp(26, 8, 8, 220, 42, 8, core / 0.38, br);
                         break;
                     }
-                    case 20: { // 20: Gece Radarı (360° rotating sweep beam)
+                    case 20: { // 20: Gece Radarı (360° rotating sweep beam — bright emerald base!)
                         double beamAng = (t * 2.2) % (Math.PI * 2.0) - Math.PI;
                         double diff = ang - beamAng;
                         while (diff > Math.PI) diff -= Math.PI * 2.0;
                         while (diff < -Math.PI) diff += Math.PI * 2.0;
-                        if (diff > -0.45 && diff < 0.08) col = Rgb(125, 255, 155, br);
-                        else if (diff >= -1.25 && diff <= -0.45) col = Rgb(0, 200, 75, (1.0 - (-0.45 - diff) / 0.8) * br);
-                        else col = Rgb(0, 38, 16, br);
+                        if (diff > -0.55 && diff < 0.12) col = Rgb(140, 255, 175, br);
+                        else if (diff >= -1.65 && diff <= -0.55) col = Rgb(0, 225, 85, (1.0 - (-0.55 - diff) / 1.1) * br);
+                        else col = Rgb(0, 62, 24, br);
                         break;
                     }
                     default: { // 21: Tepkisel Tuş Dalgası (Host-Side Multi-Ripple!)

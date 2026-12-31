@@ -948,7 +948,7 @@ namespace VgnX68Hub {
         }
     }
 
-    // ==================== VGN X68 HUB v4.2 PRO DARK-GLASS STUDIO UI (REAL THEME ENGINE + RETRO VGN X68 + TR/EN/ZH) ====================
+    // ==================== VGN X68 HUB v5.0 HORIZONTAL STUDIO UI ====================
     class MainForm : Form {
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int val, int sz);
         [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
@@ -984,7 +984,7 @@ namespace VgnX68Hub {
         static Color Darken(Color c, double f) { return Color.FromArgb((int)(c.R * f), (int)(c.G * f), (int)(c.B * f)); }
         static readonly string AppFontName = ResolveAppFont();
         static string ResolveAppFont() {
-            string[] candidates = { "Google Sans", "Google Sans Text", "Product Sans", "Segoe UI" };
+            string[] candidates = { "Segoe UI Variable Text", "Segoe UI Variable Display", "Segoe UI" };
             try {
                 using (var col = new System.Drawing.Text.InstalledFontCollection()) {
                     foreach (string cand in candidates)

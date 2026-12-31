@@ -50,7 +50,7 @@ namespace VgnX68Hub {
         public override string ToString() { return DisplayLabel; }
     }
 
-    // ==================== PERSISTENT CONFIG (v4.0 — ALL FEATURE TOGGLES + JSON EXPORT/IMPORT) ====================
+    // ==================== PERSISTENT CONFIG (v5.0 — ALL FEATURE TOGGLES + JSON EXPORT/IMPORT) ====================
     public class HubConfig {
         public const string GithubUrl = "https://github.com/selcukenes0/vgn-x68-hub";
         public const string AuthorName = "Selçuk Enes Emik";
@@ -300,7 +300,7 @@ namespace VgnX68Hub {
         }
     }
 
-    // ==================== LIVE TELEMETRY SNAPSHOT (v4.0 — 110 SCREENS + LIVE TOASTS) ====================
+    // ==================== LIVE TELEMETRY SNAPSHOT (v5.0 — 255 SCREENS + LIVE TOASTS) ====================
     public class LiveState {
         // CPU & GPU
         public string CpuModel = "CPU";

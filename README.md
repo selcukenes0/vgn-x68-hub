@@ -24,7 +24,7 @@
 [![Keyboard](https://img.shields.io/badge/Klavye-VGN%20%C3%97%20Subor%20X68-FF4D92.svg)](#neden-bu-proje-yapıldı)
 
 **VGN X68 (VGN × Subor / 小霸王 X68) mekanik klavyeniz için modern, sorunsuz bir uygulama, sürücü veya VGN Hub alternatifi mi arıyorsunuz?**  
-**VGN X68 Hub v4.2 PRO**, doğrudan **VGN X68** klavyesi için geliştirilmiş **%100 ücretsiz, açık kaynaklı ve sıfır bağımlılıklı** yeni nesil kontrol merkezi ve özel firmware paketidir. **İsteyen herkes** hiçbir teknik bilgiye, hesaba veya ek programa ihtiyaç duymadan **herhangi bir Windows 10/11 bilgisayarda** 30 saniyede indirip kurabilir ve özgürce kullanabilir.
+**VGN X68 Hub v5.0**, doğrudan **VGN X68** klavyesi için geliştirilmiş **%100 ücretsiz, açık kaynaklı ve sıfır bağımlılıklı** yeni nesil kontrol merkezi ve özel firmware paketidir. **İsteyen herkes** hiçbir teknik bilgiye, hesaba veya ek programa ihtiyaç duymadan **herhangi bir Windows 10/11 bilgisayarda** 30 saniyede indirip kurabilir ve özgürce kullanabilir.
 
 ---
 
@@ -34,7 +34,7 @@
 
 Ancak resmi **VGN Hub / ATK Hub** bu modele desteği kesti ve kullanıcılar kısıtlı, bozuk, Çince ağırlıklı eski yazılıma mahkûm kaldı.
 
-**VGN X68 Hub v4.2 PRO**, o kısıtlı eski uygulamanın tamamen yerini alır: klavyenizin 1.06" ekranını **canlı CPU/GPU sıcaklık monitörü, Spotify/Netflix/Prime/YouTube albüm kapaklı medya & ses ekolayzırı, dünya saati, hava durumu, Pomodoro sayacı ve eğlenceli masa süsüne** dönüştürür; aynı zamanda **21 canlı Hub RGB modu (+ Tepkisel Tuş Dalgası Ripple), 21 dahili RGB efekti, Mod 19 tek tuş boyama, çakışmasız `WIN/MAC & WIN:LOCK` durum şeridi ve donanım ayarlarını** gerçek VGN × Subor X68 görseli üzerinden kontrol etmenizi sağlar.
+**VGN X68 Hub v5.0**, o kısıtlı eski uygulamanın tamamen yerini alır: klavyenizin 1.06" ekranını **canlı CPU/GPU sıcaklık monitörü, Spotify/Netflix/Prime/YouTube albüm kapaklı medya & ses ekolayzırı, dünya saati, hava durumu, Pomodoro sayacı ve eğlenceli masa süsüne** dönüştürür; aynı zamanda **21 canlı Hub RGB modu (+ Tepkisel Tuş Dalgası Ripple), 21 dahili RGB efekti, Mod 19 tek tuş boyama, çakışmasız `WIN/MAC & WIN:LOCK` durum şeridi ve donanım ayarlarını** gerçek VGN × Subor X68 görseli üzerinden kontrol etmenizi sağlar.
 
 > **Herkes İçin Ücretsiz ve Evrensel:** [MIT Lisansı](LICENSE) altında tamamen ücretsizdir; **VGN X68** sahibi herkes indirip kullanabilir, paylaşabilir veya geliştirebilir. **Marka/model fark etmeksizin tüm Windows 10/11 64-bit masaüstü ve laptoplarda çalışır** (Intel/AMD işlemciler, NVIDIA GeForce / AMD Radeon / Intel Arc & dahili GPU, ASUS/MSI/Gigabyte/Lenovo/Dell/HP/Acer/toplama PC).
 

@@ -1,4 +1,12 @@
-﻿# VGN X68 Hub v4.2 PRO & Custom Firmware v13
+﻿# VGN X68 Hub v5.0 & Custom Firmware v13
+
+## What's New in v5.0.0
+- **Horizontal Studio UI (Wootility / Linear-inspired):** Replaced the old left sidebar with a clean top tab bar and bottom mini-TFT + live telemetry dock (`Matte Carbon #0E1013` + `VGN Teal #00D9B5`, native Windows 11 `Segoe UI Variable Text` with `Segoe UI` fallback).
+- **255 Unique TFT Screens (`17 Categories × 15`):** Visual thumbnail gallery with instant 1-click selection.
+- **50 `[NEW]` Live Hub RGB Modes (`cmd 0x12`, 0 flash wear):** Inline 3-column visual RGB gallery, custom `FlatSlider` controls, and high-contrast pulsing red WinLock alert (adjacent Ctrl/Alt dimmed for instant visibility).
+- **Dedicated `Pomodoro & Focus` Tab:** Daily goal tracker, `15/3 • 25/5 • 50/10 • 90/20` presets, 20-20-20 eye-break reminder, persistent To-Do list, tray menu & global hotkeys.
+- **Global Hotkeys:** `Ctrl+Alt+L` (Live RGB On/Off), `Ctrl+Alt+P` (Pomodoro Toggle), `Ctrl+Alt+Shift+P/S/A/R` (P01 / Skip / +5m / Reset).
+- **Known Notes:** `Fn+Del` is not exposed in `Params64` on `v13` firmware (use `Ctrl+Alt+L` or the On/Off button). CPU package temps require a Ring0 driver (omitted for anti-cheat safety; optional LibreHardwareMonitor / HWiNFO64). `PING` targets `1.1.1.1` (Cloudflare DNS). Setup is unsigned (open-source build; click *More info → Run anyway* if SmartScreen prompts).
 
 > [Türkçe (README.md)](README.md) | **English** | [简体中文 (README.zh-CN.md)](README.zh-CN.md)
 
@@ -8,7 +16,7 @@
 [![Keyboard](https://img.shields.io/badge/Keyboard-VGN%20%C3%97%20Subor%20X68-FF4D92.svg)](#about-the-vgn-x68-keyboard)
 
 **Looking for working software, driver, or VGN Hub alternative for the VGN X68 (VGN × Subor / 小霸王 X68) mechanical keyboard?**  
-**VGN X68 Hub v4.2 PRO** is a **100% free, open-source, modern all-in-one control center and custom firmware suite** built specifically for the **VGN X68** — designed so **anyone on any Windows 10/11 PC** can download, install, and enjoy it in 30 seconds with **zero coding, zero accounts, and zero external dependencies**.
+**VGN X68 Hub v5.0** is a **100% free, open-source, modern all-in-one control center and custom firmware suite** built specifically for the **VGN X68** — designed so **anyone on any Windows 10/11 PC** can download, install, and enjoy it in 30 seconds with **zero coding, zero accounts, and zero external dependencies**.
 
 ---
 
@@ -18,7 +26,7 @@ The **VGN X68 (VGN × Subor / 小霸王 X68)** is a beloved 65% gasket-mount tri
 
 Unfortunately, official **VGN Hub / ATK Hub** dropped support for the X68, leaving owners stuck with an outdated, buggy Chinese-only legacy tool that offers almost no screen customization, no live PC telemetry, broken clock syncing, and poor UX.
 
-**VGN X68 Hub v4.2 PRO** replaces that legacy driver completely — turning your VGN X68's 1.06" TFT screen into a real-time **CPU/GPU hardware monitor, Spotify/YouTube album-art & audio visualizer, world clock, weather station, Pomodoro timer, gaming HUD, and desk toy**, while giving you full visual control over **21 RGB effects, Per-Key Mode 19 painting, Fn shortcuts, and hardware keyboard settings**.
+**VGN X68 Hub v5.0** replaces that legacy driver completely — turning your VGN X68's 1.06" TFT screen into a real-time **CPU/GPU hardware monitor, Spotify/YouTube album-art & audio visualizer, world clock, weather station, Pomodoro timer, gaming HUD, and desk toy**, while giving you full visual control over **21 RGB effects, Per-Key Mode 19 painting, Fn shortcuts, and hardware keyboard settings**.
 
 > **Free & Open for Everyone:** Anyone who owns a **VGN X68** can freely use, share, or modify this software under the [MIT License](LICENSE). It works on **every Windows 10/11 64-bit desktop or laptop** — Intel or AMD CPUs, NVIDIA GeForce / AMD Radeon / Intel Arc & iGPU, and any brand (ASUS, MSI, Gigabyte, Lenovo, Dell, HP, Acer, custom builds).
 
@@ -106,7 +114,7 @@ Verified directly against the official `stock-v0113.bin` firmware keymap table (
 
 ## Custom Firmware v13 Pro (`stock-v0113-TR-v13.bin`) & Anti-Brick Safety
 
-**VGN X68 Hub v4.2 PRO** embeds **4 verified firmwares** (including the untouched official factory stock `stock-v0113.bin` for 1-click restoration at any time):
+**VGN X68 Hub v5.0** embeds **4 verified firmwares** (including the untouched official factory stock `stock-v0113.bin` for 1-click restoration at any time):
 
 | Firmware Binary | Telink CRC32 | Recommended Use & Key Improvements |
 | :--- | :--- | :--- |

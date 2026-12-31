@@ -57,7 +57,7 @@ namespace VgnX68Hub {
         DateTime _lastClockSync = DateTime.MinValue;
         DateTime _lastSlideSwitch = DateTime.Now;
         DateTime _swLastTick = DateTime.Now, _pomoLastTick = DateTime.Now;
-        DateTime _lastGameScan = DateTime.MinValue, _lastBattPoll = DateTime.MinValue;
+        DateTime _lastProcScan = DateTime.MinValue, _lastBattPoll = DateTime.MinValue;
 
         Bitmap _renderBmp = new Bitmap(160, 96);
         Bitmap _previewBmp = new Bitmap(160, 96);
@@ -75,9 +75,6 @@ namespace VgnX68Hub {
         int _prevVol = -1; bool _prevVolMute, _prevMicMute, _prevCaps, _prevNum, _prevOnAc, _prevLowBat;
         volatile bool _toastInitDone;
         string _prevThermal = "";
-        GameProfile _activeGameProfile = null;
-        byte[] _savedPreGameRgbParams = null;
-        DateTime _gameExitPendingUtc = DateTime.MinValue;
         DateTime _confirmFullFrameAtUtc = DateTime.MinValue;
         readonly AutoResetEvent _wakeRender = new AutoResetEvent(false);
         EventWaitHandle _exitEvent;
@@ -247,13 +244,12 @@ namespace VgnX68Hub {
                     ExtraSensors.ReadMedia(Cfg.FetchMediaArt, out mPlay, out mArt, out mTit, out mApp, out mProg, out mTime, out mBmp, out mDom);
                     if (!_running) break;
 
-                    // Foreground / Game Auto-Profile Detection (every 1.5s)
+                    // Active foreground process name (for live screens, every 1.5s)
                     DateTime now = DateTime.Now;
-                    if ((now - _lastGameScan).TotalSeconds >= 1.5) {
-                        _lastGameScan = now;
+                    if ((now - _lastProcScan).TotalSeconds >= 1.5) {
+                        _lastProcScan = now;
                         string fg = ExtraSensors.GetForegroundProcessName();
                         lock (_stateLock) State.ActiveProcessName = fg;
-                        EvaluateGameProfiles(fg);
                     }
 
                     int effectiveMode, brightnessPct, refreshPreset;
@@ -328,8 +324,8 @@ namespace VgnX68Hub {
                         if (State.SwRunning) State.SwElapsedSec += (now - _swLastTick).TotalSeconds;
                         _swLastTick = now;
 
-                        // Slideshow (paused when Game Profile or Auto-Media is active)
-                        if (Cfg.SlideshowEnabled && _activeGameProfile == null && !(Cfg.AutoSpotify && mPlay) && !LiveRenderers.IsNativeMode(Cfg.ActiveMode) && Cfg.Favorites.Count > 1) {
+                        // Slideshow (paused when Auto-Media is active)
+                        if (Cfg.SlideshowEnabled && !(Cfg.AutoSpotify && mPlay) && !LiveRenderers.IsNativeMode(Cfg.ActiveMode) && Cfg.Favorites.Count > 1) {
                             if ((now - _lastSlideSwitch).TotalSeconds >= Cfg.SlideshowSeconds) {
                                 _lastSlideSwitch = now;
                                 int ci = Cfg.Favorites.IndexOf(Cfg.ActiveMode);
@@ -338,10 +334,8 @@ namespace VgnX68Hub {
                             }
                         }
 
-                        // Priority: Game Profile > Auto-Media > User Active Screen
-                        // Priority: Game Profile > Auto-Media > User Active Screen
+                        // Priority: Auto-Media > User Active Screen
                         if (LiveRenderers.IsNativeMode(Cfg.ActiveMode)) { effectiveMode = Cfg.ActiveMode; ActiveOverrideBanner = ""; }
-                        else if (_activeGameProfile != null) { effectiveMode = _activeGameProfile.ScreenId; ActiveOverrideBanner = "🎮 " + _activeGameProfile.DisplayName + " (" + LiveRenderers.FindById(effectiveMode).Code + ")"; }
                         else if (Cfg.AutoSpotify && mPlay) { effectiveMode = Cfg.SpotifyMode; ActiveOverrideBanner = "♫ " + mApp + " → " + LiveRenderers.FindById(effectiveMode).Code; }
                         else { effectiveMode = Cfg.ActiveMode; ActiveOverrideBanner = ""; }
 
@@ -443,59 +437,6 @@ namespace VgnX68Hub {
             _uiTimer.Start();
             RefreshUi();
             if (!startTray) ShowForm();
-        }
-
-        void EvaluateGameProfiles(string fgLower) {
-            GameProfile matched = null;
-            if (Cfg.EnableGameProfiles && Cfg.GameProfiles != null) {
-                foreach (var gp in Cfg.GameProfiles) {
-                    if (gp.Enabled && !string.IsNullOrEmpty(gp.ProcessName) && string.Equals(gp.ProcessName, fgLower, StringComparison.OrdinalIgnoreCase)) {
-                        matched = gp; break;
-                    }
-                }
-            }
-            if (matched != null) {
-                _gameExitPendingUtc = DateTime.MinValue;
-                if (matched != _activeGameProfile) {
-                    _activeGameProfile = matched;
-                    lock (_stateLock) {
-                        State.ActiveProfileName = matched.DisplayName;
-                        if (Cfg.EnableToasts && Cfg.ToastProfileSwitch)
-                            State.ShowToast("GAME PROFILE", matched.DisplayName.ToUpper(), Color.Gold, -1, Cfg.ToastDurationMs, Cfg.ToastBottomDock);
-                    }
-                    _forceFullFrame = true; _wakeRender.Set();
-                    if (!X68Hid.OtaPaused) {
-                        if (matched.OverrideRgb || Cfg.AutoWinLockInGames) {
-                            ThreadPool.QueueUserWorkItem(_ => {
-                                byte[] p = X68Hid.ReadParams64();
-                                if (p != null) {
-                                    if (_savedPreGameRgbParams == null) _savedPreGameRgbParams = (byte[])p.Clone();
-                                    if (matched.OverrideRgb) { X68Hid.ExitPerKeyLiveRam(); p[1] = (byte)matched.RgbMode; p[5] = (byte)(matched.RgbRainbow ? 0xFF : 0x00); p[6] = (byte)matched.RgbR; p[7] = (byte)matched.RgbG; p[8] = (byte)matched.RgbB; }
-                                    else if (_savedPreGameRgbParams != null) { Buffer.BlockCopy(_savedPreGameRgbParams, 1, p, 1, 8); }
-                                    if (Cfg.AutoWinLockInGames) p[21] = 0xFF;
-                                    X68Hid.WriteParams64(p);
-                                }
-                            });
-                        } else if (_savedPreGameRgbParams != null) {
-                            byte[] restore = _savedPreGameRgbParams; _savedPreGameRgbParams = null;
-                            ThreadPool.QueueUserWorkItem(_ => X68Hid.WriteParams64(restore));
-                        }
-                    }
-                }
-            } else if (_activeGameProfile != null) {
-                // 4.5s Alt+Tab grace period so quick Alt+Tab doesn't wear keyboard Flash!
-                if (_gameExitPendingUtc == DateTime.MinValue) _gameExitPendingUtc = DateTime.UtcNow.AddSeconds(4.5);
-                else if (DateTime.UtcNow >= _gameExitPendingUtc) {
-                    _gameExitPendingUtc = DateTime.MinValue;
-                    _activeGameProfile = null;
-                    lock (_stateLock) State.ActiveProfileName = "";
-                    _forceFullFrame = true; _wakeRender.Set();
-                    if (_savedPreGameRgbParams != null && !X68Hid.OtaPaused) {
-                        byte[] restore = _savedPreGameRgbParams; _savedPreGameRgbParams = null;
-                        ThreadPool.QueueUserWorkItem(_ => X68Hid.WriteParams64(restore));
-                    }
-                }
-            }
         }
 
         public void RecordDetectedFwCrc(uint crc) {
@@ -679,8 +620,8 @@ namespace VgnX68Hub {
 
         // Shell
         Panel _rail, _topBar, _contentHost, _navIndicator;
-        Panel[] _pages = new Panel[7];
-        Button[] _navBtns = new Button[7];
+        Panel[] _pages = new Panel[6];
+        Button[] _navBtns = new Button[6];
         int _activePage = 0;
         Label _lblPageTitle, _lblRailConn, _lblRailFw, _lblTopCpu, _lblTopGpu, _lblTopRam, _lblTopFps, _lblMiniName, _lblBrandSub, _lblVerBadge;
         PixelPictureBox _picMiniTft;
@@ -717,16 +658,7 @@ namespace VgnX68Hub {
         Color _rgbColor = Color.FromArgb(0, 212, 255);
         bool _rgbLoadedOnce = false;
 
-        // Page 3: Game Profiles
-        ListBox _lstGames;
-        TextBox _txtGameExe, _txtGameName;
-        ComboBox _cmbGameScreen, _cmbGameRgbMode;
-        CheckBox _chkGameEnabled, _chkGameOvRgb, _chkGameRgbRainbow, _chkGameMaster;
-        Label _lblActiveProc, _lblGameStatus;
-        Color _gameRgbColor = Color.FromArgb(255, 165, 0);
-        Panel _pnlGameColor;
-
-        // Page 4: Universal Plug-and-Play Sensors + Weather + Tools
+        // Page 3: Universal Plug-and-Play Sensors + Weather + Tools
         Panel _pnlAdvSensors;
         Button _btnToggleAdvSensors, _btnSwToggle;
         ListBox _lstSensors;
@@ -895,12 +827,12 @@ namespace VgnX68Hub {
             _navIndicator = new Panel { Location = new Point(4, 106), Size = new Size(4, 32), BackColor = Accent };
             _rail.Controls.Add(_navIndicator);
 
-            string[] navKeys = { "nav_dashboard", "nav_screens", "nav_rgb", "nav_games", "nav_sensors", "nav_features", "nav_firmware" };
-            string[] icons = { "◈", "▣", "⌨", "🎮", "◎", "⚙", "⚡" };
-            for (int i = 0; i < 7; i++) {
+            string[] navKeys = { "nav_dashboard", "nav_screens", "nav_rgb", "nav_sensors", "nav_features", "nav_firmware" };
+            string[] icons = { "◈", "▣", "⌨", "◎", "⚙", "⚡" };
+            for (int i = 0; i < 6; i++) {
                 int idx = i;
                 var b = new Button {
-                    Text = "  " + icons[i] + "  " + Loc.T(navKeys[i]), Location = new Point(12, 102 + i * 48), Size = new Size(188, 40),
+                    Text = "  " + icons[i] + "  " + Loc.T(navKeys[i]), Location = new Point(12, 102 + i * 52), Size = new Size(188, 42),
                     FlatStyle = FlatStyle.Flat, TextAlign = ContentAlignment.MiddleLeft,
                     Font = new Font("Segoe UI", 9.2f, FontStyle.Bold), Cursor = Cursors.Hand,
                     BackColor = BgRail, ForeColor = FgMuted
@@ -982,16 +914,15 @@ namespace VgnX68Hub {
             _primaryBtns.RemoveAll(b => b == null || b.IsDisposed || b.Parent == null || !_rail.Contains(b));
             _themeBtns.Clear();
 
-            for (int i = 0; i < 7; i++) {
+            for (int i = 0; i < 6; i++) {
                 if (_pages[i] != null) { _contentHost.Controls.Remove(_pages[i]); _pages[i].Dispose(); _pages[i] = null; }
             }
             _pages[0] = BuildDashboardPage();
             _pages[1] = BuildScreensPage();
             _pages[2] = BuildRgbFnPage();
-            _pages[3] = BuildGameProfilesPage();
-            _pages[4] = BuildSensorsWeatherPage();
-            _pages[5] = BuildFeaturesTogglesPage();
-            _pages[6] = BuildFirmwareSettingsPage();
+            _pages[3] = BuildSensorsWeatherPage();
+            _pages[4] = BuildFeaturesTogglesPage();
+            _pages[5] = BuildFirmwareSettingsPage();
             foreach (var pg in _pages) { pg.Dock = DockStyle.Fill; pg.Visible = false; _contentHost.Controls.Add(pg); }
             ApplyKeyboardColorway(_ctx.Cfg.KeyboardColorway, false);
         }
@@ -1000,23 +931,22 @@ namespace VgnX68Hub {
             _activePage = idx;
             Color ac = Accent;
             Color navBg = Color.FromArgb(16 + ac.R / 10, 20 + ac.G / 10, 28 + ac.B / 10);
-            for (int i = 0; i < 7; i++) {
+            for (int i = 0; i < 6; i++) {
                 if (_pages[i] != null) _pages[i].Visible = (i == idx);
                 _navBtns[i].BackColor = (i == idx) ? navBg : BgRail;
                 _navBtns[i].ForeColor = (i == idx) ? ac : FgMuted;
             }
-            if (_navIndicator != null) { _navIndicator.Top = _navBtns[idx].Top + 4; _navIndicator.BackColor = ac; }
-            string[] navKeys = { "nav_dashboard", "nav_screens", "nav_rgb", "nav_games", "nav_sensors", "nav_features", "nav_firmware" };
+            if (_navIndicator != null) { _navIndicator.Top = _navBtns[idx].Top + 5; _navIndicator.BackColor = ac; }
+            string[] navKeys = { "nav_dashboard", "nav_screens", "nav_rgb", "nav_sensors", "nav_features", "nav_firmware" };
             _lblPageTitle.Text = Loc.T(navKeys[idx]);
-            // Keep synced checkboxes fresh across Page 1 / Page 3 / Page 5!
+            // Keep synced checkboxes fresh across Page 1 / Page 4!
             _suppressEvents = true;
             if (_chkAutoMedia != null) _chkAutoMedia.Checked = _ctx.Cfg.AutoSpotify;
             if (_chkSlide != null) _chkSlide.Checked = _ctx.Cfg.SlideshowEnabled;
-            if (_chkGameMaster != null) _chkGameMaster.Checked = _ctx.Cfg.EnableGameProfiles;
             _suppressEvents = false;
             if (idx == 2 && !_rgbLoadedOnce && !X68Ota.IsFlashing) ReadRgbAndHwFromKeyboard();
-            if (idx == 4) RefreshSensorPickerList();
-            if (idx == 6 && !X68Ota.IsFlashing) RefreshInstalledFw();
+            if (idx == 3) RefreshSensorPickerList();
+            if (idx == 5 && !X68Ota.IsFlashing) RefreshInstalledFw();
         }
 
         void ChangeLanguage(AppLang lang) {
@@ -1025,9 +955,9 @@ namespace VgnX68Hub {
             _ctx.Cfg.Save();
             ExtraSensors.RefreshWeatherDescLang();
             Text = Loc.T("app_title");
-            string[] navKeys = { "nav_dashboard", "nav_screens", "nav_rgb", "nav_games", "nav_sensors", "nav_features", "nav_firmware" };
-            string[] icons = { "◈", "▣", "⌨", "🎮", "◎", "⚙", "⚡" };
-            for (int i = 0; i < 7; i++) _navBtns[i].Text = "  " + icons[i] + "  " + Loc.T(navKeys[i]);
+            string[] navKeys = { "nav_dashboard", "nav_screens", "nav_rgb", "nav_sensors", "nav_features", "nav_firmware" };
+            string[] icons = { "◈", "▣", "⌨", "◎", "⚙", "⚡" };
+            for (int i = 0; i < 6; i++) _navBtns[i].Text = "  " + icons[i] + "  " + Loc.T(navKeys[i]);
             _btnTopSync.Text = Loc.T("btn_sync_clock");
             _btnTopAdmin.Text = Loc.T("btn_admin");
             _suppressEvents = true;
@@ -1495,122 +1425,7 @@ namespace VgnX68Hub {
             });
         }
 
-        // ==================== PAGE 3: GAME AUTO-PROFILES ====================
-        Panel BuildGameProfilesPage() {
-            var p = new Panel { BackColor = BgCanvas };
-            var top = MkCard(18, 14, 872, 68);
-            _chkGameMaster = new CheckBox { Text = Loc.T("game_master"), Location = new Point(14, 8), Size = new Size(460, 22), Checked = _ctx.Cfg.EnableGameProfiles, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), ForeColor = Color.LimeGreen };
-            _chkGameMaster.CheckedChanged += (s, e) => { _ctx.Cfg.EnableGameProfiles = _chkGameMaster.Checked; _ctx.Cfg.Save(); };
-            top.Controls.Add(_chkGameMaster);
-            top.Controls.Add(new Label { Text = Loc.T("game_master_desc"), Location = new Point(14, 34), Size = new Size(640, 26), Font = new Font("Segoe UI", 8f), ForeColor = FgMuted });
-            _lblActiveProc = MkAccentHdr("Aktif: --", 664, 14, 196, 22, 8.5f);
-            _lblActiveProc.TextAlign = ContentAlignment.MiddleRight;
-            top.Controls.Add(_lblActiveProc);
-            p.Controls.Add(top);
-
-            var left = MkCard(18, 94, 444, 542);
-            _lstGames = new ListBox { Location = new Point(10, 10), Size = new Size(424, 476), BackColor = BgInput, ForeColor = FgText, BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 9.2f), ItemHeight = 24 };
-            _lstGames.SelectedIndexChanged += (s, e) => LoadSelectedGameToEditor();
-            left.Controls.Add(_lstGames);
-            left.Controls.Add(MkBtn(Loc.T("game_add"), 10, 496, 134, 34, (s, e) => {
-                var gp = new GameProfile { Enabled = true, ProcessName = "newgame", DisplayName = "Yeni Oyun", ScreenId = 20 };
-                _ctx.Cfg.GameProfilesCustomized = true;
-                _ctx.Cfg.GameProfiles.Add(gp); _ctx.Cfg.Save(); RefreshGameList(); _lstGames.SelectedIndex = _lstGames.Items.Count - 1;
-            }, true));
-            left.Controls.Add(MkBtn(Loc.T("game_pick_proc"), 152, 496, 144, 34, (s, e) => PickRunningProcessDialog()));
-            left.Controls.Add(MkBtn(Loc.T("game_delete"), 304, 496, 130, 34, (s, e) => {
-                int i = _lstGames.SelectedIndex; if (i >= 0 && i < _ctx.Cfg.GameProfiles.Count) { _ctx.Cfg.GameProfilesCustomized = true; _ctx.Cfg.GameProfiles.RemoveAt(i); _ctx.Cfg.Save(); RefreshGameList(); }
-            }));
-            p.Controls.Add(left);
-
-            var ed = MkCard(476, 94, 414, 542);
-            ed.Controls.Add(MkAccentHdr("PROFİL DÜZENLEYİCİ", 14, 12, 380, 20, 9.2f));
-            _chkGameEnabled = new CheckBox { Text = "Bu profil aktif", Location = new Point(14, 44), Size = new Size(200, 22), Checked = true };
-            ed.Controls.Add(_chkGameEnabled);
-            ed.Controls.Add(new Label { Text = "İşlem Adı (.exe olmadan, ör. cs2):", Location = new Point(14, 76), Size = new Size(380, 18), ForeColor = FgMuted });
-            _txtGameExe = MkText(14, 98, 384); ed.Controls.Add(_txtGameExe);
-            ed.Controls.Add(new Label { Text = "Görünen Ad:", Location = new Point(14, 132), Size = new Size(380, 18), ForeColor = FgMuted });
-            _txtGameName = MkText(14, 154, 384); ed.Controls.Add(_txtGameName);
-            ed.Controls.Add(new Label { Text = "Bağlı Canlı OSD Ekranı (110 Ekran):", Location = new Point(14, 190), Size = new Size(380, 18), ForeColor = FgMuted });
-            _cmbGameScreen = MkCombo(14, 212, 384);
-            foreach (var sd in LiveRenderers.Screens) _cmbGameScreen.Items.Add(sd);
-            ed.Controls.Add(_cmbGameScreen);
-
-            _chkGameOvRgb = new CheckBox { Text = "Bu oyunda klavye RGB rengini de otomatik değiştir", Location = new Point(14, 254), Size = new Size(384, 22), ForeColor = Color.Gold };
-            ed.Controls.Add(_chkGameOvRgb);
-            _cmbGameRgbMode = MkCombo(14, 284, 240);
-            _cmbGameRgbMode.Items.AddRange(new object[] { "Sabit Renk (Mod 3)", "Nefes Alma (Mod 15)", "Dalga (Mod 1)", "Tuş Tepkili (Mod 7)" });
-            _cmbGameRgbMode.SelectedIndex = 0;
-            _pnlGameColor = new Panel { Location = new Point(264, 282), Size = new Size(46, 26), BackColor = _gameRgbColor, BorderStyle = BorderStyle.FixedSingle };
-            ed.Controls.Add(_cmbGameRgbMode); ed.Controls.Add(_pnlGameColor);
-            ed.Controls.Add(MkBtn("Renk", 318, 281, 80, 28, (s, e) => { using (var cd = new ColorDialog { Color = _gameRgbColor }) if (cd.ShowDialog() == DialogResult.OK) { _gameRgbColor = cd.Color; _pnlGameColor.BackColor = cd.Color; } }));
-            _chkGameRgbRainbow = new CheckBox { Text = "Gökkuşağı / Çoklu Renk (Rainbow)", Location = new Point(14, 318), Size = new Size(300, 22), ForeColor = FgMuted };
-            ed.Controls.Add(_chkGameRgbRainbow);
-
-            ed.Controls.Add(MkBtn("💾 " + Loc.T("btn_save"), 14, 354, 188, 38, (s, e) => SaveEditorToGame(), true));
-            ed.Controls.Add(MkBtn("👁 " + Loc.T("game_test"), 210, 354, 188, 38, (s, e) => {
-                var sd = _cmbGameScreen.SelectedItem as ScreenDef; if (sd != null) _ctx.SelectScreen(sd.Id);
-            }));
-            _lblGameStatus = new Label { Text = "", Location = new Point(14, 404), Size = new Size(384, 24), ForeColor = Color.LimeGreen };
-            ed.Controls.Add(_lblGameStatus);
-            p.Controls.Add(ed);
-
-            RefreshGameList();
-            return p;
-        }
-
-        void RefreshGameList() {
-            _lstGames.Items.Clear();
-            foreach (var gp in _ctx.Cfg.GameProfiles)
-                _lstGames.Items.Add(string.Format("{0} {1} ({2}.exe) → {3}", gp.Enabled ? "●" : "○", gp.DisplayName, gp.ProcessName, LiveRenderers.FindById(gp.ScreenId).Code));
-            if (_lstGames.Items.Count > 0 && _lstGames.SelectedIndex < 0) _lstGames.SelectedIndex = 0;
-        }
-        void LoadSelectedGameToEditor() {
-            int i = _lstGames.SelectedIndex; if (i < 0 || i >= _ctx.Cfg.GameProfiles.Count) return;
-            var gp = _ctx.Cfg.GameProfiles[i];
-            _chkGameEnabled.Checked = gp.Enabled; _txtGameExe.Text = gp.ProcessName; _txtGameName.Text = gp.DisplayName;
-            for (int k = 0; k < _cmbGameScreen.Items.Count; k++) if (((ScreenDef)_cmbGameScreen.Items[k]).Id == gp.ScreenId) { _cmbGameScreen.SelectedIndex = k; break; }
-            _chkGameOvRgb.Checked = gp.OverrideRgb;
-            int[] map = { 3, 15, 1, 7 }; int mIdx = Array.IndexOf(map, gp.RgbMode);
-            _cmbGameRgbMode.SelectedIndex = mIdx >= 0 ? mIdx : 0;
-            _chkGameRgbRainbow.Checked = gp.RgbRainbow;
-            _gameRgbColor = Color.FromArgb(gp.RgbR, gp.RgbG, gp.RgbB); _pnlGameColor.BackColor = _gameRgbColor;
-        }
-        void SaveEditorToGame() {
-            int i = _lstGames.SelectedIndex; if (i < 0 || i >= _ctx.Cfg.GameProfiles.Count) return;
-            var gp = _ctx.Cfg.GameProfiles[i];
-            gp.Enabled = _chkGameEnabled.Checked;
-            gp.ProcessName = _txtGameExe.Text.Trim().ToLowerInvariant().Replace(".exe", "");
-            gp.DisplayName = _txtGameName.Text.Trim();
-            var sd = _cmbGameScreen.SelectedItem as ScreenDef; if (sd != null) gp.ScreenId = sd.Id;
-            gp.OverrideRgb = _chkGameOvRgb.Checked;
-            int[] map = { 3, 15, 1, 7 }; gp.RgbMode = map[Math.Max(0, _cmbGameRgbMode.SelectedIndex)];
-            gp.RgbRainbow = _chkGameRgbRainbow.Checked;
-            gp.RgbR = _gameRgbColor.R; gp.RgbG = _gameRgbColor.G; gp.RgbB = _gameRgbColor.B;
-            _ctx.Cfg.GameProfilesCustomized = true;
-            _ctx.Cfg.Save(); RefreshGameList(); _lstGames.SelectedIndex = i;
-            _lblGameStatus.Text = "✓ Oyun profili kaydedildi!";
-        }
-        void PickRunningProcessDialog() {
-            var procs = ExtraSensors.ListUserRunningProcesses();
-            using (var dlg = new Form { Text = "Çalışan Uygulamadan Yeni Profil Ekle", Size = new Size(340, 420), StartPosition = FormStartPosition.CenterParent, BackColor = BgCard, ForeColor = FgText, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false }) {
-                var lb = new ListBox { Location = new Point(12, 12), Size = new Size(300, 315), BackColor = BgInput, ForeColor = FgText };
-                foreach (var pr in procs) lb.Items.Add(pr);
-                var ok = MkBtn("+ Yeni Profil Olarak Ekle", 12, 336, 300, 34, (s, e) => {
-                    if (lb.SelectedItem != null) {
-                        string pn = lb.SelectedItem.ToString();
-                        var gp = new GameProfile { Enabled = true, ProcessName = pn.ToLowerInvariant(), DisplayName = pn, ScreenId = 20 };
-                        _ctx.Cfg.GameProfilesCustomized = true;
-                        _ctx.Cfg.GameProfiles.Add(gp); _ctx.Cfg.Save(); RefreshGameList(); _lstGames.SelectedIndex = _lstGames.Items.Count - 1;
-                        dlg.DialogResult = DialogResult.OK;
-                    }
-                }, true);
-                dlg.Controls.Add(lb); dlg.Controls.Add(ok);
-                dlg.ShowDialog(this);
-            }
-        }
-
-        // ==================== PAGE 4: ULTRA-SIMPLE UNIVERSAL PLUG-AND-PLAY SENSORS + WEATHER + TOOLS ====================
+        // ==================== PAGE 3: ULTRA-SIMPLE UNIVERSAL PLUG-AND-PLAY SENSORS + WEATHER + TOOLS ====================
         Panel BuildSensorsWeatherPage() {
             var p = new Panel { BackColor = BgCanvas };
 
@@ -1874,7 +1689,6 @@ namespace VgnX68Hub {
             addToggle("feat_clk_sync",     "feat_clk_sync_d",   _ctx.Cfg.AutoClockSync,       v => _ctx.Cfg.AutoClockSync = v);
             addToggle("feat_hotkeys",      "feat_hotkeys_d",    _ctx.Cfg.EnableGlobalHotkeys, v => { _ctx.Cfg.EnableGlobalHotkeys = v; SyncGlobalHotkeys(); });
             addToggle("feat_idle_dim",     "feat_idle_dim_d",   _ctx.Cfg.EnableIdleDimming,   v => _ctx.Cfg.EnableIdleDimming = v);
-            addToggle("feat_game_winlock", "feat_game_winlock_d", _ctx.Cfg.AutoWinLockInGames, v => _ctx.Cfg.AutoWinLockInGames = v);
 
             p.Controls.Add(scroll);
             return p;
@@ -1991,7 +1805,7 @@ namespace VgnX68Hub {
             p.Controls.Add(abt);
 
             _cmbFwPreset.SelectedIndex = 0;
-            if (_activePage == 6) RefreshInstalledFw();
+            if (_activePage == 5) RefreshInstalledFw();
             return p;
         }
 
@@ -2153,13 +1967,13 @@ namespace VgnX68Hub {
             _dRamSub.Text = string.Format("RAM %{0} • Ses %{1}{2}\n{3}", s.RamPct, s.VolumePct, s.MicMuted ? " • Mic Mute" : "", s.MediaPlaying ? (s.MediaApp + ": " + s.MediaTitle) : "Medya yok");
             _dWeaVal.Text = s.WeatherLoaded ? s.WeatherTempC + "°C" : "--°C";
             _dWeaSub.Text = string.Format("{0}\n{1}", s.WeatherCity, s.WeatherDesc);
-            _dProfStatus.Text = "Profil: " + (string.IsNullOrEmpty(s.ActiveProfileName) ? "Masaüstü" : s.ActiveProfileName) + (string.IsNullOrEmpty(s.ActiveProcessName) ? "" : " (" + s.ActiveProcessName + ")");
+            _dProfStatus.Text = "Aktif Pencere: " + (string.IsNullOrEmpty(s.ActiveProcessName) ? "Masaüstü" : s.ActiveProcessName + ".exe");
             _dStreamStatus.Text = (X68Hid.IsConnected && st.PacketsSent > 0)
                 ? string.Format("{0} • {1:F1} FPS • {2:F1} KB (%{3} tasarruf)", st.UsedRle16 ? "⚡ RLE16" : "Raw", st.Fps, st.BytesSent / 1024.0, st.SavedPct)
                 : "Klavye bağlandığında otomatik başlar.";
 
-            // Page 4 Plug-and-Play Human Status Cards
-            if (_activePage == 4 && _lblSensCpuCard != null) {
+            // Page 3 Plug-and-Play Human Status Cards
+            if (_activePage == 3 && _lblSensCpuCard != null) {
                 _lblSensCpuCard.Text = s.CpuTemp > 0
                     ? string.Format("{0}°C  •  %{1}\n✓ Hazır ({2})", s.CpuTemp, s.CpuUsage, s.CpuSource)
                     : string.Format("--°C  •  %{0}\n⚠ Alttan LHM / HWiNFO64 açın", s.CpuUsage);
@@ -2171,7 +1985,6 @@ namespace VgnX68Hub {
                 _lblSensRamCard.Text = string.Format("RAM {0:F1}/{1:F0} GB (%{2})\n✓ Ping {3}ms{4}", s.RamUsedGb, s.RamTotalGb, s.RamPct, s.PingMs >= 0 ? s.PingMs.ToString() : "--", kbP);
             }
 
-            if (_lblActiveProc != null) _lblActiveProc.Text = "Aktif: " + (string.IsNullOrEmpty(s.ActiveProcessName) ? "--" : s.ActiveProcessName + ".exe");
             if (_lblPomoLive != null) _lblPomoLive.Text = string.Format("{0:D2}:{1:D2} {2}", s.PomoSecLeft / 60, s.PomoSecLeft % 60, s.PomoRunning ? "●" : "");
             if (_lblSwLive != null) _lblSwLive.Text = string.Format("Kronometre: {0:D2}:{1:00.0}", (int)(s.SwElapsedSec / 60), s.SwElapsedSec % 60);
             if (_btnSwToggle != null) _btnSwToggle.Text = s.SwRunning ? "Durdur" : "Başlat";

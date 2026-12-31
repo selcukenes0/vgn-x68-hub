@@ -22,18 +22,7 @@ using Windows.Media.Control;
 using Windows.Storage.Streams;
 
 namespace VgnX68Hub {
-    // ==================== GAME PROFILE & SENSOR OPTION MODELS ====================
-    public class GameProfile {
-        public bool Enabled = true;
-        public string ProcessName = "";   // lowercase without .exe, e.g. "cs2"
-        public string DisplayName = "";   // e.g. "Counter-Strike 2"
-        public int ScreenId = 21;         // 0..109
-        public bool OverrideRgb = false;
-        public int RgbMode = 3;           // 0..20
-        public int RgbR = 255, RgbG = 165, RgbB = 0;
-        public bool RgbRainbow = false;
-    }
-
+    // ==================== SENSOR OPTION & CITY MODELS ====================
     public sealed class SensorOption {
         public string Id;           // "auto", "hwinfo:<idx>:<id>", "lhm:<id>", "ohm:<id>", "lenovo:cpu", "acpi:<inst>"
         public string Provider;     // "Auto", "HWiNFO64", "LibreHM", "OpenHM", "Lenovo WMI", "ACPI"
@@ -90,12 +79,6 @@ namespace VgnX68Hub {
         public int ToastDurationMs = 2500;
         public bool ToastBottomDock = true;
 
-        // Game Auto-Profiles
-        public bool EnableGameProfiles = true;
-        public bool AutoWinLockInGames = false;
-        public bool GameProfilesCustomized = false;
-        public List<GameProfile> GameProfiles = DefaultGameProfiles();
-
         // Universal Sensor Selection
         public string CpuTempSourceId = "auto";
         public string GpuSourceId = "auto";
@@ -121,18 +104,6 @@ namespace VgnX68Hub {
         // Per-Key Custom RGB Palette (68 keys, stored as RRGGBB hex)
         public uint[] PerKeyColors = DefaultPerKeyColors();
 
-        static List<GameProfile> DefaultGameProfiles() {
-            return new List<GameProfile> {
-                new GameProfile { Enabled = true,  ProcessName = "cs2",                     DisplayName = "Counter-Strike 2", ScreenId = 21, OverrideRgb = false, RgbMode = 3, RgbR = 255, RgbG = 165, RgbB = 0 },
-                new GameProfile { Enabled = true,  ProcessName = "valorant-win64-shipping", DisplayName = "VALORANT",         ScreenId = 22, OverrideRgb = false, RgbMode = 3, RgbR = 255, RgbG = 45,  RgbB = 85 },
-                new GameProfile { Enabled = true,  ProcessName = "league of legends",       DisplayName = "League of Legends",ScreenId = 23, OverrideRgb = false, RgbMode = 3, RgbR = 0,   RgbG = 212, RgbB = 255 },
-                new GameProfile { Enabled = true,  ProcessName = "witcher3",                DisplayName = "The Witcher 3",    ScreenId = 24, OverrideRgb = false, RgbMode = 3, RgbR = 220, RgbG = 35,  RgbB = 45 },
-                new GameProfile { Enabled = true,  ProcessName = "cyberpunk2077",           DisplayName = "Cyberpunk 2077",   ScreenId = 25, OverrideRgb = false, RgbMode = 3, RgbR = 250, RgbG = 225, RgbB = 45 },
-                new GameProfile { Enabled = true,  ProcessName = "obs64",                   DisplayName = "OBS Studio",       ScreenId = 27, OverrideRgb = false, RgbMode = 3, RgbR = 255, RgbG = 40,  RgbB = 60 },
-                new GameProfile { Enabled = false, ProcessName = "code",                    DisplayName = "VS Code",          ScreenId = 79, OverrideRgb = false, RgbMode = 3, RgbR = 0,   RgbG = 165, RgbB = 255 }
-            };
-        }
-
         static uint[] DefaultPerKeyColors() {
             uint[] cols = new uint[68];
             for (int i = 0; i < 68; i++) cols[i] = 0x00D4FFu;
@@ -155,7 +126,6 @@ namespace VgnX68Hub {
             var c = new HubConfig();
             try {
                 if (!File.Exists(path)) return c;
-                var loadedGames = new List<GameProfile>();
                 foreach (string line in File.ReadAllLines(path, Encoding.UTF8)) {
                     int eq = line.IndexOf('=');
                     if (eq <= 0) continue;
@@ -183,9 +153,6 @@ namespace VgnX68Hub {
                     else if (k == "ToastPowerBattery" && bool.TryParse(v, out bv)) c.ToastPowerBattery = bv;
                     else if (k == "ToastDurationMs" && int.TryParse(v, out iv)) c.ToastDurationMs = Math.Max(1200, Math.Min(5000, iv));
                     else if (k == "ToastBottomDock" && bool.TryParse(v, out bv)) c.ToastBottomDock = bv;
-                    else if (k == "EnableGameProfiles" && bool.TryParse(v, out bv)) c.EnableGameProfiles = bv;
-                    else if (k == "AutoWinLockInGames" && bool.TryParse(v, out bv)) c.AutoWinLockInGames = bv;
-                    else if (k == "GameProfilesCustomized" && bool.TryParse(v, out bv)) c.GameProfilesCustomized = bv;
                     else if (k == "CpuTempSourceId" && v.Length > 0) c.CpuTempSourceId = v;
                     else if (k == "GpuSourceId" && v.Length > 0) c.GpuSourceId = v;
                     else if (k == "WeatherCity" && v.Length > 0) c.WeatherCity = v;
@@ -214,28 +181,7 @@ namespace VgnX68Hub {
                         for (int i = 0; i < Math.Min(68, parts.Length); i++)
                             if (uint.TryParse(parts[i].Trim(), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uv)) c.PerKeyColors[i] = uv & 0xFFFFFFu;
                     }
-                    else if (k == "GameProfile") {
-                        // Format: enabled|proc|display|screenId|ovRgb|rgbMode|r|g|b|rainbow
-                        string[] p = v.Split('|');
-                        if (p.Length >= 4) {
-                            var gp = new GameProfile();
-                            bool.TryParse(p[0], out gp.Enabled);
-                            gp.ProcessName = p[1].Trim().ToLowerInvariant();
-                            gp.DisplayName = p[2].Trim();
-                            int sid; if (int.TryParse(p[3], out sid)) gp.ScreenId = Math.Max(0, Math.Min(109, sid));
-                            if (p.Length >= 10) {
-                                bool.TryParse(p[4], out gp.OverrideRgb);
-                                int.TryParse(p[5], out gp.RgbMode);
-                                int.TryParse(p[6], out gp.RgbR);
-                                int.TryParse(p[7], out gp.RgbG);
-                                int.TryParse(p[8], out gp.RgbB);
-                                bool.TryParse(p[9], out gp.RgbRainbow);
-                            }
-                            if (!string.IsNullOrEmpty(gp.ProcessName)) loadedGames.Add(gp);
-                        }
-                    }
                 }
-                if (loadedGames.Count > 0 || c.GameProfilesCustomized) c.GameProfiles = loadedGames;
             } catch { }
             return c;
         }
@@ -267,9 +213,6 @@ namespace VgnX68Hub {
                     sb.AppendLine("ToastPowerBattery=" + ToastPowerBattery);
                     sb.AppendLine("ToastDurationMs=" + ToastDurationMs);
                     sb.AppendLine("ToastBottomDock=" + ToastBottomDock);
-                    sb.AppendLine("EnableGameProfiles=" + EnableGameProfiles);
-                    sb.AppendLine("AutoWinLockInGames=" + AutoWinLockInGames);
-                    sb.AppendLine("GameProfilesCustomized=" + GameProfilesCustomized);
                     sb.AppendLine("CpuTempSourceId=" + CpuTempSourceId);
                     sb.AppendLine("GpuSourceId=" + GpuSourceId);
                     sb.AppendLine("WeatherCity=" + WeatherCity);
@@ -289,12 +232,6 @@ namespace VgnX68Hub {
                     var pkHex = new string[68];
                     for (int i = 0; i < 68; i++) pkHex[i] = PerKeyColors[i].ToString("X6", CultureInfo.InvariantCulture);
                     sb.AppendLine("PerKeyColors=" + string.Join(",", pkHex));
-                    foreach (var gp in GameProfiles) {
-                        sb.AppendLine(string.Format(CultureInfo.InvariantCulture,
-                            "GameProfile={0}|{1}|{2}|{3}|{4}|{5}|{6}|{7}|{8}|{9}",
-                            gp.Enabled, gp.ProcessName.Replace("|", ""), gp.DisplayName.Replace("|", ""), gp.ScreenId,
-                            gp.OverrideRgb, gp.RgbMode, gp.RgbR, gp.RgbG, gp.RgbB, gp.RgbRainbow));
-                    }
                     string tmpPath = path + ".tmp";
                     File.WriteAllText(tmpPath, sb.ToString(), Encoding.UTF8);
                     if (File.Exists(path)) {

@@ -14,7 +14,6 @@ namespace VgnX68Hub {
             { "nav_dashboard", new[] { "Genel Bakış", "Dashboard", "总览面板" } },
             { "nav_screens", new[] { "Canlı Ekranlar (110)", "Live Screens (110)", "实时屏幕 (110)" } },
             { "nav_rgb", new[] { "Klavye, RGB & Fn", "Keyboard, RGB & Fn", "键盘、RGB 与 Fn" } },
-            { "nav_games", new[] { "Oyun Profilleri", "Game Profiles", "游戏配置" } },
             { "nav_sensors", new[] { "Sensörler & Hava", "Sensors & Weather", "传感器与天气" } },
             { "nav_features", new[] { "Özellikler & Kısayol", "Features & Hotkeys", "功能与快捷键" } },
             { "nav_firmware", new[] { "Firmware & Ayarlar", "Firmware & Settings", "固件与设置" } },
@@ -81,14 +80,6 @@ namespace VgnX68Hub {
             { "rgb_rainbow", new[] { "Gökkuşağı / Çoklu Renk", "Rainbow / Multi-Color", "彩虹 / 多色循环" } },
             { "rgb_custom_col", new[] { "Özel Renk...", "Custom Color...", "自定义颜色..." } },
 
-            // Game Profiles
-            { "game_master", new[] { "Otomatik Oyun & Uygulama Profili Geçişi", "Automatic Game & App Profile Switching", "游戏与应用自动切换配置" } },
-            { "game_master_desc", new[] { "Tanımlı bir oyun veya uygulama öne geldiğinde bağlı OSD ekranına (ve isteğe bağlı RGB rengine) otomatik geçer, kapanınca eski haline döner.", "Automatically switches to the bound OSD screen (and optional RGB color) when a configured game/app is focused, then restores on exit.", "检测到指定游戏或应用进入前台时自动切换对应 OSD 屏幕与灯效，退出后自动恢复。" } },
-            { "game_add", new[] { "+ Profil Ekle", "+ Add Profile", "+ 添加配置" } },
-            { "game_pick_proc", new[] { "Çalışan Uygulamadan Seç", "Pick Running App", "选择运行中的应用" } },
-            { "game_delete", new[] { "Seçili Profili Sil", "Delete Profile", "删除配置" } },
-            { "game_test", new[] { "Şimdi Önizle", "Preview Now", "立即预览" } },
-
             // Sensors & Weather
             { "sens_title", new[] { "EVRENSEL PC SENSÖR KAYNAĞI SEÇİCİ (Intel / AMD / NVIDIA / Radeon / Laptop)", "UNIVERSAL PC SENSOR SOURCE PICKER (Intel / AMD / NVIDIA / Radeon / Laptop)", "通用 PC 传感器源选择器（Intel / AMD / NVIDIA / Radeon / 笔记本）" } },
             { "sens_cpu_src", new[] { "CPU Sıcaklık Kaynağı:", "CPU Temp Source:", "CPU 温度来源：" } },
@@ -109,8 +100,8 @@ namespace VgnX68Hub {
             { "feat_toast_mic_d", new[] { "Toplantı veya yayın sırasında mikrofon durumu değiştiğinde anında kırmızı/yeşil uyarı gösterir.", "Flashes an instant red/green mic alert for meetings & streaming whenever mic mute toggles.", "会议或直播中切换麦克风静音时立即弹出红/绿提示。" } },
             { "feat_toast_lock", new[] { "CapsLock & NumLock Bildirimi", "CapsLock & NumLock Popup", "大小写与数字锁定弹窗" } },
             { "feat_toast_lock_d", new[] { "CapsLock veya NumLock tuşuna bastığınızda ekranda büyük durum etiketi gösterir.", "Shows a crisp status badge on the TFT whenever CapsLock or NumLock toggles.", "按下 CapsLock 或 NumLock 时在屏幕显示清晰状态标签。" } },
-            { "feat_toast_prof", new[] { "Oyun / Medya Profili Geçiş Bildirimi", "Game / Media Profile Switch Popup", "游戏 / 媒体配置切换弹窗" } },
-            { "feat_toast_prof_d", new[] { "Otomatik oyun veya medya ekranına geçildiğinde kısa bilgi kartı gösterir.", "Briefly announces when an automatic game profile or media screen activates.", "自动切换到游戏配置或媒体屏幕时弹出简短提示。" } },
+            { "feat_toast_prof", new[] { "Medya Ekranı Geçiş Bildirimi", "Media Screen Switch Popup", "媒体屏幕切换弹窗" } },
+            { "feat_toast_prof_d", new[] { "Otomatik medya ekranına geçildiğinde kısa bilgi kartı gösterir.", "Briefly announces when an automatic media screen activates.", "自动切换到媒体屏幕时弹出简短提示。" } },
             { "feat_toast_pwr", new[] { "Şarj & Düşük Batarya Uyarısı", "Charger & Low Battery Alert", "充电与低电量提醒" } },
             { "feat_toast_pwr_d", new[] { "Laptop şarjı takılıp çıkarıldığında veya pil %20 altına düştüğünde ekranda uyarır.", "Notifies on AC plug/unplug or when laptop battery drops below 20%.", "插拔电源适配器或笔记本电量低于 20% 时弹出提醒。" } },
 
@@ -130,8 +121,6 @@ namespace VgnX68Hub {
             { "feat_hotkeys_d", new[] { "Ctrl+Alt+Sağ/Sol (Ekran), Ctrl+Alt+B (Karart), Ctrl+Alt+N (Yerleşik OSD), Ctrl+Alt+P (Pomodoro), Ctrl+Alt+M (Mikrofon Sustur).", "Ctrl+Alt+Right/Left (Screen), Ctrl+Alt+B (Blank), Ctrl+Alt+N (Native OSD), Ctrl+Alt+P (Pomodoro), Ctrl+Alt+M (Mic Mute).", "Ctrl+Alt+左右(切屏)、Ctrl+Alt+B(熄屏)、Ctrl+Alt+N(原生OSD)、Ctrl+Alt+P(番茄钟)、Ctrl+Alt+M(麦克风静音)。" } },
             { "feat_idle_dim", new[] { "Boşta Otomatik Ekran Kısma / Koruma", "Auto Idle Screen Dimming / Saver", "空闲自动降亮 / 护屏模式" } },
             { "feat_idle_dim_d", new[] { "Bilgisayarda belirlenen süre hareket olmazsa TFT parlaklığını %25'e düşürür, tuşa basınca anında açar.", "Dims the keyboard TFT to 25% when PC is idle and wakes instantly on any keypress or mouse move.", "电脑空闲超过设定时间自动将屏幕亮度降至 25%，按键或移动鼠标立即唤醒。" } },
-            { "feat_game_winlock", new[] { "Oyun Profilinde Otomatik Win Tuşu Kilidi", "Auto WinLock During Game Profiles", "游戏配置自动锁定 Win 键" } },
-            { "feat_game_winlock_d", new[] { "Tanımlı bir oyun açıldığında yanlışlıkla masaüstüne düşmemek için donanım WinLock'u otomatik açar.", "Automatically engages keyboard hardware WinLock when a game profile activates and unlocks on exit.", "进入游戏配置时自动开启硬件 Win 键锁，退出游戏自动解锁。" } },
 
             // Firmware & Settings
             { "fw_title", new[] { "GÜVENLİ USB OTA FİRMWARE MERKEZİ (Çift Bank + CRC32 Korumalı)", "SAFE USB OTA FIRMWARE CENTER (Dual-Bank + CRC32 Protected)", "安全 USB OTA 固件中心（双分区 + CRC32 校验防变砖）" } },

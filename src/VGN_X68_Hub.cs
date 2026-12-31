@@ -67,6 +67,7 @@ namespace VgnX68Hub {
         Thread _renderThread;
 
         StreamStats _lastStats;
+        readonly object _statsLock = new object();
         double _smoothedFps = 0;
         long _lastFrameTs = 0;
 
@@ -133,7 +134,7 @@ namespace VgnX68Hub {
                 _exitEvent = new EventWaitHandle(false, EventResetMode.ManualReset, "VGN_X68_Hub_ExitEvent_v4");
                 new Thread(() => {
                     try {
-                        if (_exitEvent.WaitOne() && _running && _form != null && _form.IsHandleCreated)
+                        if (_exitEvent.WaitOne() && _running && _form != null && !_form.IsDisposed && _form.IsHandleCreated)
                             _form.BeginInvoke((Action)(() => OnExit(null, EventArgs.Empty)));
                     } catch { }
                 }) { IsBackground = true }.Start();
@@ -414,7 +415,7 @@ namespace VgnX68Hub {
                                         double dt = (double)(nowTs - _lastFrameTs) / Stopwatch.Frequency;
                                         if (dt > 0.01 && dt < 5.0) { double fps = 1.0 / dt; _smoothedFps = _smoothedFps <= 0.05 ? fps : (_smoothedFps * 0.72 + fps * 0.28); }
                                     }
-                                    _lastFrameTs = nowTs; st.Fps = _smoothedFps; _lastStats = st;
+                                    _lastFrameTs = nowTs; st.Fps = _smoothedFps; lock (_statsLock) { _lastStats = st; }
                                     if (Cfg.AutoClockSync && (DateTime.Now - _lastClockSync).TotalMinutes >= 15) {
                                         if (X68Hid.SyncClock()) _lastClockSync = DateTime.Now;
                                     }
@@ -587,7 +588,9 @@ namespace VgnX68Hub {
             _miGpu.Text = snap.GpuOk ? string.Format("GPU: {0}°C  %{1}", snap.GpuTempOk ? snap.GpuTemp.ToString() : "--", snap.GpuUsage) : "GPU: --";
             string tip = string.Format("X68 v4 | C:{0}° {1}% | G:{2}° {3}%", snap.CpuTemp > 0 ? snap.CpuTemp.ToString() : "--", snap.CpuUsage, snap.GpuTempOk ? snap.GpuTemp.ToString() : "--", snap.GpuUsage);
             _tray.Text = tip.Length > 63 ? tip.Substring(0, 63) : tip;
-            if (_form != null && _form.Visible) _form.UpdateLiveUi(conn, snap, _lastStats);
+            StreamStats statsSnap;
+            lock (_statsLock) { statsSnap = _lastStats; }
+            if (_form != null && _form.Visible) _form.UpdateLiveUi(conn, snap, statsSnap);
         }
 
         public void ShowForm() { if (!_form.Visible) { _form.Show(); _form.WindowState = FormWindowState.Normal; } _form.Activate(); }
@@ -1020,6 +1023,7 @@ namespace VgnX68Hub {
             Loc.Current = lang;
             _ctx.Cfg.Language = Loc.LangCode(lang);
             _ctx.Cfg.Save();
+            ExtraSensors.RefreshWeatherDescLang();
             Text = Loc.T("app_title");
             string[] navKeys = { "nav_dashboard", "nav_screens", "nav_rgb", "nav_games", "nav_sensors", "nav_features", "nav_firmware" };
             string[] icons = { "◈", "▣", "⌨", "🎮", "◎", "⚙", "⚡" };
@@ -1076,7 +1080,7 @@ namespace VgnX68Hub {
             var p = new Panel { BackColor = BgCanvas };
             var hero = MkCard(18, 16, 872, 294);
             hero.Controls.Add(MkAccentHdr(Loc.T("dash_stage"), 14, 10, 620, 18, 8.5f));
-            hero.Controls.Add(new Label { Text = Loc.T("kb_colorway"), Location = new Point(642, 10), Size = new Size(88, 18), Font = new Font("Segoe UI", 8f), ForeColor = FgMuted, TextAlign = ContentAlignment.MiddleRight });
+            hero.Controls.Add(new Label { Text = Loc.T("kb_colorway"), Location = new Point(628, 10), Size = new Size(92, 18), Font = new Font("Segoe UI", 8f), ForeColor = FgMuted, TextAlign = ContentAlignment.MiddleRight });
             _cmbDashColorway = MkCombo(724, 7, 136);
             _cmbDashColorway.Items.AddRange(new object[] { "VGN × Subor", "Retro Cream", "Obsidian Dark", "Polar White" });
             _cmbDashColorway.SelectedIndex = Math.Max(0, Math.Min(3, _ctx.Cfg.KeyboardColorway));
@@ -1449,12 +1453,13 @@ namespace VgnX68Hub {
             uint[] pkSnap = (uint[])_ctx.Cfg.PerKeyColors.Clone();
             _lblRgbStatus.Text = "RGB ayarları yazılıyor...";
             ThreadPool.QueueUserWorkItem(_ => {
-                // ALWAYS exit Mode 19 live RAM override (cmd 0x13) first so standard effects actually display!
-                X68Hid.ExitPerKeyLiveRam();
                 bool ok;
                 if (mode == 19) {
+                    // SavePerKeyRgbMode19 sends cmd 0x13 internally before writing Mode 19
                     ok = X68Hid.SavePerKeyRgbMode19(pkSnap);
                 } else {
+                    // Exit Mode 19 live RAM override (cmd 0x13) first so standard effects display!
+                    X68Hid.ExitPerKeyLiveRam();
                     byte[] d = X68Hid.ReadParams64(); ok = false;
                     if (d != null) {
                         d[1] = (byte)mode; d[2] = (byte)br; d[3] = (byte)fwSpd;
@@ -1509,11 +1514,12 @@ namespace VgnX68Hub {
             left.Controls.Add(_lstGames);
             left.Controls.Add(MkBtn(Loc.T("game_add"), 10, 496, 134, 34, (s, e) => {
                 var gp = new GameProfile { Enabled = true, ProcessName = "newgame", DisplayName = "Yeni Oyun", ScreenId = 20 };
+                _ctx.Cfg.GameProfilesCustomized = true;
                 _ctx.Cfg.GameProfiles.Add(gp); _ctx.Cfg.Save(); RefreshGameList(); _lstGames.SelectedIndex = _lstGames.Items.Count - 1;
             }, true));
             left.Controls.Add(MkBtn(Loc.T("game_pick_proc"), 152, 496, 144, 34, (s, e) => PickRunningProcessDialog()));
             left.Controls.Add(MkBtn(Loc.T("game_delete"), 304, 496, 130, 34, (s, e) => {
-                int i = _lstGames.SelectedIndex; if (i >= 0 && i < _ctx.Cfg.GameProfiles.Count) { _ctx.Cfg.GameProfiles.RemoveAt(i); _ctx.Cfg.Save(); RefreshGameList(); }
+                int i = _lstGames.SelectedIndex; if (i >= 0 && i < _ctx.Cfg.GameProfiles.Count) { _ctx.Cfg.GameProfilesCustomized = true; _ctx.Cfg.GameProfiles.RemoveAt(i); _ctx.Cfg.Save(); RefreshGameList(); }
             }));
             p.Controls.Add(left);
 
@@ -1581,6 +1587,7 @@ namespace VgnX68Hub {
             int[] map = { 3, 15, 1, 7 }; gp.RgbMode = map[Math.Max(0, _cmbGameRgbMode.SelectedIndex)];
             gp.RgbRainbow = _chkGameRgbRainbow.Checked;
             gp.RgbR = _gameRgbColor.R; gp.RgbG = _gameRgbColor.G; gp.RgbB = _gameRgbColor.B;
+            _ctx.Cfg.GameProfilesCustomized = true;
             _ctx.Cfg.Save(); RefreshGameList(); _lstGames.SelectedIndex = i;
             _lblGameStatus.Text = "✓ Oyun profili kaydedildi!";
         }
@@ -1593,6 +1600,7 @@ namespace VgnX68Hub {
                     if (lb.SelectedItem != null) {
                         string pn = lb.SelectedItem.ToString();
                         var gp = new GameProfile { Enabled = true, ProcessName = pn.ToLowerInvariant(), DisplayName = pn, ScreenId = 20 };
+                        _ctx.Cfg.GameProfilesCustomized = true;
                         _ctx.Cfg.GameProfiles.Add(gp); _ctx.Cfg.Save(); RefreshGameList(); _lstGames.SelectedIndex = _lstGames.Items.Count - 1;
                         dlg.DialogResult = DialogResult.OK;
                     }
@@ -1983,7 +1991,7 @@ namespace VgnX68Hub {
             p.Controls.Add(abt);
 
             _cmbFwPreset.SelectedIndex = 0;
-            RefreshInstalledFw();
+            if (_activePage == 6) RefreshInstalledFw();
             return p;
         }
 

@@ -180,8 +180,11 @@ namespace VgnX68Hub {
         }
 
         static bool ReadExpectedResponse(byte[] resp, byte expectedCmd, int expectedOff, int timeoutMs) {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             for (int tries = 0; tries < 40; tries++) {
-                if (!ReadPacketTimeout(resp, timeoutMs)) return false;
+                int remaining = timeoutMs - (int)sw.ElapsedMilliseconds;
+                if (remaining <= 0) return false;
+                if (!ReadPacketTimeout(resp, Math.Max(40, remaining))) return false;
                 if (resp[0] == 0x04 && resp[3] == expectedCmd && (expectedOff < 0 || resp[5] == (byte)expectedOff)) return true;
             }
             return false;
@@ -190,9 +193,9 @@ namespace VgnX68Hub {
         // Real Hardware Keyboard Battery Read (cmd 0x1A — verified over BOTH USB & 2.4GHz!)
         public static bool ReadKeyboardBattery(out int pct, out int chargeState) {
             pct = -1; chargeState = 0;
-            if (OtaPaused) return false;
+            if (OtaPaused || (IsWireless24G && _wirelessSleeping)) return false;
             lock (_lock) {
-                if (OtaPaused) return false;
+                if (OtaPaused || (IsWireless24G && _wirelessSleeping)) return false;
                 if (_stream == null && !ConnectLocked()) return false;
                 byte[] req = new byte[64], resp = new byte[64];
                 req[0] = 0x04; req[3] = 0x1A;
@@ -488,7 +491,8 @@ namespace VgnX68Hub {
         public static byte[] ReadParams64() {
             if (OtaPaused) return null;
             lock (_lock) {
-                if (OtaPaused) return null;
+                // Avoid tearing down a sleeping 2.4GHz handle during passive UI/background queries
+                if (OtaPaused || (IsWireless24G && _wirelessSleeping)) return null;
                 if (_stream == null && !ConnectLocked()) return null;
                 byte[] res = new byte[64];
                 for (int off = 0; off < 64; off += 32) {

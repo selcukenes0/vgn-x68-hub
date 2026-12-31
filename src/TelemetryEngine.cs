@@ -93,6 +93,7 @@ namespace VgnX68Hub {
         // Game Auto-Profiles
         public bool EnableGameProfiles = true;
         public bool AutoWinLockInGames = false;
+        public bool GameProfilesCustomized = false;
         public List<GameProfile> GameProfiles = DefaultGameProfiles();
 
         // Universal Sensor Selection
@@ -184,6 +185,7 @@ namespace VgnX68Hub {
                     else if (k == "ToastBottomDock" && bool.TryParse(v, out bv)) c.ToastBottomDock = bv;
                     else if (k == "EnableGameProfiles" && bool.TryParse(v, out bv)) c.EnableGameProfiles = bv;
                     else if (k == "AutoWinLockInGames" && bool.TryParse(v, out bv)) c.AutoWinLockInGames = bv;
+                    else if (k == "GameProfilesCustomized" && bool.TryParse(v, out bv)) c.GameProfilesCustomized = bv;
                     else if (k == "CpuTempSourceId" && v.Length > 0) c.CpuTempSourceId = v;
                     else if (k == "GpuSourceId" && v.Length > 0) c.GpuSourceId = v;
                     else if (k == "WeatherCity" && v.Length > 0) c.WeatherCity = v;
@@ -233,7 +235,7 @@ namespace VgnX68Hub {
                         }
                     }
                 }
-                if (loadedGames.Count > 0) c.GameProfiles = loadedGames;
+                if (loadedGames.Count > 0 || c.GameProfilesCustomized) c.GameProfiles = loadedGames;
             } catch { }
             return c;
         }
@@ -267,6 +269,7 @@ namespace VgnX68Hub {
                     sb.AppendLine("ToastBottomDock=" + ToastBottomDock);
                     sb.AppendLine("EnableGameProfiles=" + EnableGameProfiles);
                     sb.AppendLine("AutoWinLockInGames=" + AutoWinLockInGames);
+                    sb.AppendLine("GameProfilesCustomized=" + GameProfilesCustomized);
                     sb.AppendLine("CpuTempSourceId=" + CpuTempSourceId);
                     sb.AppendLine("GpuSourceId=" + GpuSourceId);
                     sb.AppendLine("WeatherCity=" + WeatherCity);
@@ -292,7 +295,14 @@ namespace VgnX68Hub {
                             gp.Enabled, gp.ProcessName.Replace("|", ""), gp.DisplayName.Replace("|", ""), gp.ScreenId,
                             gp.OverrideRgb, gp.RgbMode, gp.RgbR, gp.RgbG, gp.RgbB, gp.RgbRainbow));
                     }
-                    File.WriteAllText(path, sb.ToString(), Encoding.UTF8);
+                    string tmpPath = path + ".tmp";
+                    File.WriteAllText(tmpPath, sb.ToString(), Encoding.UTF8);
+                    if (File.Exists(path)) {
+                        try { File.Replace(tmpPath, path, null); }
+                        catch { File.Copy(tmpPath, path, true); try { File.Delete(tmpPath); } catch { } }
+                    } else {
+                        File.Move(tmpPath, path);
+                    }
                 } catch { }
             }
         }
@@ -1896,6 +1906,11 @@ namespace VgnX68Hub {
         }
 
         public static void ForceWeatherRefresh() { _forceWeatherRefresh = true; }
+
+        public static void RefreshWeatherDescLang() {
+            if (CachedWeatherCode >= 0) CachedWeatherDesc = WmoToTr(CachedWeatherCode);
+            else CachedWeatherDesc = Loc.Current == AppLang.EN ? "Loading..." : (Loc.Current == AppLang.ZH ? "加载中..." : "Yükleniyor...");
+        }
 
         static string UnescapeJson(string s) {
             if (string.IsNullOrEmpty(s)) return "";

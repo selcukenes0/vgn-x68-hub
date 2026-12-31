@@ -25,14 +25,14 @@ namespace VgnX68Hub {
     }
 
     public static partial class LiveRenderers {
-        public const int ScreenCount = 172; // max ID + 1 (array holds 160 unique, de-duplicated screens)
+        public const int ScreenCount = 295; // max ID + 1 (array holds 255 unique screens: 17 categories x 15!)
         public static readonly string[] CategoryKeys = {
             "cat_all", "cat_fav",
             "cat_T", "cat_O", "cat_G", "cat_M", "cat_K", "cat_S", "cat_H", "cat_P", "cat_R", "cat_E", "cat_F",
             "cat_N", "cat_B", "cat_A", "cat_D", "cat_C", "cat_L"
         };
 
-        // ==================== 160 UNIQUE, DE-DUPLICATED SCREENS ACROSS 17 CATEGORIES ====================
+        // ==================== 255 UNIQUE SCREENS (17 CATEGORIES x 15 EACH!) ====================
         public static readonly ScreenDef[] Screens = new ScreenDef[] {
             // 01: Telemetri & Donanım Pro (T01-T10, IDs 0-9)
             new ScreenDef(0,  "T01", "cat_T", "Neon Plazma Arklar",            "Neon Plasma Arcs",            "CPU/GPU 4-katman neon ark, GHz, Watt, VRAM, RAM"),
@@ -226,7 +226,121 @@ namespace VgnX68Hub {
             new ScreenDef(168,"L09", "cat_L", "Gün Doğumu Gradyan Saat",       "Sunrise Gradient Clock",      "Sıcak gün doğumu renk geçişi üzerinde dev saat"),
             new ScreenDef(169,"L10", "cat_L", "Bauhaus Geometrik Sanat",       "Bauhaus Geometric Art",       "Krem zemin üzerinde klasik Bauhaus sanat saati"),
             new ScreenDef(170,"C11", "cat_C", "Retro Kaset Çalar (Mixtape)",   "Retro Cassette Mixtape",      "Dönen çift makaralı kaset, çalan şarkı ve ilerleme çubuğu"),
-            new ScreenDef(171,"L11", "cat_L", "Minimalist Yörünge Saat",       "Minimalist Orbit Clock",      "VGN Mint & Pembe yörünge halkasında saniye noktası ve hava")
+            new ScreenDef(171,"L11", "cat_L", "Minimalist Yörünge Saat",       "Minimalist Orbit Clock",      "VGN Mint & Pembe yörünge halkasında saniye noktası ve hava"),
+
+            // === EQUALIZATION PACK: +95 UNIQUE SCREENS SO EVERY SINGLE ONE OF THE 17 CATEGORIES HAS EXACTLY 15! ===
+            // T11-T15 (200..204)
+            new ScreenDef(200,"T11", "cat_T", "CPU Dev Sıcaklık & Bar",        "CPU Hero Temp Bar",           "Büyük CPU sıcaklığı, GHz ve yük barı"),
+            new ScreenDef(201,"T12", "cat_T", "CPU + RAM Çift Kadran",         "CPU + RAM Dual Rings",        "Yan yana CPU ve RAM halka göstergesi"),
+            new ScreenDef(202,"T13", "cat_T", "GPU + Watt Çift Kadran",        "GPU + Watt Dual Rings",       "Yan yana GPU sıcaklığı ve Watt halkası"),
+            new ScreenDef(203,"T14", "cat_T", "4'lü Isı & Yük Çubukları",      "4-Row Load & Heat Bars",      "CPU, GPU, RAM ve Disk yatay çubuk özeti"),
+            new ScreenDef(204,"T15", "cat_T", "Sistem Çalışma Süresi",         "System Uptime Card",          "PC'nin açık kaldığı süre ve anlık özet"),
+            // O11-O15 (205..209)
+            new ScreenDef(205,"O11", "cat_O", "Corsair iCUE Altın Panel",      "Corsair iCUE Gold Panel",     "Sarı/siyah Corsair temalı CPU/GPU kartları"),
+            new ScreenDef(206,"O12", "cat_O", "HyperX Kızıl Panel",            "HyperX Crimson Panel",        "Kırmızı/siyah HyperX temalı sistem paneli"),
+            new ScreenDef(207,"O13", "cat_O", "Logitech G Buz Mavisi",         "Logitech G Ice Blue",         "Mavi/siyah Logitech G temalı sistem paneli"),
+            new ScreenDef(208,"O14", "cat_O", "MSI Dragon Kırmızı",            "MSI Dragon Red",              "Kırmızı/koyu MSI temalı sistem paneli"),
+            new ScreenDef(209,"O15", "cat_O", "NZXT CAM Mor Panel",            "NZXT CAM Purple",             "Mor/siyah minimalist NZXT temalı panel"),
+            // G11-G15 (210..214)
+            new ScreenDef(210,"G11", "cat_G", "Apex Legends HUD",              "Apex Legends HUD",            "Turuncu Apex temalı GPU/CPU & Ping"),
+            new ScreenDef(211,"G12", "cat_G", "Dota 2 Savaş HUD",              "Dota 2 Battle HUD",           "Kızıl Dota 2 temalı performans kartı"),
+            new ScreenDef(212,"G13", "cat_G", "Rocket League Boost HUD",       "Rocket League Boost HUD",     "Mavi Rocket League temalı GPU/Ping"),
+            new ScreenDef(213,"G14", "cat_G", "Overwatch Turuncu HUD",         "Overwatch Orange HUD",        "Parlak turuncu espor performans HUD'ı"),
+            new ScreenDef(214,"G15", "cat_G", "Elden Ring Altın HUD",          "Elden Ring Gold HUD",         "Koyu altın temalı RPG sistem HUD'ı"),
+            // M11-M15 (215..219)
+            new ScreenDef(215,"M11", "cat_M", "Spotify Yeşil Minimal",         "Spotify Minimal Card",        "Yeşil vurgulu sade şarkı ve süre kartı"),
+            new ScreenDef(216,"M12", "cat_M", "Apple Music Cam Kart",          "Apple Music Glass Card",      "Pembe/kırmızı cam efektli müzik kartı"),
+            new ScreenDef(217,"M13", "cat_M", "SoundCloud Turuncu Kart",       "SoundCloud Orange Card",      "Turuncu vurgulu müzik ve ilerleme kartı"),
+            new ScreenDef(218,"M14", "cat_M", "Sade Saat + Müzik Şeridi",      "Minimal Clock + Music Pill",  "Büyük saat ve altında aktif şarkı şeridi"),
+            new ScreenDef(219,"M15", "cat_M", "Dairesel Ses Spektrumu",        "Radial Audio Spectrum",       "16 kollu merkezden açılan ses spektrumu"),
+            // K11-K15 (220..224)
+            new ScreenDef(220,"K11", "cat_K", "Bölünmüş Neon Hava & Sistem",   "Split Neon Weather + Sys",    "Sol hava & saat, sağ CPU/GPU/RAM"),
+            new ScreenDef(221,"K12", "cat_K", "Yeşil/Turuncu İkili Kokpit",    "Lime/Orange Split Cockpit",   "Sol hava & saat, sağ sistem özeti"),
+            new ScreenDef(222,"K13", "cat_K", "Altın/Mavi İkili Kokpit",       "Gold/Blue Split Cockpit",     "Sol hava & saat, sağ sistem özeti"),
+            new ScreenDef(223,"K14", "cat_K", "Saat + 3 Satır Sistem",         "Clock + 3-Row Telemetry",     "Saat, hava ve CPU/GPU/Ağ satırları"),
+            new ScreenDef(224,"K15", "cat_K", "Hava + Çift Yük Çubuğu",        "Weather + Dual Load Bars",    "Büyük saat/hava + CPU/GPU çubukları"),
+            // S11-S15 (225..229)
+            new ScreenDef(225,"S11", "cat_S", "Mint Neon Dijital Saat",        "Mint Neon Digital Clock",     "Saniyeli camgöbeği minimalist saat"),
+            new ScreenDef(226,"S12", "cat_S", "Altın Büyük Saat",              "Gold Giant Clock",            "Sıcak altın büyük OLED saat"),
+            new ScreenDef(227,"S13", "cat_S", "Pembe LED Saniyeli Saat",       "Pink LED Clock",                "Pembe vurgulu net saniyeli saat"),
+            new ScreenDef(228,"S14", "cat_S", "Türkçe Kelime Saati",           "Turkish Word Clock",          "Saati 'XX GEÇİYOR' şeklinde gösterir"),
+            new ScreenDef(229,"S15", "cat_S", "Günün Yüzdesi Saati",           "Day Progress Clock",          "Günün yüzde kaçının bittiğini gösterir"),
+            // H11-H15 (230..234)
+            new ScreenDef(230,"H11", "cat_H", "Mavi Hava Özet Kartı",          "Blue Weather Hero",           "Koyu mavi zeminde dev °C ve şehir"),
+            new ScreenDef(231,"H12", "cat_H", "Akşam Moru Hava Kartı",         "Evening Violet Weather",      "Mor akşam temalı büyük sıcaklık"),
+            new ScreenDef(232,"H13", "cat_H", "6 Saatlik Sıcaklık Barları",    "6-Hour Temp Bars",            "Yaklaşan 6 saatin dikey ısı barları"),
+            new ScreenDef(233,"H14", "cat_H", "Nem Kadranı & Sıcaklık",        "Humidity Dial + Temp",        "Büyük nem yüzdesi halkası ve °C"),
+            new ScreenDef(234,"H15", "cat_H", "Rüzgar & Basınç Kartı",         "Wind & Pressure Card",        "km/s rüzgar hızı ve hPa basınç"),
+            // P11-P15 (235..239)
+            new ScreenDef(235,"P11", "cat_P", "Yıl İlerleme Çubuğu",           "Year Progress Bar",           "Yılın kaçıncı gününde olduğunu gösterir"),
+            new ScreenDef(236,"P12", "cat_P", "Ay İlerleme Çubuğu",            "Month Progress Bar",          "Ayın tamamlanma yüzdesi ve gün"),
+            new ScreenDef(237,"P13", "cat_P", "Büyük Gün Geri Sayımı",         "Big Days Countdown",          "Hedef tarihe kalan gün sayacı"),
+            new ScreenDef(238,"P14", "cat_P", "Büyük Klavye Dil & OS Kartı",   "Large Layout & OS Card",      "TR/EN, Win/Mac, WinLock, Caps/Num"),
+            new ScreenDef(239,"P15", "cat_P", "Altın Not Tabelası",            "Gold Sticky Note Banner",     "Kişisel notunuzu şık kartta gösterir"),
+            // R11-R15 (240..244)
+            new ScreenDef(240,"R11", "cat_R", "Amiga 500 Workbench",           "Amiga 500 Retro",             "Turuncu/lacivert Amiga sistem ekranı"),
+            new ScreenDef(241,"R12", "cat_R", "Commodore 64 BASIC",            "Commodore 64 BASIC",          "Klasik C64 mavi/mor sistem ekranı"),
+            new ScreenDef(242,"R13", "cat_R", "MS-DOS 6.2 Mavi Ekran",         "MS-DOS 6.2 Classic",          "Retro koyu mavi DOS sistem özeti"),
+            new ScreenDef(243,"R14", "cat_R", "Atari 2600 Altın",              "Atari 2600 Retro",            "Sıcak altın/koyu Atari temalı ekran"),
+            new ScreenDef(244,"R15", "cat_R", "Sega CRT Mavi",                 "Sega CRT Blue",               "Klasik Sega mavi çerçeveli CRT"),
+            // E11-E15 (245..249)
+            new ScreenDef(245,"E11", "cat_E", "Gökkuşağı Dalga Animasyon",     "Rainbow Wave Demo",           "Akıcı canlı gökkuşağı dalga ve saat"),
+            new ScreenDef(246,"E12", "cat_E", "Ateş Nefesi Animasyon",         "Fire Breath Wave",            "Sıcak turuncu/kızıl dalgalı animasyon"),
+            new ScreenDef(247,"E13", "cat_E", "Buz Dalgası Animasyon",         "Ice Wave Demo",               "Soğuk mavi/camgöbeği dalga animasyonu"),
+            new ScreenDef(248,"E14", "cat_E", "Nefes Alan Mint Küre",          "Pulsing Mint Orb",            "VGN Mint renginde nefes alan küre"),
+            new ScreenDef(249,"E15", "cat_E", "Nefes Alan Pembe Küre",         "Pulsing Pink Orb",            "VGN Pembe renginde nefes alan küre"),
+            // F11-F15 (250..254)
+            new ScreenDef(250,"F11", "cat_F", "Kahve Lazım! (0% Enerji)",      "Need Coffee Meme",            "Komik düşük enerji kahve uyarısı"),
+            new ScreenDef(251,"F12", "cat_F", "ALT+F4? Emin misin?",           "ALT+F4 Confirm Meme",         "Komik sahte kapatma şakası"),
+            new ScreenDef(252,"F13", "cat_F", "Bug Yok, Özellik!",             "Not a Bug Feature",           "Yazılımcı klasik espri kartı"),
+            new ScreenDef(253,"F14", "cat_F", "Uyku Modu (5 dk daha)",         "Sleep Mode Meme",             "Uykulu esprili masa kartı"),
+            new ScreenDef(254,"F15", "cat_F", "CTRL+S Kaydetmeyi Unutma!",     "Dont Forget Ctrl+S",          "Kayıt hatırlatma espri kartı"),
+            // N11-N17 (255..261)
+            new ScreenDef(255,"N11", "cat_N", "Deniz Feneri Gecesi",           "Lighthouse Night",            "Altın parıltılı gece deniz feneri"),
+            new ScreenDef(256,"N12", "cat_N", "Gece Ormanı Ateşböceği",        "Night Forest Fireflies",      "Yeşil parıltılı gece ormanı manzarası"),
+            new ScreenDef(257,"N13", "cat_N", "Kızıl Şafak Tepeleri",          "Crimson Dawn Hills",          "Sıcak kızıl-turuncu şafak manzarası"),
+            new ScreenDef(258,"N14", "cat_N", "Buzul Mağara Işığı",            "Ice Cave Glow",               "Camgöbeği buzul mağara atmosferi"),
+            new ScreenDef(259,"N15", "cat_N", "Ay Tutulması Gecesi",           "Lunar Eclipse Night",         "Kızıl ay tutulması atmosferi"),
+            new ScreenDef(260,"N16", "cat_N", "Meteor Yağmuru",                "Meteor Shower Sky",           "Gece gökyüzünde akan beyaz ışıklar"),
+            new ScreenDef(261,"N17", "cat_N", "Gökkuşağı Sisi",                "Neon Mist Horizon",           "Pembe-mor mistik sis manzarası"),
+            // B11-B16 (262..267)
+            new ScreenDef(262,"B11", "cat_B", "Hedef Odak Kartı",              "Goal Focus Card",             "WPM ve sıcaklık eşliğinde odak rozeti"),
+            new ScreenDef(263,"B12", "cat_B", "E-Posta Saati Hatırlatıcı",     "Email Batch Reminder",        "Günde 2× mail kuralı hatırlatıcısı"),
+            new ScreenDef(264,"B13", "cat_B", "20-20-20 Göz Dinlendirme",      "20-20-20 Eye Break",          "Göz sağlığı hatırlatma kartı"),
+            new ScreenDef(265,"B14", "cat_B", "Dik Otur Hatırlatıcısı",        "Posture Reminder",            "Ergonomik oturuş hatırlatma kartı"),
+            new ScreenDef(266,"B15", "cat_B", "Kod Derleme Modu",              "Clean Code Mode",             "Geliştirici odak rozeti"),
+            new ScreenDef(267,"B16", "cat_B", "Tamamlanan Görev Özeti",        "Completed Tasks Badge",       "Günlük Pomodoro tamamlama özeti"),
+            // A11-A18 (268..275)
+            new ScreenDef(268,"A11", "cat_A", "8-Bit Kızıl Kalp",              "8-Bit Crimson Heart",         "Zıplayan piksel kızıl kalp ikonu"),
+            new ScreenDef(269,"A12", "cat_A", "8-Bit Buz Kılıcı",              "8-Bit Ice Blade",             "Zıplayan piksel camgöbeği blok"),
+            new ScreenDef(270,"A13", "cat_A", "8-Bit Altın Yıldız",            "8-Bit Gold Star",             "Parlayan retro altın piksel yıldız"),
+            new ScreenDef(271,"A14", "cat_A", "8-Bit Mor İksir",               "8-Bit Purple Potion",         "Retro RPG mor mana iksiri kartı"),
+            new ScreenDef(272,"A15", "cat_A", "8-Bit Mavi Kalkan",             "8-Bit Blue Shield",           "Retro savunma kalkanı piksel kartı"),
+            new ScreenDef(273,"A16", "cat_A", "8-Bit Turuncu Roket",           "8-Bit Orange Rocket",         "Retro uzay roketi piksel kartı"),
+            new ScreenDef(274,"A17", "cat_A", "8-Bit Sarı Altın",              "8-Bit Yellow Coin",           "Retro arcade jeton piksel kartı"),
+            new ScreenDef(275,"A18", "cat_A", "8-Bit Yeşil Mantar",            "8-Bit Green 1UP",             "Retro 1UP piksel enerji kartı"),
+            // D11-D16 (276..281)
+            new ScreenDef(276,"D11", "cat_D", "CPU Anlık Frekans (GHz)",       "CPU Clock GHz Card",          "Büyük GHz göstergesi ve yük barı"),
+            new ScreenDef(277,"D12", "cat_D", "GPU Güç Tüketimi (Watt)",       "GPU Power Watt Card",         "Büyük Watt göstergesi ve bar"),
+            new ScreenDef(278,"D13", "cat_D", "VRAM Bellek Doluluğu",          "VRAM Usage Card",             "Kullanılan / Toplam VRAM ve bar"),
+            new ScreenDef(279,"D14", "cat_D", "Klavye Pil Yüzdesi",            "Keyboard Battery Card",       "Gerçek VGN X68 pil % ve bar"),
+            new ScreenDef(280,"D15", "cat_D", "Ping Gecikme Teşhisi",          "Ping Latency Card",           "Büyük ms gecikme değeri ve bar"),
+            new ScreenDef(281,"D16", "cat_D", "Termal Mod Teşhis Kartı",       "Thermal Mode Card",           "Aktif termal mod ve CPU sıcaklık barı"),
+            // C12-C17 (282..287)
+            new ScreenDef(282,"C12", "cat_C", "Neon Kapı HUD",                 "Neon Gate HUD",               "Camgöbeği siber çerçeveli sistem HUD"),
+            new ScreenDef(283,"C13", "cat_C", "Plazma Hat HUD",                "Plasma Line HUD",             "Pembe neon çerçeveli sistem HUD"),
+            new ScreenDef(284,"C14", "cat_C", "Siber Kök HUD",                 "Cyber Root HUD",              "Zümrüt yeşil siber çerçeve HUD"),
+            new ScreenDef(285,"C15", "cat_C", "Vapor Çizgi HUD",               "Vapor Line HUD",              "Mor vaporwave çerçeveli HUD"),
+            new ScreenDef(286,"C16", "cat_C", "Solar HUD",                     "Solar Yellow HUD",            "Altın sarı fütüristik çerçeve HUD"),
+            new ScreenDef(287,"C17", "cat_C", "Kristal Ağ HUD",                "Crystal Grid HUD",            "Mavi kristal çerçeveli sistem HUD"),
+            // L12-L18 (288..294)
+            new ScreenDef(288,"L12", "cat_L", "Kapadokya Akşamı",              "Cappadocia Dusk",             "Mor-turuncu sıcak Kapadokya gradyanı"),
+            new ScreenDef(289,"L13", "cat_L", "Sahil Esintisi",                "Coastal Breeze",              "Deniz mavisi ve Mint huzurlu saat"),
+            new ScreenDef(290,"L14", "cat_L", "Kahve Dükkanı",                 "Coffee Shop Warmth",          "Sıcak kahve tonlarında minimalist saat"),
+            new ScreenDef(291,"L15", "cat_L", "Gece Kütüphanesi",              "Midnight Library",            "Altın/koyu sakin çalışma saati"),
+            new ScreenDef(292,"L16", "cat_L", "Gece Treni",                    "Night Train Glow",            "Pembe/lacivert yolculuk temalı saat"),
+            new ScreenDef(293,"L17", "cat_L", "Yıldızlı Çadır Kampı",          "Starry Tent Camp",            "Yeşil/lacivert kamp gecesi saati"),
+            new ScreenDef(294,"L18", "cat_L", "Sonbahar Parkı",                "Autumn Park Breeze",          "Sıcak sonbahar tonlarında saat")
         };
 
         public static bool IsNativeMode(int mode) { return mode == 99; }
@@ -632,8 +746,9 @@ namespace VgnX68Hub {
         }
 
         static Bitmap _contentBuf = new Bitmap(160, 96, PixelFormat.Format24bppRgb);
+        static readonly object _renderBufLock = new object();
 
-        // ==================== MASTER RENDER DISPATCHER (150 SCREENS + ZERO-OVERLAP WIN/MAC/WINLOCK BAR + TOASTS!) ====================
+        // ==================== MASTER RENDER DISPATCHER (255 SCREENS + ZERO-OVERLAP WIN/MAC/WINLOCK BAR + TOASTS!) ====================
         public static void Render(int mode, LiveState s, Bitmap bmp) {
             if (s.ScreenBlanked) {
                 using (var g = Graphics.FromImage(bmp)) g.Clear(Color.Black);
@@ -643,24 +758,26 @@ namespace VgnX68Hub {
             bool showBar = s.ShowStatusBar && !IsNativeMode(mode);
 
             if (showBar) {
-                using (var cg = Graphics.FromImage(_contentBuf)) {
-                    cg.SmoothingMode = SmoothingMode.AntiAlias;
-                    cg.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
-                    cg.Clear(C_BG);
-                    DispatchScreen(mode, cg, s, now);
-                }
-                using (var g = Graphics.FromImage(bmp)) {
-                    g.Clear(Color.FromArgb(7, 10, 16));
-                    g.InterpolationMode = InterpolationMode.Bilinear;
-                    g.PixelOffsetMode = PixelOffsetMode.Half;
-                    int barH = 10;
-                    int contentY = s.StatusBarTop ? barH : 0;
-                    g.DrawImage(_contentBuf, new Rectangle(0, contentY, 160, 96 - barH), new Rectangle(0, 0, 160, 96), GraphicsUnit.Pixel);
-                    g.SmoothingMode = SmoothingMode.AntiAlias;
-                    g.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
-                    RenderHardwareStatusBar(g, s, s.StatusBarTop ? 0 : (96 - barH), barH);
-                    if (DateTime.UtcNow < s.ToastUntilUtc && !string.IsNullOrEmpty(s.ToastTitle))
-                        RenderToastOverlay(g, s);
+                lock (_renderBufLock) {
+                    using (var cg = Graphics.FromImage(_contentBuf)) {
+                        cg.SmoothingMode = SmoothingMode.AntiAlias;
+                        cg.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
+                        cg.Clear(C_BG);
+                        DispatchScreen(mode, cg, s, now);
+                    }
+                    using (var g = Graphics.FromImage(bmp)) {
+                        g.Clear(Color.FromArgb(7, 10, 16));
+                        g.InterpolationMode = InterpolationMode.Bilinear;
+                        g.PixelOffsetMode = PixelOffsetMode.Half;
+                        int barH = 10;
+                        int contentY = s.StatusBarTop ? barH : 0;
+                        g.DrawImage(_contentBuf, new Rectangle(0, contentY, 160, 96 - barH), new Rectangle(0, 0, 160, 96), GraphicsUnit.Pixel);
+                        g.SmoothingMode = SmoothingMode.AntiAlias;
+                        g.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
+                        RenderHardwareStatusBar(g, s, s.StatusBarTop ? 0 : (96 - barH), barH);
+                        if (DateTime.UtcNow < s.ToastUntilUtc && !string.IsNullOrEmpty(s.ToastTitle))
+                            RenderToastOverlay(g, s);
+                    }
                 }
             } else {
                 using (var g = Graphics.FromImage(bmp)) {
@@ -678,7 +795,9 @@ namespace VgnX68Hub {
             if (mode < 50) RenderPart1(mode, g, s, now);
             else if (mode < 110) RenderPart2(mode, g, s, now);
             else if (mode < 150) RenderPart3(mode, g, s, now);
-            else RenderPart4(mode, g, s, now);
+            else if (mode < 200) RenderPart4(mode, g, s, now);
+            else if (mode < 245) RenderPart5(mode, g, s, now);
+            else RenderPart6(mode, g, s, now);
         }
 
         static void RenderHardwareStatusBar(Graphics g, LiveState s, int y, int h) {

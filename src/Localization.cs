@@ -10,10 +10,11 @@ namespace VgnX68Hub {
 
         static readonly Dictionary<string, string[]> Table = new Dictionary<string, string[]>(StringComparer.Ordinal) {
             // App & Navigation
-            { "app_title", new[] { "VGN X68 Hub v4.2 PRO — 160 Benzersiz Ekran • 21 Canlı RGB • Evrensel Kontrol", "VGN X68 Hub v4.2 PRO — 160 Unique Screens • 21 Live RGB • Universal Control", "VGN X68 Hub v4.2 PRO — 160个精选屏幕 • 21种动态RGB • 全平台控制" } },
+            { "app_title", new[] { "VGN X68 Hub v4.3 PRO — 255 Ekran (17×15) • 50 Canlı RGB", "VGN X68 Hub v4.3 PRO — 255 Screens (17×15) • 50 Live RGB", "VGN X68 Hub v4.3 PRO — 255个屏幕 (17×15) • 50种动态RGB" } },
             { "nav_dashboard", new[] { "Genel Bakış", "Dashboard", "总览面板" } },
-            { "nav_screens", new[] { "Canlı Ekranlar (160)", "Live Screens (160)", "实时屏幕 (160)" } },
+            { "nav_screens", new[] { "Ekran Galerisi (255)", "Screen Gallery (255)", "屏幕图库 (255)" } },
             { "nav_rgb", new[] { "Klavye, RGB & Fn", "Keyboard, RGB & Fn", "键盘、RGB 与 Fn" } },
+            { "nav_pomodoro", new[] { "Pomodoro & Odak", "Pomodoro & Focus", "番茄钟与专注" } },
             { "nav_sensors", new[] { "Sensörler & Hava", "Sensors & Weather", "传感器与天气" } },
             { "nav_features", new[] { "Özellikler & Kısayol", "Features & Hotkeys", "功能与快捷键" } },
             { "nav_firmware", new[] { "Firmware & Ayarlar", "Firmware & Settings", "固件与设置" } },
@@ -38,11 +39,11 @@ namespace VgnX68Hub {
             { "dash_stage", new[] { "VGN X68 CANLI DONANIM SAHNESİ (Ekrana veya Tuşlara Tıklayın)", "VGN X68 LIVE HARDWARE STAGE (Click Screen or Keys)", "VGN X68 实时硬件舞台（点击屏幕或按键）" } },
             { "dash_quick_ctrl", new[] { "HIZLI KONTROL & AÇ/KAPAT ANAHTARLARI", "QUICK CONTROLS & TOGGLES", "快捷开关控制" } },
             { "dash_status", new[] { "AKTİF PROFİL & AKIŞ DURUMU", "ACTIVE PROFILE & STREAM STATUS", "当前配置与传输状态" } },
-            { "dash_open_screens", new[] { "160 Ekran Galerisi →", "160 Screen Gallery →", "160 屏幕图库 →" } },
+            { "dash_open_screens", new[] { "255 Ekran Galerisi →", "255 Screen Gallery →", "255 屏幕图库 →" } },
             { "dash_open_rgb", new[] { "RGB & Fn Stüdyosu →", "RGB & Fn Studio →", "RGB 与 Fn 工作室 →" } },
 
-            // Screen Categories (160 unique screens across 17 categories + All + Fav)
-            { "cat_all", new[] { "Tümü (160 Benzersiz Ekran)", "All (160 Unique Screens)", "全部 (160 个精选屏幕)" } },
+            // Screen Categories (17 x 15 = 255 unique screens!)
+            { "cat_all", new[] { "Tümü (255 Ekran • 17×15)", "All (255 Screens • 17×15)", "全部 (255 个屏幕 • 17×15)" } },
             { "cat_fav", new[] { "★ Favoriler", "★ Favorites", "★ 收藏夹" } },
             { "cat_T", new[] { "01 • Telemetri & Donanım Pro", "01 • Telemetry & Hardware Pro", "01 • 专业硬件遥测" } },
             { "cat_O", new[] { "02 • OEM & Marka Kokpitleri", "02 • OEM & Brand Cockpits", "02 • 品牌联名座舱" } },
@@ -91,7 +92,7 @@ namespace VgnX68Hub {
             { "sens_cpu_src", new[] { "CPU Sıcaklık Kaynağı:", "CPU Temp Source:", "CPU 温度来源：" } },
             { "sens_gpu_src", new[] { "GPU Veri Kaynağı:", "GPU Data Source:", "GPU 数据来源：" } },
             { "sens_rescan", new[] { "Tüm Kaynakları Tara", "Rescan All Sources", "重新扫描所有传感器" } },
-            { "sens_hint", new[] { "İpucu: Masaüstü/laptop fark etmeksizin en detaylı CPU/GPU/Fan verisi için HWiNFO64 (Shared Memory) veya LibreHardwareMonitor çalıştırabilirsiniz; hiçbiri yoksa ACPI/NVML/DXGI otomatik çalışır.", "Tip: For full CPU/GPU/Fan readings on any PC, run HWiNFO64 (Shared Memory) or LibreHardwareMonitor; otherwise NVML, DXGI/PDH & ACPI work out of the box.", "提示：在任何电脑上运行 HWiNFO64（开启共享内存）或 LibreHardwareMonitor 可获取最完整温度/风扇数据；未安装时将自动使用 NVML / DXGI / ACPI。" } },
+            { "sens_hint", new[] { "Neden ek uygulama? Windows, çekirdek (Ring0) sürücüsü olmadan CPU çekirdek sıcaklığını vermez. Anti-cheat güvenliği ve sıfır bağımlılık için sürücü gömülmez; isterseniz LibreHardwareMonitor veya HWiNFO64 (Shared Memory) açmanız yeterlidir.", "Why a helper app? Windows does not expose raw CPU package temps without a Ring0 kernel driver. To stay anti-cheat safe and zero-dependency, no driver is bundled; optionally run LibreHardwareMonitor or HWiNFO64 (Shared Memory).", "为何需辅助工具？Windows 在无内核驱动时不会暴露 CPU 核心温度。为确保反作弊安全与零依赖，本程序不内置驱动；可选运行 LibreHardwareMonitor 或 HWiNFO64（共享内存）。" } },
             { "wea_title", new[] { "DÜNYA ÇAPINDA HAVA DURUMU (Open-Meteo — API Anahtarsız)", "WORLDWIDE WEATHER SEARCH (Open-Meteo — No API Key)", "全球天气城市搜索（Open-Meteo — 无需 API 密钥）" } },
             { "wea_search_btn", new[] { "Şehir Ara", "Search City", "搜索城市" } },
             { "tools_title", new[] { "ÜRETKENLİK & EKRAN ARAÇLARI", "PRODUCTIVITY & SCREEN TOOLS", "效率与屏幕小工具" } },
@@ -124,11 +125,11 @@ namespace VgnX68Hub {
             { "feat_clk_sync", new[] { "Bağlantıda & 15 Dk'da Bir Otomatik Saat Eşitleme", "Instant Reconnect & 15-Min Auto Clock Sync", "重连即刻同步 & 每15分钟自动校时" } },
             { "feat_clk_sync_d", new[] { "Klavye USB/2.4G/BT ile her bağlandığında ve 15 dakikada bir saati sıfırlanmadan otomatik eşitler.", "Immediately syncs PC time on every reconnect/mode switch and every 15 minutes so clock stays accurate.", "每次重连或切换模式及每 15 分钟自动同步电脑时间，防止时钟归零。" } },
             { "feat_hotkeys", new[] { "Global Klavye Kısayolları (Oyun İçi Çalışır)", "Global Keyboard Hotkeys (Works In-Game)", "全局快捷键（游戏内可用）" } },
-            { "feat_hotkeys_d", new[] { "Ctrl+Alt+Sağ/Sol (Ekran), Ctrl+Alt+B (Karart), Ctrl+Alt+N (Yerleşik OSD), Ctrl+Alt+P (Pomodoro), Ctrl+Alt+M (Mikrofon Sustur).", "Ctrl+Alt+Right/Left (Screen), Ctrl+Alt+B (Blank), Ctrl+Alt+N (Native OSD), Ctrl+Alt+P (Pomodoro), Ctrl+Alt+M (Mic Mute).", "Ctrl+Alt+左右(切屏)、Ctrl+Alt+B(熄屏)、Ctrl+Alt+N(原生OSD)、Ctrl+Alt+P(番茄钟)、Ctrl+Alt+M(麦克风静音)。" } },
+            { "feat_hotkeys_d", new[] { "Ctrl+Alt+Sağ/Sol (Ekran), Ctrl+Alt+B (Karart), Ctrl+Alt+N (Native OSD), Ctrl+Alt+M (Mikrofon), Ctrl+Alt+L (Canlı RGB Aç/Kapat), Ctrl+Alt+P (Pomodoro Başlat/Dur), Ctrl+Alt+Shift+P/R/S/A (P01 Ekran / Sıfırla / Atla / +5 dk).", "Ctrl+Alt+Right/Left (Screen), Ctrl+Alt+B (Blank), Ctrl+Alt+N (Native OSD), Ctrl+Alt+M (Mic Mute), Ctrl+Alt+L (Live RGB On/Off), Ctrl+Alt+P (Pomodoro Toggle), Ctrl+Alt+Shift+P/R/S/A (P01 / Reset / Skip / +5m).", "Ctrl+Alt+左右(切屏)、Ctrl+Alt+B(熄屏)、Ctrl+Alt+N(原生OSD)、Ctrl+Alt+M(麦克风)、Ctrl+Alt+L(动态RGB开关)、Ctrl+Alt+P(番茄钟开关)、Ctrl+Alt+Shift+P/R/S/A(P01/重置/跳过/+5分)。" } },
             { "feat_idle_dim", new[] { "Boşta Otomatik Ekran Kısma / Koruma", "Auto Idle Screen Dimming / Saver", "空闲自动降亮 / 护屏模式" } },
             { "feat_idle_dim_d", new[] { "Bilgisayarda belirlenen süre hareket olmazsa TFT parlaklığını %25'e düşürür, tuşa basınca anında açar.", "Dims the keyboard TFT to 25% when PC is idle and wakes instantly on any keypress or mouse move.", "电脑空闲超过设定时间自动将屏幕亮度降至 25%，按键或移动鼠标立即唤醒。" } },
             { "feat_statusbar", new[] { "Tüm Ekranlarda Win/Mac & WinLock Durum Şeridi (Çakışmasız)", "Win/Mac & WinLock Status Strip on All Screens (Zero Overlap)", "所有屏幕显示 Win/Mac 与 WinLock 状态栏（无遮挡）" } },
-            { "feat_statusbar_d", new[] { "150 ekranın tamamında ayrı bir 10px güvenlik şeridi açar: WIN/MAC modu, Win tuşu açık/kilitli, CAPS ve bağlantı durumunu hiç üst üste binmeden gösterir.", "Reserves a dedicated 10px safe strip across all 150 screens to show WIN/MAC mode, WinLock ON/OFF, CAPS & link status with zero overlap.", "在全部 150 个屏幕预留独立 10px 安全状态栏，无遮挡实时显示 WIN/MAC、Win 键锁定、大小写与连接状态。" } },
+            { "feat_statusbar_d", new[] { "255 ekranın tamamında ayrı bir 10px güvenlik şeridi açar: WIN/MAC modu, Win tuşu açık/kilitli, CAPS ve bağlantı durumunu hiç üst üste binmeden gösterir.", "Reserves a dedicated 10px safe strip across all 255 screens to show WIN/MAC mode, WinLock ON/OFF, CAPS & link status with zero overlap.", "在全部 255 个屏幕预留独立 10px 安全状态栏，无遮挡实时显示 WIN/MAC、Win 键锁定、大小写与连接状态。" } },
             { "feat_toast_hw", new[] { "WinLock & Win/Mac Modu Değişim Bildirimi", "WinLock & Win/Mac Mode Change Popup", "Win 键锁与 Win/Mac 切换弹窗" } },
             { "feat_toast_hw_d", new[] { "Fn+Win, Fn+A, Fn+S veya uygulamadan mod değiştiğinde ekranda 2.5 sn net bildirim gösterir.", "Flashes a crisp 2.5s popup on the TFT whenever WinLock or Win/Mac OS mode changes.", "当 WinLock 或 Win/Mac 系统模式切换时在屏幕弹出 2.5 秒清晰提示。" } },
 

@@ -1,4 +1,20 @@
-﻿# VGN X68 Hub v4.2 PRO & Özel Firmware v13
+﻿# VGN X68 Hub v4.3 PRO
+
+**VGN X68** mekanik klavye için açık kaynak, sıfır harici DLL'li, anti-cheat güvenli Windows kontrol merkezi.
+
+## v4.3.0 PRO Yenilikleri
+- **Yatay Stüdyo Arayüzü (Wootility / Linear tarzı):** Eski sol menü kaldırıldı; üstte temiz yatay sekme barı, altta canlı mini-TFT ve telemetri dock çubuğu. (`Mat Carbon #0E1013` + `VGN Teal #00D9B5`, `Google Sans` / `Segoe UI` otomatik fallback.)
+- **255 Benzersiz TFT Ekran (`17 Kategori × 15 Eşit`):** Görsel küçük resimli ekran galerisiyle tek tıkla seçim.
+- **50 `[YENİ]` Canlı Hub RGB Modu (`cmd 0x12`, 0 Flash aşınması):** Gömülü 3 sütunlu büyük görsel RGB galerisi + özel `FlatSlider` kaydırıcılar + yüksek kontrastlı **nabız atan kırmızı WinLock tuşu** (komşu `Ctrl`/`Alt` kontrast için kısılır).
+- **Yeni `Pomodoro & Odak` Sekmesi:** Günlük hedef takibi, `15/3 • 25/5 • 50/10 • 90/20` hazır modları, 20-20-20 göz molası, kalıcı görev listesi (To-Do), sağ tık tepsi menüsü ve global kısayollar.
+- **Global Kısayollar:** `Ctrl+Alt+L` (Canlı RGB Aç/Kapat), `Ctrl+Alt+P` (Pomodoro Başlat/Dur), `Ctrl+Alt+Shift+P/S/A/R` (P01 Ekran / Atla / +5 dk / Sıfırla), `Ctrl+Alt+Sağ/Sol` (Ekran), `Ctrl+Alt+B` (Karart), `Ctrl+Alt+N` (Native OSD), `Ctrl+Alt+M` (Mikrofon).
+- **Çift Yönlü Donanım Senkronu & Güvenilir Medya Tespiti:** `Params64` yalnızca fiziksel tuşla gerçekten değiştiğinde arayüzü günceller; bilinmeyen medya kaynaklarında gerçek tarayıcı adı yazılır.
+- **Bilinen Sınırlamalar & Notlar:**
+  - **`Fn + Del`:** VGN X68 `v13` firmware içinde `Fn + Del` basışı `Params64` verisine yansımadığı için Canlı Hub RGB açıkken yazılım tarafından okunamaz; anında kapatıp açmak için **`Ctrl + Alt + L`** veya **`Aç/Kapa`** butonunu kullanın.
+  - **CPU Sıcaklığı:** Anti-cheat güvenliği ve sıfır bağımlılık için çekirdek (`Ring0`) sürücüsü gömülmez; isteğe bağlı [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases) veya [HWiNFO64](https://www.hwinfo.com/download/) (Shared Memory) açabilirsiniz.
+  - **`PING`:** `1.1.1.1` (Cloudflare DNS) ICMP gecikmesini ölçer.
+  - **İmzasız Setup:** Açık kaynak ücretsiz derleme olduğu için ücretli EV/OV kod imzalama sertifikası içermez; SmartScreen çıkarsa *Ek bilgi → Yine de çalıştır* seçebilirsiniz.
+ & Özel Firmware v13
 
 > **Türkçe** | [English (README.en.md)](README.en.md) | [简体中文 (README.zh-CN.md)](README.zh-CN.md)
 

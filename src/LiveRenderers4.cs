@@ -138,7 +138,7 @@ namespace VgnX68Hub {
                     g.DrawArc(p, 80 - r, 48 - r, r * 2, r * 2, 215, 110);
             }
             using (var tb = new SolidBrush(Color.HotPink)) g.FillPolygon(tb, new[] { new Point(80, 44), new Point(70, 92), new Point(90, 92) });
-            DrawText(g, "PING", F6B, C_MUTED, 8, 8); DrawText(g, s.PingMs >= 0 ? s.PingMs + "ms" : "--", F10, C_GREEN, 8, 22);
+            DrawText(g, "PING 1.1.1.1", F55, C_MUTED, 8, 8); DrawText(g, s.PingMs >= 0 ? s.PingMs + "ms" : "--", F10, C_GREEN, 8, 22);
             DrawRight(g, now.ToString("HH:mm"), F8, Color.White, 152, 8);
         }
 

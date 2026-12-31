@@ -325,15 +325,17 @@ namespace VgnX68Hub {
 
         static void R_B04_SprintMatrix(Graphics g, LiveState s, DateTime now) {
             g.Clear(Color.FromArgb(10, 14, 22));
-            DrawText(g, "ODAK MATRİSİ", F7, C_CYAN, 6, 6);
-            DrawRight(g, s.PomoCompletedCount + "/10", F7, C_GREEN, 154, 6);
+            Color pc = s.PomoIsBreak ? (s.PomoIsLongBreak ? C_CYAN : C_GREEN) : Color.FromArgb(255, 86, 86);
+            DrawText(g, s.PomoIsBreak ? (s.PomoIsLongBreak ? "UZUN MOLA" : "MOLA") : "ODAK MATRİSİ", F7, pc, 6, 4);
+            DrawRight(g, s.PomoCompletedCount + "/10", F7, C_GREEN, 154, 4);
             for (int i = 0; i < 10; i++) {
-                int x = 14 + (i % 5) * 28, y = 26 + (i / 5) * 26;
-                bool done = i < s.PomoCompletedCount;
-                DrawGlassCard(g, x, y, 22, 20, 4, done ? Color.FromArgb(65, C_GREEN) : C_CARD, done ? C_GREEN : C_LOQ_BRD, 30);
-                DrawCenter(g, (i + 1).ToString(), F7, done ? Color.White : C_MUTED, x + 11, y + 4);
+                int x = 14 + (i % 5) * 28, y = 21 + (i / 5) * 24;
+                bool done = i < (s.PomoCompletedCount % 10);
+                DrawGlassCard(g, x, y, 22, 19, 4, done ? Color.FromArgb(70, C_GREEN) : C_CARD, done ? C_GREEN : C_LOQ_BRD, 30);
+                DrawCenter(g, (i + 1).ToString(), F7, done ? Color.White : C_MUTED, x + 11, y + 3);
             }
-            DrawCenter(g, string.Format("{0:D2}:{1:D2} {2}", s.PomoSecLeft / 60, s.PomoSecLeft % 60, s.PomoRunning ? "●" : "DUR"), F8, C_YELLOW, 80, 80);
+            DrawGlassCard(g, 14, 69, 132, 16, 4, Color.FromArgb(30, pc), pc, 0);
+            DrawCenter(g, string.Format("{0:D2}:{1:D2} {2}", s.PomoSecLeft / 60, s.PomoSecLeft % 60, s.PomoRunning ? "● AKTİF" : "DURDU"), F7, Color.White, 80, 71);
         }
 
         static void R_B05_StandupTimer(Graphics g, LiveState s, DateTime now) {

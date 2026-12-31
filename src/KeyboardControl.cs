@@ -124,7 +124,7 @@ namespace VgnX68Hub {
         public bool InteractivePaint = false;
         public bool ShowFnLayer = false;
         public bool MacFnPreview = false;
-        public int PreviewRgbMode = 1;
+        public int PreviewRgbMode = 0; // Default 0 (no fake rainbow before real HW/Live RGB sync!)
         public int PreviewRgbBright = 4;
         public int PreviewRgbSpeed = 2;
         public bool PreviewRgbReverse = false;

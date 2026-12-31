@@ -49,7 +49,8 @@ namespace VgnX68Hub {
         readonly object _stateLock = new object();
 
         NotifyIcon _tray;
-        ToolStripMenuItem _miConn, _miCpu, _miGpu, _miMode, _miQuickScreens, _miSlide, _miBlank;
+        ToolStripMenuItem _miConn, _miCpu, _miGpu, _miMode, _miQuickScreens, _miSlide, _miBlank, _miPomoMenu;
+        int _lastNonPomoScreenId = 0;
         MainForm _form;
         System.Windows.Forms.Timer _uiTimer;
         volatile bool _running = true;
@@ -61,6 +62,12 @@ namespace VgnX68Hub {
         int _hwFlagPollBusy = 0;
         bool _hwFlagsInitDone = false;
         volatile bool _prevHwWinLock = false, _prevHwMacMode = false;
+        volatile bool _liveRgbForceOff = false;
+        bool _hwRgbInitDone = false;
+        int _prevHwRgbMode = -1, _prevHwRgbBright = -1, _prevHwRgbSpeed = -1;
+        DateTime _lastEyeBreakToast = DateTime.Now;
+        byte[] _lastHwParams = null;
+        public byte[] LastHwParamsSnapshot { get { lock (_stateLock) return _lastHwParams != null ? (byte[])_lastHwParams.Clone() : null; } }
 
         Bitmap _renderBmp = new Bitmap(160, 96);
         Bitmap _previewBmp = new Bitmap(160, 96);
@@ -112,6 +119,7 @@ namespace VgnX68Hub {
             _miGpu  = new ToolStripMenuItem("GPU: --°C  --%") { Enabled = false };
             _miMode = new ToolStripMenuItem("...") { Enabled = false };
             _miQuickScreens = new ToolStripMenuItem("Ekran Değiştir / Switch");
+            _miPomoMenu = new ToolStripMenuItem("🍅 Pomodoro");
             _miSlide = new ToolStripMenuItem("Slayt / Slideshow", null, (s, e) => { Cfg.SlideshowEnabled = !Cfg.SlideshowEnabled; Cfg.Save(); _lastSlideSwitch = DateTime.Now; });
             _miBlank = new ToolStripMenuItem("Karart / Boss-Key", null, (s, e) => ToggleBlank());
 
@@ -119,6 +127,7 @@ namespace VgnX68Hub {
             menu.Opening += (s, e) => RebuildTrayQuickScreens();
             menu.Items.Add(_miConn); menu.Items.Add(_miMode); menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(_miCpu); menu.Items.Add(_miGpu); menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(_miPomoMenu);
             menu.Items.Add(_miQuickScreens);
             menu.Items.Add(new ToolStripMenuItem("Sonraki Favori / Next Fav", null, (s, e) => StepFavoriteScreen(1)));
             menu.Items.Add(_miSlide); menu.Items.Add(_miBlank); menu.Items.Add(new ToolStripSeparator());
@@ -128,7 +137,7 @@ namespace VgnX68Hub {
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(new ToolStripMenuItem("Çıkış / Exit", null, OnExit));
 
-            _tray = new NotifyIcon { Icon = CreateMiniIcon(), Text = "VGN X68 Hub v4.2 PRO", ContextMenuStrip = menu, Visible = true };
+            _tray = new NotifyIcon { Icon = CreateMiniIcon(), Text = "VGN X68 Hub v4.3 PRO", ContextMenuStrip = menu, Visible = true };
             _tray.DoubleClick += (s, e) => ShowForm();
             _form = new MainForm(this);
 
@@ -324,14 +333,40 @@ namespace VgnX68Hub {
                             if (dt >= 1.0) {
                                 State.PomoSecLeft = Math.Max(0, State.PomoSecLeft - (int)dt); _pomoLastTick = now;
                                 if (State.PomoSecLeft == 0) {
-                                    if (!State.PomoIsBreak) State.PomoCompletedCount++;
-                                    State.PomoIsBreak = !State.PomoIsBreak;
-                                    State.PomoTotalSec = (State.PomoIsBreak ? 5 : Cfg.PomodoroMinutes) * 60;
+                                    bool wasBreak = State.PomoIsBreak;
+                                    if (!wasBreak) {
+                                        State.PomoCompletedCount++;
+                                        string today = DateTime.Now.ToString("yyyy-MM-dd");
+                                        if (Cfg.PomodoroTodayDate != today) { Cfg.PomodoroTodayDate = today; Cfg.PomodoroTodayDone = 0; }
+                                        Cfg.PomodoroTodayDone++;
+                                        Cfg.Save();
+                                        State.PomoIsBreak = true;
+                                        State.PomoIsLongBreak = (State.PomoCompletedCount % 4 == 0);
+                                    } else {
+                                        State.PomoIsBreak = false;
+                                        State.PomoIsLongBreak = false;
+                                    }
+                                    int mins = State.PomoIsBreak
+                                        ? (State.PomoIsLongBreak ? Cfg.PomodoroLongBreakMinutes : Cfg.PomodoroBreakMinutes)
+                                        : Cfg.PomodoroMinutes;
+                                    State.PomoTotalSec = mins * 60;
                                     State.PomoSecLeft = State.PomoTotalSec;
-                                    if (Cfg.EnableToasts) State.ShowToast("POMODORO", State.PomoIsBreak ? "MOLA ZAMANI!" : "ODAK BAŞLADI!", Color.LimeGreen, -1, 3500, Cfg.ToastBottomDock);
+                                    if (!Cfg.PomodoroAutoStartNext) State.PomoRunning = false;
+                                    if (Cfg.PomodoroSound) PlayPomoChime();
+                                    if (Cfg.EnableToasts) {
+                                        string ttl = State.PomoIsBreak ? (State.PomoIsLongBreak ? "UZUN MOLA!" : "MOLA ZAMANI!") : "ODAK ZAMANI!";
+                                        Color col = State.PomoIsBreak ? (State.PomoIsLongBreak ? Color.DeepSkyBlue : Color.LimeGreen) : Color.Coral;
+                                        State.ShowToast("POMODORO", ttl + " (" + mins + " dk)", col, -1, 4000, Cfg.ToastBottomDock);
+                                    }
+                                    _forceFullFrame = true;
+                                }
+                                if (Cfg.EyeBreakReminder && (now - _lastEyeBreakToast).TotalMinutes >= 20) {
+                                    _lastEyeBreakToast = now;
+                                    if (Cfg.EnableToasts) State.ShowToast("GÖZ MOLASI", "20-20-20: 20 sn uzağa bak!", Color.Cyan, -1, 3800, Cfg.ToastBottomDock);
+                                    if (Cfg.PomodoroSound) PlayPomoChime();
                                 }
                             }
-                        } else _pomoLastTick = now;
+                        } else { _pomoLastTick = now; _lastEyeBreakToast = now; }
                         if (State.SwRunning) State.SwElapsedSec += (now - _swLastTick).TotalSeconds;
                         _swLastTick = now;
 
@@ -387,7 +422,7 @@ namespace VgnX68Hub {
                     }
 
                     // Poll real hardware WinLock (P[21]) & OS Mode (P[27]) FAST (0.45s USB / 2.2s 2.4G) so Fn+Win / Fn+A / Fn+S appear instantaneously!
-                    double hwPollSec = X68Hid.IsWireless24G ? 2.2 : 0.45;
+                    double hwPollSec = X68Hid.IsWireless24G ? 1.8 : (Cfg.LiveRgbMode > 0 ? 0.25 : 0.45);
                     if (nowConn && !X68Hid.OtaPaused && (DateTime.Now - _lastHwFlagPoll).TotalSeconds >= hwPollSec) {
                         _lastHwFlagPoll = DateTime.Now;
                         ThreadPool.QueueUserWorkItem(_ => PollHwFlagsNow());
@@ -452,14 +487,17 @@ namespace VgnX68Hub {
             }) { IsBackground = true, Priority = ThreadPriority.Highest };
             _renderThread.Start();
 
-            // Thread 4: Live Software RGB RAM Streamer (12 full-brightness modes • cmd 0x12 • 0 flash wear!)
+            // Thread 4: Live Software RGB RAM Streamer (30 [YENİ] full-brightness modes • cmd 0x12 • 0 flash wear!)
             new Thread(() => {
                 uint[] buf = new uint[68];
+                uint[] zeroBuf = new uint[68];
                 float[] bands = new float[16];
                 double phase = 0;
+                bool clearedWhileOff = false;
                 while (_running) {
                     int mode = Cfg.LiveRgbMode;
                     if (mode <= 0 || X68Hid.OtaPaused || !X68Hid.IsConnected) {
+                        clearedWhileOff = false;
                         if (_wasLiveRgbActive && !X68Hid.OtaPaused && X68Hid.IsConnected) {
                             _wasLiveRgbActive = false;
                             X68Hid.ExitPerKeyLiveRam();
@@ -467,20 +505,34 @@ namespace VgnX68Hub {
                         Thread.Sleep(180);
                         continue;
                     }
+                    if (_liveRgbForceOff || Cfg.LiveRgbBrightnessPct <= 0) {
+                        if (!clearedWhileOff && !X68Hid.OtaPaused && X68Hid.IsConnected) {
+                            clearedWhileOff = true;
+                            try {
+                                X68Hid.StreamPerKeyRgbLiveRam(zeroBuf);
+                                Thread.Sleep(25);
+                                X68Hid.ExitPerKeyLiveRam();
+                                lock (LiveRgbLock) { Array.Clear(LiveRgbFrame68, 0, 68); }
+                            } catch { }
+                        }
+                        Thread.Sleep(120);
+                        continue;
+                    }
+                    clearedWhileOff = false;
                     _wasLiveRgbActive = true;
                     bool wl, caps; int cpuT, wpm;
                     lock (_stateLock) {
                         wl = State.WinLockOn; caps = State.CapsLockOn; cpuT = State.CpuTemp; wpm = State.Wpm;
                         Array.Copy(State.AudioBands, bands, 16);
                     }
-                    double br = Cfg.LiveRgbBrightnessPct / 100.0;
+                    double br = Math.Max(0.25, Cfg.LiveRgbBrightnessPct / 100.0);
                     LiveRgbEngine.RenderFrame(mode, phase, br, Cfg.LiveRgbStatusOverlay, wl, caps, cpuT, wpm, bands, buf);
                     lock (LiveRgbLock) { Array.Copy(buf, LiveRgbFrame68, 68); }
                     X68Hid.StreamPerKeyRgbLiveRam(buf);
                     bool w24 = X68Hid.IsWireless24G;
                     double spdFactor = 0.55 + (Cfg.LiveRgbSpeed - 1) * 0.35; // 0.55x .. 1.95x
                     phase += (w24 ? 0.14 : 0.08) * spdFactor;
-                    Thread.Sleep(w24 ? 130 : 55);
+                    Thread.Sleep(w24 ? 130 : 65);
                 }
             }) { IsBackground = true }.Start();
 
@@ -496,12 +548,33 @@ namespace VgnX68Hub {
         }
 
         public void TriggerTestToast() {
-            lock (_stateLock) State.ShowToast("VGN X68 HUB v4.2", "CANLI TFT TOAST TEST!", Color.Cyan, 78, Cfg.ToastDurationMs, Cfg.ToastBottomDock);
+            lock (_stateLock) State.ShowToast("VGN X68 HUB v4.3", "CANLI TFT TOAST TEST!", Color.Cyan, 78, Cfg.ToastDurationMs, Cfg.ToastBottomDock);
             _forceFullFrame = true; _wakeRender.Set();
         }
         public void RequestMicMuteToggle() { _requestMicToggle = true; }
 
         void RebuildTrayQuickScreens() {
+            // Rebuild Pomodoro Quick Submenu
+            bool pRun, pBrk, pLong; int pLeft, pCnt;
+            lock (_stateLock) { pRun = State.PomoRunning; pBrk = State.PomoIsBreak; pLong = State.PomoIsLongBreak; pLeft = State.PomoSecLeft; pCnt = State.PomoCompletedCount; }
+            string pTime = string.Format("{0:D2}:{1:D2}", pLeft / 60, pLeft % 60);
+            string pPhase = pBrk ? (pLong ? "Uzun Mola" : "Mola") : "Odak";
+            _miPomoMenu.Text = pRun ? string.Format("🍅 Pomodoro  ({0} • {1})", pTime, pPhase) : string.Format("🍅 Pomodoro  ({0} • Hazır)", pTime);
+            _miPomoMenu.DropDownItems.Clear();
+            _miPomoMenu.DropDownItems.Add(new ToolStripMenuItem(pRun ? "⏸ Duraklat  (Ctrl+Alt+P)" : "▶ Başlat  (Ctrl+Alt+P)", null, (s, e) => PomoToggle()));
+            _miPomoMenu.DropDownItems.Add(new ToolStripMenuItem("🚀 Başlat + P01 Ekranını Aç", null, (s, e) => PomoStartWithScreen()));
+            _miPomoMenu.DropDownItems.Add(new ToolStripMenuItem(Cfg.ActiveMode == 70 ? "↩ Önceki Ekrana Dön  (Ctrl+Alt+Shift+P)" : "📺 P01 Ekranına Geç  (Ctrl+Alt+Shift+P)", null, (s, e) => PomoJumpToScreen()) { Checked = (Cfg.ActiveMode == 70) });
+            _miPomoMenu.DropDownItems.Add(new ToolStripSeparator());
+            _miPomoMenu.DropDownItems.Add(new ToolStripMenuItem("⏭ Sonraki Faza Atla  (Ctrl+Alt+Shift+S)", null, (s, e) => PomoSkip()));
+            _miPomoMenu.DropDownItems.Add(new ToolStripMenuItem("➕ +5 Dk Ekle  (Ctrl+Alt+Shift+A)", null, (s, e) => PomoAddMinutes(5)));
+            _miPomoMenu.DropDownItems.Add(new ToolStripMenuItem("↺ Sıfırla  (Ctrl+Alt+Shift+R)", null, (s, e) => PomoReset()));
+            _miPomoMenu.DropDownItems.Add(new ToolStripSeparator());
+            _miPomoMenu.DropDownItems.Add(new ToolStripMenuItem("⚡ 15 / 3 dk (Hızlı)", null, (s, e) => PomoApplyPreset(15, 3, 10)) { Checked = (Cfg.PomodoroMinutes == 15 && Cfg.PomodoroBreakMinutes == 3) });
+            _miPomoMenu.DropDownItems.Add(new ToolStripMenuItem("🍅 25 / 5 dk (Klasik)", null, (s, e) => PomoApplyPreset(25, 5, 15)) { Checked = (Cfg.PomodoroMinutes == 25 && Cfg.PomodoroBreakMinutes == 5) });
+            _miPomoMenu.DropDownItems.Add(new ToolStripMenuItem("🧠 50 / 10 dk (Derin Odak)", null, (s, e) => PomoApplyPreset(50, 10, 20)) { Checked = (Cfg.PomodoroMinutes == 50 && Cfg.PomodoroBreakMinutes == 10) });
+            _miPomoMenu.DropDownItems.Add(new ToolStripSeparator());
+            _miPomoMenu.DropDownItems.Add(new ToolStripMenuItem("Tamamlanan Tur: " + pCnt) { Enabled = false });
+
             _miQuickScreens.DropDownItems.Clear();
             _miSlide.Checked = Cfg.SlideshowEnabled;
             lock (_stateLock) _miBlank.Checked = State.ScreenBlanked;
@@ -513,12 +586,90 @@ namespace VgnX68Hub {
             _miQuickScreens.DropDownItems.Add(new ToolStripMenuItem("E10 • Yerleşik OSD (Native)", null, (s, e) => SelectScreen(99)) { Checked = (Cfg.ActiveMode == 99) });
         }
 
+        public bool IsLiveRgbForcedOff { get { return _liveRgbForceOff; } }
+        public void ClearLiveRgbForceOff() { _liveRgbForceOff = false; }
+        public void ToggleLiveRgbPower() {
+            _liveRgbForceOff = !_liveRgbForceOff;
+            if (_liveRgbForceOff && X68Hid.IsConnected && !X68Hid.OtaPaused) {
+                ThreadPool.QueueUserWorkItem(_ => {
+                    try { X68Hid.StreamPerKeyRgbLiveRam(new uint[68]); Thread.Sleep(25); X68Hid.ExitPerKeyLiveRam(); } catch { }
+                });
+                lock (LiveRgbLock) Array.Clear(LiveRgbFrame68, 0, 68);
+                lock (_stateLock) if (Cfg.EnableToasts) State.ShowToast("RGB IŞIKLAR", "KAPALI", Color.Gray, 0, 1800, Cfg.ToastBottomDock);
+            } else {
+                lock (_stateLock) if (Cfg.EnableToasts) State.ShowToast("RGB IŞIKLAR", "AÇIK", Color.LimeGreen, Cfg.LiveRgbBrightnessPct, 1800, Cfg.ToastBottomDock);
+            }
+        }
+
         public void PollHwFlagsNow() {
             if (X68Hid.OtaPaused || !X68Hid.IsConnected) return;
             if (Interlocked.CompareExchange(ref _hwFlagPollBusy, 1, 0) != 0) return;
             try {
                 byte[] p = X68Hid.ReadParams64();
-                if (p != null) UpdateHwFlags(p[21] != 0, p[27] != 0);
+                if (p != null) {
+                    byte[] prev;
+                    lock (_stateLock) {
+                        prev = _lastHwParams;
+                        _lastHwParams = (byte[])p.Clone();
+                    }
+                    bool flagsChanged = (prev == null || prev[19] != p[19] || prev[20] != p[20] || prev[21] != p[21] || prev[27] != p[27] || prev[44] != p[44]);
+                    bool rgbChanged   = (prev == null || prev[1] != p[1] || prev[2] != p[2] || prev[3] != p[3] || prev[4] != p[4] || prev[5] != p[5] || prev[6] != p[6] || prev[7] != p[7] || prev[8] != p[8]);
+                    UpdateHwFlags(p[21] != 0, p[27] != 0);
+
+                    // Intercept physical Fn RGB keys when Live Hub RGB is active (0 firmware patching risk!):
+                    // Fn+Del (mode->0), Fn+Ins (mode cycle), Fn+Up/Down (brightness 0..4), Fn+Left/Right (speed 0..4)
+                    int hwM = p[1], hwB = Math.Min(4, (int)p[2]), hwS = Math.Min(4, (int)p[3]);
+                    bool liveUiDirty = false;
+                    if (_hwRgbInitDone && Cfg.LiveRgbMode > 0) {
+                        if (hwM != _prevHwRgbMode) {
+                            if (hwM == 0) {
+                                _liveRgbForceOff = true;
+                                try { X68Hid.StreamPerKeyRgbLiveRam(new uint[68]); Thread.Sleep(25); X68Hid.ExitPerKeyLiveRam(); lock (LiveRgbLock) Array.Clear(LiveRgbFrame68, 0, 68); } catch { }
+                                lock (_stateLock) if (Cfg.EnableToasts) State.ShowToast("RGB IŞIKLAR", "KAPALI (Fn+Del)", Color.Gray, 0, 2200, Cfg.ToastBottomDock);
+                            } else if (_prevHwRgbMode == 0) {
+                                _liveRgbForceOff = false;
+                                lock (_stateLock) if (Cfg.EnableToasts) State.ShowToast("RGB IŞIKLAR", "AÇIK (Fn+Del)", Color.LimeGreen, Cfg.LiveRgbBrightnessPct, 2200, Cfg.ToastBottomDock);
+                            } else {
+                                // Fn+Ins -> cycle OUR 50 Live Hub RGB modes!
+                                _liveRgbForceOff = false;
+                                int maxMode = LiveRgbEngine.ModeNames.Length - 1;
+                                Cfg.LiveRgbMode = (Cfg.LiveRgbMode >= maxMode) ? 1 : (Cfg.LiveRgbMode + 1);
+                                Cfg.Save();
+                                string mName = LiveRgbEngine.ModeNames[Cfg.LiveRgbMode];
+                                lock (_stateLock) if (Cfg.EnableToasts) State.ShowToast("CANLI RGB (Fn+Ins)", mName.Length > 22 ? mName.Substring(0, 22) : mName, Color.Cyan, -1, 2400, Cfg.ToastBottomDock);
+                                liveUiDirty = true;
+                            }
+                        }
+                        if (hwB != _prevHwRgbBright) {
+                            if (hwB == 0) {
+                                _liveRgbForceOff = true;
+                                lock (_stateLock) if (Cfg.EnableToasts) State.ShowToast("RGB PARLAKLIK", "KAPALI (%0)", Color.Gray, 0, 2000, Cfg.ToastBottomDock);
+                            } else {
+                                _liveRgbForceOff = false;
+                                Cfg.LiveRgbBrightnessPct = hwB * 25;
+                                Cfg.Save();
+                                lock (_stateLock) if (Cfg.EnableToasts) State.ShowToast("RGB PARLAKLIK", "%" + Cfg.LiveRgbBrightnessPct, Color.Gold, Cfg.LiveRgbBrightnessPct, 2000, Cfg.ToastBottomDock);
+                            }
+                            liveUiDirty = true;
+                        }
+                        if (hwS != _prevHwRgbSpeed) {
+                            Cfg.LiveRgbSpeed = Math.Max(1, Math.Min(5, 5 - hwS));
+                            Cfg.Save();
+                            lock (_stateLock) if (Cfg.EnableToasts) State.ShowToast("RGB HIZ", Cfg.LiveRgbSpeed + " / 5", Color.Cyan, Cfg.LiveRgbSpeed * 20, 2000, Cfg.ToastBottomDock);
+                            liveUiDirty = true;
+                        }
+                    }
+                    _prevHwRgbMode = hwM; _prevHwRgbBright = hwB; _prevHwRgbSpeed = hwS; _hwRgbInitDone = true;
+
+                    if (_form != null && _form.IsHandleCreated && !_form.IsDisposed && (flagsChanged || rgbChanged || liveUiDirty)) {
+                        bool dirtyCopy = liveUiDirty;
+                        bool fc = flagsChanged, rc = rgbChanged;
+                        _form.BeginInvoke((Action)(() => {
+                            if (fc || rc) _form.SyncHwParamsToUi(p, fc, rc);
+                            if (dirtyCopy) _form.SyncLiveRgbControlsFromCfg();
+                        }));
+                    }
+                }
             } finally {
                 Interlocked.Exchange(ref _hwFlagPollBusy, 0);
             }
@@ -548,7 +699,12 @@ namespace VgnX68Hub {
                 bool next = (p[21] == 0);
                 p[21] = (byte)(next ? 0xFF : 0x00);
                 p[33] = 0;
-                if (X68Hid.WriteParams64(p)) UpdateHwFlags(next, p[27] != 0);
+                if (X68Hid.WriteParams64(p)) {
+                    lock (_stateLock) _lastHwParams = (byte[])p.Clone();
+                    UpdateHwFlags(next, p[27] != 0);
+                    if (_form != null && _form.IsHandleCreated && !_form.IsDisposed)
+                        _form.BeginInvoke((Action)(() => _form.SyncHwParamsToUi(p)));
+                }
             });
         }
 
@@ -559,7 +715,12 @@ namespace VgnX68Hub {
                 bool nextMac = (p[27] == 0);
                 p[27] = (byte)(nextMac ? 0xFF : 0x00);
                 p[33] = 0;
-                if (X68Hid.WriteParams64(p)) UpdateHwFlags(p[21] != 0, nextMac);
+                if (X68Hid.WriteParams64(p)) {
+                    lock (_stateLock) _lastHwParams = (byte[])p.Clone();
+                    UpdateHwFlags(p[21] != 0, nextMac);
+                    if (_form != null && _form.IsHandleCreated && !_form.IsDisposed)
+                        _form.BeginInvoke((Action)(() => _form.SyncHwParamsToUi(p)));
+                }
             });
         }
 
@@ -606,8 +767,100 @@ namespace VgnX68Hub {
             lock (_bmpLock) { using (var g = Graphics.FromImage(dst)) g.DrawImageUnscaled(_previewBmp, 0, 0); }
         }
         public Bitmap GetPreviewClone() { lock (_bmpLock) return (Bitmap)_previewBmp.Clone(); }
-        public void PomoToggle() { lock (_stateLock) { State.PomoRunning = !State.PomoRunning; _pomoLastTick = DateTime.Now; } }
-        public void PomoReset() { lock (_stateLock) { State.PomoRunning = false; State.PomoIsBreak = false; State.PomoTotalSec = Cfg.PomodoroMinutes * 60; State.PomoSecLeft = State.PomoTotalSec; } }
+        void PlayPomoChime() {
+            ThreadPool.QueueUserWorkItem(_ => {
+                try { System.Media.SystemSounds.Asterisk.Play(); } catch { }
+            });
+        }
+        public void PomoToggle() {
+            bool run; string sub; Color col;
+            lock (_stateLock) {
+                State.PomoRunning = !State.PomoRunning;
+                _pomoLastTick = DateTime.Now;
+                run = State.PomoRunning;
+                string ph = State.PomoIsBreak ? (State.PomoIsLongBreak ? "UZUN MOLA" : "MOLA") : "ODAK";
+                sub = (run ? "▶ " : "⏸ ") + ph + " • " + string.Format("{0:D2}:{1:D2}", State.PomoSecLeft / 60, State.PomoSecLeft % 60);
+                col = run ? (State.PomoIsBreak ? Color.LimeGreen : Color.Coral) : Color.Gold;
+                if (Cfg.EnableToasts) State.ShowToast("POMODORO", sub, col, -1, 2400, Cfg.ToastBottomDock);
+            }
+            _forceFullFrame = true; _wakeRender.Set();
+        }
+        public void PomoReset() {
+            lock (_stateLock) {
+                State.PomoRunning = false;
+                State.PomoIsBreak = false;
+                State.PomoIsLongBreak = false;
+                State.PomoTotalSec = Cfg.PomodoroMinutes * 60;
+                State.PomoSecLeft = State.PomoTotalSec;
+                if (Cfg.EnableToasts) State.ShowToast("POMODORO", "↺ SIFIRLANDI (" + Cfg.PomodoroMinutes + ":00)", Color.Cyan, -1, 2200, Cfg.ToastBottomDock);
+            }
+            _forceFullFrame = true; _wakeRender.Set();
+        }
+        public void PomoSkip() {
+            lock (_stateLock) {
+                if (!State.PomoIsBreak) {
+                    State.PomoCompletedCount++;
+                    State.PomoIsBreak = true;
+                    State.PomoIsLongBreak = (State.PomoCompletedCount % 4 == 0);
+                } else {
+                    State.PomoIsBreak = false;
+                    State.PomoIsLongBreak = false;
+                }
+                int mins = State.PomoIsBreak
+                    ? (State.PomoIsLongBreak ? Cfg.PomodoroLongBreakMinutes : Cfg.PomodoroBreakMinutes)
+                    : Cfg.PomodoroMinutes;
+                State.PomoTotalSec = mins * 60;
+                State.PomoSecLeft = State.PomoTotalSec;
+                _pomoLastTick = DateTime.Now;
+                string ph = State.PomoIsBreak ? (State.PomoIsLongBreak ? "UZUN MOLA" : "MOLA") : "ODAK";
+                if (Cfg.EnableToasts) State.ShowToast("POMODORO", "⏭ " + ph + " (" + mins + " dk)", State.PomoIsBreak ? Color.LimeGreen : Color.Coral, -1, 2400, Cfg.ToastBottomDock);
+            }
+            _forceFullFrame = true; _wakeRender.Set();
+        }
+        public void PomoAddMinutes(int mins) {
+            lock (_stateLock) {
+                int add = mins * 60;
+                State.PomoSecLeft = Math.Max(60, Math.Min(180 * 60, State.PomoSecLeft + add));
+                if (State.PomoSecLeft > State.PomoTotalSec) State.PomoTotalSec = State.PomoSecLeft;
+                if (Cfg.EnableToasts) State.ShowToast("POMODORO", (mins > 0 ? "+" : "") + mins + " DK → " + string.Format("{0:D2}:{1:D2}", State.PomoSecLeft / 60, State.PomoSecLeft % 60), Color.DeepSkyBlue, -1, 2000, Cfg.ToastBottomDock);
+            }
+            _forceFullFrame = true; _wakeRender.Set();
+        }
+        public void PomoJumpToScreen() {
+            if (Cfg.ActiveMode == 70) {
+                SelectScreen(_lastNonPomoScreenId == 70 ? 0 : _lastNonPomoScreenId);
+            } else {
+                _lastNonPomoScreenId = Cfg.ActiveMode;
+                SelectScreen(70);
+            }
+        }
+        public void PomoStartWithScreen() {
+            if (Cfg.ActiveMode != 70) { _lastNonPomoScreenId = Cfg.ActiveMode; SelectScreen(70); }
+            lock (_stateLock) {
+                if (!State.PomoRunning) {
+                    State.PomoRunning = true;
+                    _pomoLastTick = DateTime.Now;
+                    if (Cfg.EnableToasts) State.ShowToast("POMODORO", "🚀 ODAK BAŞLADI • " + string.Format("{0:D2}:{1:D2}", State.PomoSecLeft / 60, State.PomoSecLeft % 60), Color.Coral, -1, 2600, Cfg.ToastBottomDock);
+                }
+            }
+            _forceFullFrame = true; _wakeRender.Set();
+        }
+        public void PomoApplyPreset(int focusMin, int breakMin, int longBreakMin) {
+            Cfg.PomodoroMinutes = focusMin;
+            Cfg.PomodoroBreakMinutes = breakMin;
+            Cfg.PomodoroLongBreakMinutes = longBreakMin;
+            Cfg.Save();
+            lock (_stateLock) {
+                State.PomoRunning = false;
+                State.PomoIsBreak = false;
+                State.PomoIsLongBreak = false;
+                State.PomoTotalSec = focusMin * 60;
+                State.PomoSecLeft = State.PomoTotalSec;
+                if (Cfg.EnableToasts) State.ShowToast("POMODORO", string.Format("⚡ {0}/{1} dk (Uzun: {2})", focusMin, breakMin, longBreakMin), Color.Gold, -1, 2400, Cfg.ToastBottomDock);
+            }
+            _forceFullFrame = true; _wakeRender.Set();
+            if (_form != null && _form.IsHandleCreated) _form.BeginInvoke((Action)(() => _form.SyncPomoControlsFromConfig()));
+        }
         public void SwToggle() { lock (_stateLock) { State.SwRunning = !State.SwRunning; _swLastTick = DateTime.Now; } }
         public void SwLap() { lock (_stateLock) State.SwLastLap = string.Format("{0:D2}:{1:00.0}", (int)(State.SwElapsedSec / 60), State.SwElapsedSec % 60); }
         public void SwReset() { lock (_stateLock) { State.SwRunning = false; State.SwElapsedSec = 0; State.SwLastLap = "--:--.-"; } }
@@ -627,7 +880,8 @@ namespace VgnX68Hub {
                     VolumePct = State.VolumePct, VolumeMuted = State.VolumeMuted, MicMuted = State.MicMuted,
                     CapsLockOn = State.CapsLockOn, WinLockOn = State.WinLockOn, MacModeOn = State.MacModeOn,
                     ActiveProcessName = State.ActiveProcessName, ActiveProfileName = State.ActiveProfileName,
-                    PomoRunning = State.PomoRunning, PomoSecLeft = State.PomoSecLeft, SwRunning = State.SwRunning, SwElapsedSec = State.SwElapsedSec, SwLastLap = State.SwLastLap
+                    PomoRunning = State.PomoRunning, PomoIsBreak = State.PomoIsBreak, PomoIsLongBreak = State.PomoIsLongBreak, PomoSecLeft = State.PomoSecLeft, PomoCompletedCount = State.PomoCompletedCount,
+                    SwRunning = State.SwRunning, SwElapsedSec = State.SwElapsedSec, SwLastLap = State.SwLastLap
                 };
             }
             string conn = X68Hid.GetConnLabel();
@@ -635,7 +889,8 @@ namespace VgnX68Hub {
             _miMode.Text = LiveRenderers.FindById(Cfg.ActiveMode).DisplayName;
             _miCpu.Text = string.Format("CPU: {0}°C  %{1} ({2})", snap.CpuTemp > 0 ? snap.CpuTemp.ToString() : "--", snap.CpuUsage, snap.CpuSource);
             _miGpu.Text = snap.GpuOk ? string.Format("GPU: {0}°C  %{1}", snap.GpuTempOk ? snap.GpuTemp.ToString() : "--", snap.GpuUsage) : "GPU: --";
-            string tip = string.Format("X68 v4 | C:{0}° {1}% | G:{2}° {3}%", snap.CpuTemp > 0 ? snap.CpuTemp.ToString() : "--", snap.CpuUsage, snap.GpuTempOk ? snap.GpuTemp.ToString() : "--", snap.GpuUsage);
+            string pTip = snap.PomoRunning ? string.Format(" | P:{0:D2}:{1:D2}", snap.PomoSecLeft / 60, snap.PomoSecLeft % 60) : "";
+            string tip = string.Format("X68 v4{0} | C:{1}° {2}% | G:{3}° {4}%", pTip, snap.CpuTemp > 0 ? snap.CpuTemp.ToString() : "--", snap.CpuUsage, snap.GpuTempOk ? snap.GpuTemp.ToString() : "--", snap.GpuUsage);
             _tray.Text = tip.Length > 63 ? tip.Substring(0, 63) : tip;
             StreamStats statsSnap;
             lock (_statsLock) { statsSnap = _lastStats; }
@@ -709,28 +964,39 @@ namespace VgnX68Hub {
         readonly List<Button> _themeBtns = new List<Button>();
         Image _logoImg;
 
-        static readonly Color BgCanvas = Color.FromArgb(10, 13, 20);
-        static readonly Color BgRail   = Color.FromArgb(13, 17, 26);
-        static readonly Color BgCard   = Color.FromArgb(19, 24, 36);
-        static readonly Color BgInput  = Color.FromArgb(14, 19, 29);
-        static readonly Color Border   = Color.FromArgb(30, 38, 56);
-        static readonly Color FgText   = Color.FromArgb(241, 245, 255);
-        static readonly Color FgMuted  = Color.FromArgb(148, 163, 189);
+        // ==================== PRECISION HARDWARE STUDIO THEME (CARBON + ANODIZED SLATE + TEAL) ====================
+        static readonly Color BgCanvas = Color.FromArgb(14, 16, 19);   // #0E1013 Matte Carbon
+        static readonly Color BgRail   = Color.FromArgb(20, 23, 29);   // #14171D Machined Graphite chrome
+        static readonly Color BgCard   = Color.FromArgb(26, 30, 38);   // #1A1E26 Anodized Slate card
+        static readonly Color BgInput  = Color.FromArgb(16, 19, 24);   // #101318 Recessed input well
+        static readonly Color Border   = Color.FromArgb(42, 48, 60);   // #2A303C Crisp hairline
+        static readonly Color FgText   = Color.FromArgb(243, 245, 248);// #F3F5F8 Crisp white
+        static readonly Color FgMuted  = Color.FromArgb(142, 153, 173);// #8E99AD Cool steel
         static readonly Color[] AccentPalette = {
-            Color.FromArgb(0, 212, 255),   // VGN Cyan
-            Color.FromArgb(234, 86, 48),   // VGN Retro Orange
-            Color.FromArgb(0, 229, 155),   // Emerald
-            Color.FromArgb(165, 90, 255),  // Neon Violet
-            Color.FromArgb(255, 176, 32),  // Solar Amber
-            Color.FromArgb(226, 236, 255)  // Polar Ice
+            Color.FromArgb(0, 217, 181),   // VGN Precision Teal
+            Color.FromArgb(255, 94, 126),  // Coral Pink
+            Color.FromArgb(16, 185, 129),  // Emerald
+            Color.FromArgb(59, 130, 246),  // Cobalt Blue
+            Color.FromArgb(245, 158, 11),  // Warm Amber
+            Color.FromArgb(229, 231, 235)  // Platinum
         };
         Color Accent { get { return AccentPalette[Math.Max(0, Math.Min(AccentPalette.Length - 1, _ctx.Cfg.AccentThemeIndex))]; } }
         static Color Darken(Color c, double f) { return Color.FromArgb((int)(c.R * f), (int)(c.G * f), (int)(c.B * f)); }
+        static readonly string AppFontName = ResolveAppFont();
+        static string ResolveAppFont() {
+            try {
+                using (var col = new System.Drawing.Text.InstalledFontCollection())
+                    foreach (var fam in col.Families)
+                        if (fam.Name.Equals("Google Sans", StringComparison.OrdinalIgnoreCase)) return "Google Sans";
+            } catch { }
+            return "Segoe UI";
+        }
+        static Font MkFont(float sz, FontStyle st = FontStyle.Regular) { return new Font(AppFontName, sz, st); }
 
         // Shell
         Panel _rail, _topBar, _contentHost, _navIndicator;
-        Panel[] _pages = new Panel[6];
-        Button[] _navBtns = new Button[6];
+        Panel[] _pages = new Panel[7];
+        Button[] _navBtns = new Button[7];
         int _activePage = 0;
         Label _lblPageTitle, _lblRailConn, _lblRailFw, _lblTopCpu, _lblTopGpu, _lblTopRam, _lblTopFps, _lblMiniName, _lblBrandSub, _lblVerBadge;
         PixelPictureBox _picMiniTft;
@@ -738,19 +1004,25 @@ namespace VgnX68Hub {
         Button _btnTopAdmin, _btnTopSync;
         System.Windows.Forms.Timer _kbAnimTimer;
         System.Windows.Forms.Timer _perKeyDebounce;
+        readonly ToolTip _tip = new ToolTip { InitialDelay = 250, ReshowDelay = 100, AutoPopDelay = 10000, ShowAlways = true };
+        void Tip(Control c, string text) { if (c != null && !string.IsNullOrEmpty(text)) _tip.SetToolTip(c, text); }
         bool _perKeyDirty = false;
 
         // Page 0: Dashboard
         VgnX68KeyboardControl _dashKb;
         ComboBox _cmbDashColorway;
         // Dashboard live hardware buttons
-        Button _btnDashWinLock, _btnDashOsMode;
+        Button _btnDashWinLock, _btnDashOsMode, _btnDashPomo;
         Label _dCpuVal, _dCpuSub, _dGpuVal, _dGpuSub, _dRamVal, _dRamSub, _dWeaVal, _dWeaSub, _dProfStatus, _dStreamStatus;
 
-        // Page 1: Live Screens (110)
+        // Page 1: Visual Screen Gallery (255 = 17 x 15)
         ComboBox _cmbCat, _cmbMediaMode, _cmbRefresh;
         TextBox _txtSearch;
-        ListBox _lstScreens;
+        FlowLayoutPanel _pnlGallery;
+        readonly List<ScreenDef> _visibleDefs = new List<ScreenDef>();
+        readonly Dictionary<int, Panel> _galleryCards = new Dictionary<int, Panel>();
+        readonly Dictionary<int, Bitmap> _thumbCache = new Dictionary<int, Bitmap>();
+        ScreenDef _selectedDef;
         PixelPictureBox _picLive;
         Label _lblScreenFeat, _lblBrightVal, _lblLiveMeta, _lblOverrideWarn;
         Button _btnFavToggle;
@@ -762,9 +1034,12 @@ namespace VgnX68Hub {
         VgnX68KeyboardControl _rgbKb;
         ComboBox _cmbRgbMode, _cmbRgbDir, _cmbHwOs, _cmbHwDebounce, _cmbRgbColorway, _cmbLiveRgb;
         CheckBox _chkLiveRgbOverlay;
-        TrackBar _trkLiveRgbBright;
-        Label _lblLiveRgbBrightV;
-        TrackBar _trkRgbBright, _trkRgbSpeed;
+        FlatSlider _trkLiveRgbBright, _trkLiveRgbSpeed;
+        Label _lblLiveRgbBrightV, _lblLiveRgbSpeedV;
+        FlowLayoutPanel _pnlLiveRgbGallery;
+        readonly List<Panel> _liveRgbCards = new List<Panel>();
+        readonly List<Bitmap> _liveRgbThumbBmps = new List<Bitmap>();
+        FlatSlider _trkRgbBright, _trkRgbSpeed;
         CheckBox _chkRgbRainbow, _chkFnLayer, _chkFnMac, _chkHwWinLock, _chkHwWasd, _chkHwNkro;
         Panel _pnlBrushSwatch;
         Label _lblKbHover, _lblRgbStatus, _lblRgbBrightV, _lblRgbSpeedV;
@@ -779,8 +1054,13 @@ namespace VgnX68Hub {
         ComboBox _cmbCpuSrc, _cmbGpuSrc, _cmbCityResults;
         TextBox _txtCityQuery, _txtNote, _txtCdLabel, _txtQuote;
         DateTimePicker _dtpCd;
-        NumericUpDown _numPomo;
-        Label _lblPomoLive, _lblSwLive, _lblSensStatus, _lblWeaActive, _lblToolsStatus;
+        NumericUpDown _numPomo, _numPomoBrk, _numPomoLong, _numPomoGoal;
+        CheckBox _chkPomoAuto, _chkPomoSound, _chkEyeBreak;
+        Button _btnPomoToggle;
+        Label _lblPomoLive, _lblPomoPhaseBadge, _lblPomoGoalStatus, _lblSwLive, _lblSensStatus, _lblWeaActive, _lblToolsStatus;
+        TextBox _txtNewTask;
+        CheckedListBox _lstFocusTasks;
+        Label _lblLiveRgbLockHint;
         Label _lblSensCpuCard, _lblSensGpuCard, _lblSensRamCard;
         Panel _pnlCpuHelpBar;
 
@@ -802,12 +1082,12 @@ namespace VgnX68Hub {
                 using (var st = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("vgn_x68_hub_logo.png"))
                     if (st != null) _logoImg = Image.FromStream(st);
             } catch { }
-            ClientSize = new Size(1120, 700);
+            ClientSize = new Size(1120, 756);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = BgCanvas; ForeColor = FgText;
-            Font = new Font("Segoe UI", 9f);
+            Font = MkFont(9f);
 
             BuildShell();
             RebuildAllPages();
@@ -854,17 +1134,23 @@ namespace VgnX68Hub {
             UnregisterAllHotkeys();
             if (!_ctx.Cfg.EnableGlobalHotkeys) return;
             const uint MOD_CA = 0x0003; // Ctrl + Alt
+            const uint MOD_CAS = 0x0007; // Ctrl + Alt + Shift
             RegisterHotKey(Handle, 1, MOD_CA, (uint)Keys.Right);
             RegisterHotKey(Handle, 2, MOD_CA, (uint)Keys.Left);
             RegisterHotKey(Handle, 3, MOD_CA, (uint)Keys.B);
             RegisterHotKey(Handle, 4, MOD_CA, (uint)Keys.N);
             RegisterHotKey(Handle, 5, MOD_CA, (uint)Keys.P);
             RegisterHotKey(Handle, 6, MOD_CA, (uint)Keys.M);
+            RegisterHotKey(Handle, 7, MOD_CAS, (uint)Keys.P); // Jump to P01 Pomodoro screen
+            RegisterHotKey(Handle, 8, MOD_CAS, (uint)Keys.R); // Reset Pomodoro
+            RegisterHotKey(Handle, 9, MOD_CAS, (uint)Keys.S); // Skip Pomodoro phase
+            RegisterHotKey(Handle, 10, MOD_CAS, (uint)Keys.A); // +5 min Pomodoro
+            RegisterHotKey(Handle, 11, MOD_CA, (uint)Keys.L); // Toggle Live Hub RGB Lights On/Off
         }
 
         void UnregisterAllHotkeys() {
             if (!IsHandleCreated) return;
-            for (int id = 1; id <= 6; id++) try { UnregisterHotKey(Handle, id); } catch { }
+            for (int id = 1; id <= 11; id++) try { UnregisterHotKey(Handle, id); } catch { }
         }
 
         protected override void WndProc(ref Message m) {
@@ -876,32 +1162,116 @@ namespace VgnX68Hub {
                 else if (id == 4) _ctx.ToggleNativeOsd();
                 else if (id == 5) _ctx.PomoToggle();
                 else if (id == 6) _ctx.RequestMicMuteToggle();
+                else if (id == 7) _ctx.PomoJumpToScreen();
+                else if (id == 8) _ctx.PomoReset();
+                else if (id == 9) _ctx.PomoSkip();
+                else if (id == 10) _ctx.PomoAddMinutes(5);
+                else if (id == 11) _ctx.ToggleLiveRgbPower();
             }
             base.WndProc(ref m);
         }
 
-        // ==================== UI FACTORY HELPERS ====================
+        // ==================== UI FACTORY HELPERS (MODERN ROUNDED OBSIDIAN CARDS) ====================
+        static GraphicsPath RoundRectPath(Rectangle r, int rad) {
+            var gp = new GraphicsPath();
+            int d = rad * 2;
+            gp.AddArc(r.X, r.Y, d, d, 180, 90);
+            gp.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            gp.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            gp.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            gp.CloseFigure();
+            return gp;
+        }
+        static void ApplyRoundRegion(Control c, int rad) {
+            if (c.Width < rad * 2 + 2 || c.Height < rad * 2 + 2) return;
+            using (var gp = RoundRectPath(new Rectangle(0, 0, c.Width, c.Height), rad))
+                c.Region = new Region(gp);
+        }
         Panel MkCard(int x, int y, int w, int h) {
             var p = new Panel { Location = new Point(x, y), Size = new Size(w, h), BackColor = BgCard };
-            p.Paint += (s, e) => { using (var pen = new Pen(Border)) e.Graphics.DrawRectangle(pen, 0, 0, p.Width - 1, p.Height - 1); };
+            p.HandleCreated += (s, e) => ApplyRoundRegion(p, 12);
+            p.Resize += (s, e) => ApplyRoundRegion(p, 12);
+            p.Paint += (s, e) => {
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                using (var gp = RoundRectPath(new Rectangle(0, 0, p.Width - 1, p.Height - 1), 10))
+                using (var pen = new Pen(Border, 1f))
+                    e.Graphics.DrawPath(pen, gp);
+            };
             return p;
         }
         Label MkAccentHdr(string txt, int x, int y, int w, int h = 18, float fontSz = 8.6f) {
-            var l = new Label { Text = txt, Location = new Point(x, y), Size = new Size(w, h), ForeColor = Accent, Font = new Font("Segoe UI", fontSz, FontStyle.Bold) };
+            var l = new Label { Text = txt, Location = new Point(x, y), Size = new Size(w, h), ForeColor = Accent, Font = new Font("Segoe UI", fontSz, FontStyle.Bold), UseMnemonic = false };
             _accentLabels.Add(l);
             return l;
         }
         Button MkBtn(string txt, int x, int y, int w, int h, EventHandler click, bool primary = false) {
             Color ac = Accent;
+            int rad = Math.Min(10, Math.Max(6, h / 3));
             var b = new Button {
                 Text = txt, Location = new Point(x, y), Size = new Size(w, h), FlatStyle = FlatStyle.Flat,
-                BackColor = primary ? Darken(ac, 0.45) : Color.FromArgb(28, 36, 52),
-                ForeColor = Color.White, Font = new Font("Segoe UI", 8.5f, FontStyle.Bold), Cursor = Cursors.Hand
+                BackColor = primary ? ac : Color.FromArgb(38, 43, 54),
+                ForeColor = primary ? Color.FromArgb(12, 15, 20) : Color.FromArgb(236, 240, 246),
+                Font = new Font("Segoe UI", 8.5f, FontStyle.Bold), Cursor = Cursors.Hand,
+                UseMnemonic = false
             };
-            b.FlatAppearance.BorderColor = primary ? ac : Color.FromArgb(46, 58, 84);
+            b.FlatAppearance.BorderSize = 0;
+            b.FlatAppearance.MouseOverBackColor = primary ? Color.FromArgb(Math.Min(255, ac.R + 22), Math.Min(255, ac.G + 22), Math.Min(255, ac.B + 22)) : Color.FromArgb(52, 59, 74);
+            b.HandleCreated += (s, e) => ApplyRoundRegion(b, rad);
+            b.Resize += (s, e) => ApplyRoundRegion(b, rad);
             b.Click += click;
             if (primary) _primaryBtns.Add(b);
             return b;
+        }
+        sealed class FlatSlider : Control {
+            int _min = 0, _max = 100, _val = 50;
+            bool _drag = false;
+            public Color TrackColor = Color.FromArgb(36, 46, 66);
+            public Color FillColor = Color.FromArgb(0, 212, 255);
+            public event EventHandler ValueChanged;
+            public int Minimum { get { return _min; } set { _min = value; if (_val < _min) _val = _min; Invalidate(); } }
+            public int Maximum { get { return _max; } set { _max = value; if (_val > _max) _val = _max; Invalidate(); } }
+            public int Value {
+                get { return _val; }
+                set {
+                    int nv = Math.Max(_min, Math.Min(_max, value));
+                    if (nv == _val) return;
+                    _val = nv; Invalidate();
+                    if (ValueChanged != null) ValueChanged(this, EventArgs.Empty);
+                }
+            }
+            public FlatSlider(int x, int y, int w, int min, int max, int val, Color fill) {
+                SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer, true);
+                Location = new Point(x, y); Size = new Size(w, 20);
+                _min = min; _max = max; _val = Math.Max(min, Math.Min(max, val));
+                FillColor = fill; Cursor = Cursors.Hand; BackColor = Color.FromArgb(19, 24, 36);
+            }
+            void SetFromX(int mx) {
+                int pad = 7;
+                double ratio = (mx - pad) / (double)Math.Max(1, Width - pad * 2);
+                ratio = Math.Max(0, Math.Min(1, ratio));
+                Value = (int)Math.Round(_min + ratio * (_max - _min));
+            }
+            protected override void OnMouseDown(MouseEventArgs e) { if (Enabled) { _drag = true; SetFromX(e.X); } base.OnMouseDown(e); }
+            protected override void OnMouseMove(MouseEventArgs e) { if (_drag && Enabled) SetFromX(e.X); base.OnMouseMove(e); }
+            protected override void OnMouseUp(MouseEventArgs e) { _drag = false; base.OnMouseUp(e); }
+            protected override void OnPaint(PaintEventArgs e) {
+                var g = e.Graphics;
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                int pad = 7, cy = Height / 2, tw = Width - pad * 2;
+                double ratio = (_max > _min) ? ((_val - _min) / (double)(_max - _min)) : 0;
+                int tx = pad + (int)Math.Round(ratio * tw);
+                using (var tb = new Pen(TrackColor, 4f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                    g.DrawLine(tb, pad, cy, pad + tw, cy);
+                Color fc = Enabled ? FillColor : Color.FromArgb(72, 82, 102);
+                if (tx > pad) {
+                    using (var fb = new Pen(fc, 4f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                        g.DrawLine(fb, pad, cy, tx, cy);
+                }
+                using (var br = new SolidBrush(Enabled ? Color.White : Color.FromArgb(110, 120, 140)))
+                    g.FillEllipse(br, tx - 5, cy - 5, 10, 10);
+                using (var pn = new Pen(fc, 1.5f))
+                    g.DrawEllipse(pn, tx - 5, cy - 5, 10, 10);
+            }
         }
         ComboBox MkCombo(int x, int y, int w) {
             return new ComboBox { Location = new Point(x, y), Width = w, DropDownStyle = ComboBoxStyle.DropDownList, BackColor = BgInput, ForeColor = FgText, FlatStyle = FlatStyle.Flat };
@@ -910,102 +1280,106 @@ namespace VgnX68Hub {
             return new TextBox { Location = new Point(x, y), Width = w, Text = txt, BackColor = BgInput, ForeColor = FgText, BorderStyle = BorderStyle.FixedSingle };
         }
 
-        // ==================== SHELL (LEFT RAIL 212px + TOP BAR 48px + CONTENT 908x652) ====================
+        // ==================== HORIZONTAL STUDIO SHELL (TOP BAR 54px + CENTER WORKSPACE 908x652 + BOTTOM DOCK 50px) ====================
         void BuildShell() {
-            _rail = new Panel { Location = new Point(0, 0), Size = new Size(212, 700), BackColor = BgRail };
-            _rail.Paint += (s, e) => { using (var p = new Pen(Border)) e.Graphics.DrawLine(p, 211, 0, 211, 700); };
+            // 1. TOP HORIZONTAL NAVIGATION BAR (Wootility / Linear-inspired — NO left sidebar!)
+            _topBar = new Panel { Location = new Point(0, 0), Size = new Size(1120, 54), BackColor = BgRail };
+            _topBar.Paint += (s, e) => { using (var p = new Pen(Border)) e.Graphics.DrawLine(p, 0, 53, 1120, 53); };
 
-            // VGN X68 Flagship Brand Header (Real studio PNG logo matching app .ico!)
-            var brandBadge = new Panel { Location = new Point(14, 10), Size = new Size(38, 38), BackColor = BgRail };
+            var brandBadge = new Panel { Location = new Point(16, 11), Size = new Size(32, 32), BackColor = BgRail };
             brandBadge.Paint += (s, e) => {
                 var g = e.Graphics;
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                if (_logoImg != null) g.DrawImage(_logoImg, new Rectangle(0, 0, 38, 38));
-                else {
-                    using (var br = new SolidBrush(Color.FromArgb(24, 30, 44))) g.FillRectangle(br, 1, 1, 36, 36);
-                    using (var p = new Pen(Accent, 1.5f)) g.DrawRectangle(p, 1, 1, 35, 35);
-                }
+                if (_logoImg != null) g.DrawImage(_logoImg, new Rectangle(0, 0, 32, 32));
             };
-            _rail.Controls.Add(brandBadge);
-            _rail.Controls.Add(new Label { Text = "VGN X68", Location = new Point(58, 10), Size = new Size(140, 22), Font = new Font("Segoe UI", 12.5f, FontStyle.Bold), ForeColor = FgText });
-            _lblBrandSub = MkAccentHdr("HUB • PRO v4.2", 59, 32, 138, 14, 7.2f);
-            _rail.Controls.Add(_lblBrandSub);
-            _lblVerBadge = new Label { Text = "v4.2 PRO", Location = new Point(14, 54), Size = new Size(64, 17), Font = new Font("Consolas", 7.5f, FontStyle.Bold), ForeColor = Accent, BackColor = Color.FromArgb(20, 30, 42), TextAlign = ContentAlignment.MiddleCenter };
-            _accentLabels.Add(_lblVerBadge);
-            _lblRailFw = new Label { Text = "v13 RLE16", Location = new Point(84, 54), Size = new Size(112, 17), Font = new Font("Consolas", 7.5f, FontStyle.Bold), ForeColor = Color.LimeGreen, BackColor = Color.FromArgb(22, 30, 44), TextAlign = ContentAlignment.MiddleCenter };
-            _lblRailConn = new Label { Text = Loc.T("conn_wait"), Location = new Point(14, 76), Size = new Size(184, 20), Font = new Font("Segoe UI", 8.0f, FontStyle.Bold), ForeColor = Accent, AutoEllipsis = true };
-            _accentLabels.Add(_lblRailConn);
-            _rail.Controls.Add(_lblVerBadge); _rail.Controls.Add(_lblRailFw); _rail.Controls.Add(_lblRailConn);
+            _topBar.Controls.Add(brandBadge);
+            _topBar.Controls.Add(new Label { Text = "VGN X68", Location = new Point(54, 10), Size = new Size(86, 20), Font = new Font("Segoe UI", 11.2f, FontStyle.Bold), ForeColor = FgText });
+            _lblBrandSub = MkAccentHdr("HUB STUDIO", 55, 29, 86, 14, 6.8f);
+            _topBar.Controls.Add(_lblBrandSub);
 
-            _navIndicator = new Panel { Location = new Point(4, 106), Size = new Size(4, 32), BackColor = Accent };
-            _rail.Controls.Add(_navIndicator);
-
-            string[] navKeys = { "nav_dashboard", "nav_screens", "nav_rgb", "nav_sensors", "nav_features", "nav_firmware" };
-            string[] icons = { "◈", "▣", "⌨", "◎", "⚙", "⚡" };
-            for (int i = 0; i < 6; i++) {
+            // Clean Horizontal Segmented Tab Strip
+            string[] navKeys = { "Genel", "Ekranlar", "RGB", "Pomodoro", "Sensörler", "Özellikler", "Ayarlar" };
+            int[] navW = { 74, 82, 66, 92, 86, 86, 76 };
+            int tx = 166;
+            for (int i = 0; i < 7; i++) {
                 int idx = i;
                 var b = new Button {
-                    Text = "  " + icons[i] + "  " + Loc.T(navKeys[i]), Location = new Point(12, 102 + i * 52), Size = new Size(188, 42),
-                    FlatStyle = FlatStyle.Flat, TextAlign = ContentAlignment.MiddleLeft,
-                    Font = new Font("Segoe UI", 9.2f, FontStyle.Bold), Cursor = Cursors.Hand,
-                    BackColor = BgRail, ForeColor = FgMuted
+                    Text = navKeys[i], Location = new Point(tx, 12), Size = new Size(navW[i], 30),
+                    FlatStyle = FlatStyle.Flat, TextAlign = ContentAlignment.MiddleCenter,
+                    Font = new Font("Segoe UI", 8.8f, FontStyle.Bold), Cursor = Cursors.Hand,
+                    BackColor = BgRail, ForeColor = FgMuted, UseMnemonic = false
                 };
                 b.FlatAppearance.BorderSize = 0;
+                b.HandleCreated += (s, e) => ApplyRoundRegion(b, 8);
                 b.Click += (s, e) => SwitchPage(idx);
                 _navBtns[i] = b;
-                _rail.Controls.Add(b);
+                _topBar.Controls.Add(b);
+                tx += navW[i] + 4;
             }
 
-            // Live Mini-TFT Dock (Crisp NearestNeighbor PixelPictureBox!)
-            var mini = MkCard(12, 470, 188, 128);
-            _picMiniTft = new PixelPictureBox { Location = new Point(8, 10), Size = new Size(92, 56), Cursor = Cursors.Hand };
-            _picMiniTft.Click += (s, e) => SwitchPage(1);
-            _lblMiniName = new Label { Text = "O01", Location = new Point(106, 10), Size = new Size(76, 56), Font = new Font("Segoe UI", 7.8f, FontStyle.Bold), ForeColor = FgText };
-            mini.Controls.Add(_picMiniTft); mini.Controls.Add(_lblMiniName);
-            mini.Controls.Add(MkBtn("◀", 8, 76, 40, 34, (s, e) => _ctx.StepAllScreens(-1)));
-            mini.Controls.Add(MkBtn("▶", 52, 76, 40, 34, (s, e) => _ctx.StepAllScreens(1)));
-            mini.Controls.Add(MkBtn("★", 96, 76, 40, 34, (s, e) => _ctx.StepFavoriteScreen(1)));
-            mini.Controls.Add(MkBtn("◐", 140, 76, 40, 34, (s, e) => _ctx.ToggleBlank()));
-            _rail.Controls.Add(mini);
+            _lblPageTitle = new Label { Visible = false };
+            _navIndicator = new Panel { Visible = false };
 
-            // Creator Signature (Selçuk Enes Emik) + Clickable GitHub Link!
-            var sig = new Panel { Location = new Point(12, 616), Size = new Size(188, 74), BackColor = BgRail };
-            sig.Paint += (s, e) => { using (var p = new Pen(Border)) e.Graphics.DrawLine(p, 0, 0, 188, 0); };
-            sig.Controls.Add(new Label { Text = Loc.T("designed_by"), Location = new Point(4, 8), Size = new Size(180, 14), Font = new Font("Segoe UI", 6.5f, FontStyle.Bold), ForeColor = Color.FromArgb(92, 105, 130) });
-            sig.Controls.Add(new Label { Text = "◆ " + HubConfig.AuthorName, Location = new Point(4, 24), Size = new Size(180, 18), Font = new Font("Segoe UI", 8.8f, FontStyle.Bold), ForeColor = Color.FromArgb(205, 220, 245) });
-            var lnkGh = new LinkLabel { Text = "github.com/selcukenes0/vgn-x68-hub", Location = new Point(4, 46), Size = new Size(182, 16), Font = new Font("Segoe UI", 7.4f), LinkColor = Accent, ActiveLinkColor = Color.White };
-            lnkGh.Click += (s, e) => { try { Process.Start(new ProcessStartInfo(HubConfig.GithubUrl) { UseShellExecute = true }); } catch { } };
-            _accentLinks.Add(lnkGh);
-            sig.Controls.Add(lnkGh);
-            _rail.Controls.Add(sig);
-            Controls.Add(_rail);
-
-            // Top Slim Bar
-            _topBar = new Panel { Location = new Point(212, 0), Size = new Size(908, 48), BackColor = BgRail };
-            _topBar.Paint += (s, e) => { using (var p = new Pen(Border)) e.Graphics.DrawLine(p, 0, 47, 908, 47); };
-            _lblPageTitle = new Label { Text = Loc.T("nav_dashboard"), Location = new Point(18, 10), Size = new Size(260, 28), Font = new Font("Segoe UI", 12.5f, FontStyle.Bold), ForeColor = FgText };
-            _lblTopCpu = new Label { Text = "CPU --°", Location = new Point(288, 12), Size = new Size(88, 24), Font = new Font("Consolas", 8.8f, FontStyle.Bold), ForeColor = Color.Cyan, BackColor = BgCard, TextAlign = ContentAlignment.MiddleCenter };
-            _lblTopGpu = new Label { Text = "GPU --°", Location = new Point(382, 12), Size = new Size(88, 24), Font = new Font("Consolas", 8.8f, FontStyle.Bold), ForeColor = Color.LimeGreen, BackColor = BgCard, TextAlign = ContentAlignment.MiddleCenter };
-            _lblTopRam = new Label { Text = "RAM --%", Location = new Point(476, 12), Size = new Size(78, 24), Font = new Font("Consolas", 8.8f, FontStyle.Bold), ForeColor = Color.MediumPurple, BackColor = BgCard, TextAlign = ContentAlignment.MiddleCenter };
-            _lblTopFps = new Label { Text = "RLE16 --", Location = new Point(560, 12), Size = new Size(94, 24), Font = new Font("Consolas", 8.2f, FontStyle.Bold), ForeColor = Color.FromArgb(90, 240, 180), BackColor = BgCard, TextAlign = ContentAlignment.MiddleCenter };
-
-            _cmbTopLang = MkCombo(662, 12, 66);
+            // Right utility strip
+            _lblRailConn = new Label { Text = "● Bekleniyor", Location = new Point(762, 17), Size = new Size(128, 20), Font = new Font("Segoe UI", 8.0f, FontStyle.Bold), ForeColor = Accent, TextAlign = ContentAlignment.MiddleRight, AutoEllipsis = true };
+            _accentLabels.Add(_lblRailConn);
+            _cmbTopLang = MkCombo(898, 16, 56);
             _cmbTopLang.Items.AddRange(new object[] { "TR", "EN", "中文" });
             _cmbTopLang.SelectedIndex = (int)Loc.Current;
-            _cmbTopLang.SelectedIndexChanged += (s, e) => {
-                if (_suppressEvents) return;
-                ChangeLanguage((AppLang)_cmbTopLang.SelectedIndex);
-            };
-            _btnTopSync = MkBtn(Loc.T("btn_sync_clock"), 736, 10, 80, 28, (s, e) => SyncClockWithFeedback(_btnTopSync));
-            _btnTopAdmin = MkBtn(Loc.T("btn_admin"), 822, 10, 74, 28, (s, e) => _ctx.RestartAsAdmin());
+            _cmbTopLang.SelectedIndexChanged += (s, e) => { if (!_suppressEvents) ChangeLanguage((AppLang)_cmbTopLang.SelectedIndex); };
+            _btnTopSync = MkBtn("Saat", 960, 13, 60, 28, (s, e) => SyncClockWithFeedback(_btnTopSync));
+            _btnTopAdmin = MkBtn("Yönetici", 1026, 13, 78, 28, (s, e) => _ctx.RestartAsAdmin());
             _btnTopAdmin.Visible = !HubContext.IsAdmin();
 
-            _topBar.Controls.AddRange(new Control[] { _lblPageTitle, _lblTopCpu, _lblTopGpu, _lblTopRam, _lblTopFps, _cmbTopLang, _btnTopSync, _btnTopAdmin });
+            Tip(_btnTopSync, "Klavye üzerindeki saati bilgisayar saatiyle eşitler.");
+            Tip(_btnTopAdmin, "Sensör ve donanım erişimi için uygulamayı Yönetici olarak yeniden başlatır.");
+            Tip(_cmbTopLang, "Uygulama dilini değiştir (Türkçe / English / 中文).");
+            _topBar.Controls.AddRange(new Control[] { _lblRailConn, _cmbTopLang, _btnTopSync, _btnTopAdmin });
             Controls.Add(_topBar);
 
-            _contentHost = new Panel { Location = new Point(212, 48), Size = new Size(908, 652), BackColor = BgCanvas };
+            // 2. FULL-WIDTH CLEAN MATTE CANVAS WITH CENTERED 908x652 WORKSPACE
+            _contentHost = new Panel { Location = new Point(106, 54), Size = new Size(908, 652), BackColor = BgCanvas };
             Controls.Add(_contentHost);
+
+            // 3. SLIM BOTTOM HARDWARE & MINI-TFT DOCK BAR (1120 x 50)
+            _rail = new Panel { Location = new Point(0, 706), Size = new Size(1120, 50), BackColor = BgRail };
+            _rail.Paint += (s, e) => { using (var p = new Pen(Border)) e.Graphics.DrawLine(p, 0, 0, 1120, 0); };
+
+            _picMiniTft = new PixelPictureBox { Location = new Point(16, 6), Size = new Size(64, 38), Cursor = Cursors.Hand };
+            _picMiniTft.Click += (s, e) => SwitchPage(1);
+            _lblMiniName = new Label { Text = "O01", Location = new Point(88, 9), Size = new Size(106, 32), Font = new Font("Segoe UI", 7.8f, FontStyle.Bold), ForeColor = FgText };
+            var mbPrev = MkBtn("◄", 200, 11, 30, 28, (s, e) => _ctx.StepAllScreens(-1));
+            var mbNext = MkBtn("►", 234, 11, 30, 28, (s, e) => _ctx.StepAllScreens(1));
+            var mbFav  = MkBtn("★", 268, 11, 30, 28, (s, e) => _ctx.StepFavoriteScreen(1));
+            var mbBlk  = MkBtn("◐", 302, 11, 30, 28, (s, e) => _ctx.ToggleBlank());
+            Tip(_picMiniTft, "Tıklayarak Ekran Galerisi'ni açın.");
+            Tip(mbPrev, "Önceki TFT ekranına geç (Ctrl+Alt+Sol).");
+            Tip(mbNext, "Sonraki TFT ekranına geç (Ctrl+Alt+Sağ).");
+            Tip(mbFav, "Sonraki favori ekrana geç.");
+            Tip(mbBlk, "Boss-Key: Klavye ekranını anında karart/aç (Ctrl+Alt+B).");
+
+            // Center Live Telemetry Pills
+            _lblTopCpu = new Label { Text = "CPU --°", Location = new Point(380, 13), Size = new Size(88, 24), Font = new Font("Consolas", 8.6f, FontStyle.Bold), ForeColor = Color.FromArgb(0, 217, 181), BackColor = BgCard, TextAlign = ContentAlignment.MiddleCenter };
+            _lblTopGpu = new Label { Text = "GPU --°", Location = new Point(476, 13), Size = new Size(88, 24), Font = new Font("Consolas", 8.6f, FontStyle.Bold), ForeColor = Color.FromArgb(16, 185, 129), BackColor = BgCard, TextAlign = ContentAlignment.MiddleCenter };
+            _lblTopRam = new Label { Text = "RAM --%", Location = new Point(572, 13), Size = new Size(82, 24), Font = new Font("Consolas", 8.6f, FontStyle.Bold), ForeColor = Color.FromArgb(196, 181, 253), BackColor = BgCard, TextAlign = ContentAlignment.MiddleCenter };
+            _lblTopFps = new Label { Text = "YOK", Location = new Point(662, 13), Size = new Size(106, 24), Font = new Font("Consolas", 8.0f, FontStyle.Bold), ForeColor = FgMuted, BackColor = BgCard, TextAlign = ContentAlignment.MiddleCenter };
+            _lblTopCpu.HandleCreated += (s, e) => ApplyRoundRegion(_lblTopCpu, 7);
+            _lblTopGpu.HandleCreated += (s, e) => ApplyRoundRegion(_lblTopGpu, 7);
+            _lblTopRam.HandleCreated += (s, e) => ApplyRoundRegion(_lblTopRam, 7);
+            _lblTopFps.HandleCreated += (s, e) => ApplyRoundRegion(_lblTopFps, 7);
+            Tip(_lblTopFps, "Klavye bağlantı modu ve RLE16 sıkıştırma durumu.");
+
+            // Right version + creator link
+            _lblVerBadge = new Label { Text = "v4.3 PRO", Location = new Point(826, 16), Size = new Size(64, 18), Font = new Font("Consolas", 7.4f, FontStyle.Bold), ForeColor = Accent, BackColor = BgCard, TextAlign = ContentAlignment.MiddleCenter };
+            _lblRailFw = new Label { Text = "v13", Location = new Point(896, 16), Size = new Size(44, 18), Font = new Font("Consolas", 7.4f, FontStyle.Bold), ForeColor = Color.FromArgb(16, 185, 129), BackColor = BgCard, TextAlign = ContentAlignment.MiddleCenter };
+            _accentLabels.Add(_lblVerBadge);
+            var lnkGh = new LinkLabel { Text = "@selcukenes0", Location = new Point(950, 17), Size = new Size(154, 18), Font = new Font("Segoe UI", 8.0f, FontStyle.Bold), TextAlign = ContentAlignment.MiddleRight, LinkColor = FgMuted, ActiveLinkColor = Color.White };
+            lnkGh.Click += (s, e) => { try { Process.Start(new ProcessStartInfo(HubConfig.GithubUrl) { UseShellExecute = true }); } catch { } };
+            _accentLinks.Add(lnkGh);
+
+            _rail.Controls.AddRange(new Control[] { _picMiniTft, _lblMiniName, mbPrev, mbNext, mbFav, mbBlk, _lblTopCpu, _lblTopGpu, _lblTopRam, _lblTopFps, _lblVerBadge, _lblRailFw, lnkGh });
+            Controls.Add(_rail);
         }
 
         void SyncClockWithFeedback(Button btn) {
@@ -1028,15 +1402,16 @@ namespace VgnX68Hub {
             _primaryBtns.RemoveAll(b => b == null || b.IsDisposed || b.Parent == null || !_rail.Contains(b));
             _themeBtns.Clear();
 
-            for (int i = 0; i < 6; i++) {
+            for (int i = 0; i < 7; i++) {
                 if (_pages[i] != null) { _contentHost.Controls.Remove(_pages[i]); _pages[i].Dispose(); _pages[i] = null; }
             }
             _pages[0] = BuildDashboardPage();
             _pages[1] = BuildScreensPage();
             _pages[2] = BuildRgbFnPage();
-            _pages[3] = BuildSensorsWeatherPage();
-            _pages[4] = BuildFeaturesTogglesPage();
-            _pages[5] = BuildFirmwareSettingsPage();
+            _pages[3] = BuildPomodoroPage();
+            _pages[4] = BuildSensorsWeatherPage();
+            _pages[5] = BuildFeaturesTogglesPage();
+            _pages[6] = BuildFirmwareSettingsPage();
             foreach (var pg in _pages) { pg.Dock = DockStyle.Fill; pg.Visible = false; _contentHost.Controls.Add(pg); }
             ApplyKeyboardColorway(_ctx.Cfg.KeyboardColorway, false);
         }
@@ -1044,23 +1419,25 @@ namespace VgnX68Hub {
         void SwitchPage(int idx) {
             _activePage = idx;
             Color ac = Accent;
-            Color navBg = Color.FromArgb(16 + ac.R / 10, 20 + ac.G / 10, 28 + ac.B / 10);
-            for (int i = 0; i < 6; i++) {
+            for (int i = 0; i < 7; i++) {
                 if (_pages[i] != null) _pages[i].Visible = (i == idx);
-                _navBtns[i].BackColor = (i == idx) ? navBg : BgRail;
-                _navBtns[i].ForeColor = (i == idx) ? ac : FgMuted;
+                _navBtns[i].BackColor = (i == idx) ? ac : BgRail;
+                _navBtns[i].ForeColor = (i == idx) ? Color.FromArgb(12, 15, 20) : FgMuted;
             }
-            if (_navIndicator != null) { _navIndicator.Top = _navBtns[idx].Top + 5; _navIndicator.BackColor = ac; }
-            string[] navKeys = { "nav_dashboard", "nav_screens", "nav_rgb", "nav_sensors", "nav_features", "nav_firmware" };
+            string[] navKeys = { "nav_dashboard", "nav_screens", "nav_rgb", "nav_pomodoro", "nav_sensors", "nav_features", "nav_firmware" };
             _lblPageTitle.Text = Loc.T(navKeys[idx]);
-            // Keep synced checkboxes fresh across Page 1 / Page 4!
+            // Keep synced checkboxes fresh across Page 1 / Page 5!
             _suppressEvents = true;
             if (_chkAutoMedia != null) _chkAutoMedia.Checked = _ctx.Cfg.AutoSpotify;
             if (_chkSlide != null) _chkSlide.Checked = _ctx.Cfg.SlideshowEnabled;
             _suppressEvents = false;
-            if (idx == 2 && !_rgbLoadedOnce && !X68Ota.IsFlashing) ReadRgbAndHwFromKeyboard();
-            if (idx == 3) RefreshSensorPickerList();
-            if (idx == 5 && !X68Ota.IsFlashing) RefreshInstalledFw();
+            if (idx == 2) {
+                SyncLiveRgbLockUi();
+                if (!_rgbLoadedOnce && !X68Ota.IsFlashing) ReadRgbAndHwFromKeyboard();
+            }
+            if (idx == 3) SyncPomoControlsFromConfig();
+            if (idx == 4) RefreshSensorPickerList();
+            if (idx == 6 && !X68Ota.IsFlashing) RefreshInstalledFw();
         }
 
         void ChangeLanguage(AppLang lang) {
@@ -1069,9 +1446,9 @@ namespace VgnX68Hub {
             _ctx.Cfg.Save();
             ExtraSensors.RefreshWeatherDescLang();
             Text = Loc.T("app_title");
-            string[] navKeys = { "nav_dashboard", "nav_screens", "nav_rgb", "nav_sensors", "nav_features", "nav_firmware" };
-            string[] icons = { "◈", "▣", "⌨", "◎", "⚙", "⚡" };
-            for (int i = 0; i < 6; i++) _navBtns[i].Text = "  " + icons[i] + "  " + Loc.T(navKeys[i]);
+            string[] navKeys = { "nav_dashboard", "nav_screens", "nav_rgb", "nav_pomodoro", "nav_sensors", "nav_features", "nav_firmware" };
+            string[] icons = { "◈", "▣", "⌨", "◉", "◎", "⚙", "⚡" };
+            for (int i = 0; i < 7; i++) _navBtns[i].Text = "  " + icons[i] + "  " + Loc.T(navKeys[i]);
             _btnTopSync.Text = Loc.T("btn_sync_clock");
             _btnTopAdmin.Text = Loc.T("btn_admin");
             _suppressEvents = true;
@@ -1089,7 +1466,7 @@ namespace VgnX68Hub {
             Color ac = Accent;
             foreach (var l in _accentLabels) if (l != null && !l.IsDisposed) l.ForeColor = ac;
             foreach (var lk in _accentLinks) if (lk != null && !lk.IsDisposed) lk.LinkColor = ac;
-            foreach (var b in _primaryBtns) if (b != null && !b.IsDisposed) { b.BackColor = Darken(ac, 0.44); b.FlatAppearance.BorderColor = ac; }
+            foreach (var b in _primaryBtns) if (b != null && !b.IsDisposed) { b.BackColor = ac; b.ForeColor = Color.FromArgb(14, 18, 28); }
             for (int i = 0; i < _themeBtns.Count; i++) {
                 var tb = _themeBtns[i];
                 if (tb == null || tb.IsDisposed) continue;
@@ -1174,16 +1551,18 @@ namespace VgnX68Hub {
             var qa = MkCard(18, 472, 548, 164);
             qa.Controls.Add(MkAccentHdr(Loc.T("dash_quick_ctrl"), 14, 10, 460, 18, 8.5f));
             Button btnDashSync = null;
-            btnDashSync = MkBtn("🕒 " + Loc.T("btn_sync_clock"), 14, 38, 168, 48, (s, e) => SyncClockWithFeedback(btnDashSync));
+            btnDashSync = MkBtn("↺ " + Loc.T("btn_sync_clock"), 14, 38, 126, 48, (s, e) => SyncClockWithFeedback(btnDashSync));
             qa.Controls.Add(btnDashSync);
-            qa.Controls.Add(MkBtn("🔔 Test Toast", 190, 38, 168, 48, (s, e) => _ctx.TriggerTestToast()));
-            qa.Controls.Add(MkBtn("🎤 Mic Mute Toggle", 366, 38, 168, 48, (s, e) => _ctx.RequestMicMuteToggle()));
-            _btnDashWinLock = MkBtn("🔒 WinLock", 14, 98, 126, 48, (s, e) => _ctx.ToggleHwWinLock());
+            qa.Controls.Add(MkBtn("◆ Test Toast", 146, 38, 118, 48, (s, e) => _ctx.TriggerTestToast()));
+            qa.Controls.Add(MkBtn("◉ Mic Mute", 270, 38, 118, 48, (s, e) => _ctx.RequestMicMuteToggle()));
+            _btnDashPomo = MkBtn("▶ 25:00", 394, 38, 140, 48, (s, e) => _ctx.PomoToggle());
+            qa.Controls.Add(_btnDashPomo);
+            _btnDashWinLock = MkBtn("■ WinLock", 14, 98, 126, 48, (s, e) => _ctx.ToggleHwWinLock());
             _btnDashOsMode  = MkBtn("⊞ WIN/MAC", 146, 98, 126, 48, (s, e) => _ctx.ToggleHwOsMode());
             qa.Controls.Add(_btnDashWinLock);
             qa.Controls.Add(_btnDashOsMode);
             qa.Controls.Add(MkBtn("◐ Boss-Key", 278, 98, 126, 48, (s, e) => _ctx.ToggleBlank()));
-            qa.Controls.Add(MkBtn("🎲 " + Loc.T("scr_rand"), 410, 98, 124, 48, (s, e) => _ctx.SelectScreen(LiveRenderers.Screens[_rng.Next(LiveRenderers.Screens.Length)].Id)));
+            qa.Controls.Add(MkBtn("↻ " + Loc.T("scr_rand"), 410, 98, 124, 48, (s, e) => _ctx.SelectScreen(LiveRenderers.Screens[_rng.Next(LiveRenderers.Screens.Length)].Id)));
             p.Controls.Add(qa);
 
             var st = MkCard(580, 472, 310, 164);
@@ -1197,7 +1576,7 @@ namespace VgnX68Hub {
             return p;
         }
 
-        // ==================== PAGE 1: LIVE SCREENS (110 SYSTEMATIC SCREENS + CRISP 2.5x PIXEL BEZEL) ====================
+        // ==================== PAGE 1: VISUAL SCREEN GALLERY (255 = 17 x 15 + CRISP 2.5x PIXEL BEZEL) ====================
         Panel BuildScreensPage() {
             var p = new Panel { BackColor = BgCanvas };
 
@@ -1216,19 +1595,13 @@ namespace VgnX68Hub {
             p.Controls.Add(top);
 
             var left = MkCard(18, 78, 430, 558);
-            _lstScreens = new ListBox {
-                Location = new Point(8, 8), Size = new Size(414, 492), BackColor = BgInput, ForeColor = FgText,
-                BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 9.2f), IntegralHeight = false, ItemHeight = 22
+            _pnlGallery = new FlowLayoutPanel {
+                Location = new Point(6, 6), Size = new Size(418, 496), BackColor = BgInput,
+                AutoScroll = true, FlowDirection = FlowDirection.LeftToRight, WrapContents = true,
+                Padding = new Padding(4)
             };
-            _lstScreens.SelectedIndexChanged += (s, e) => {
-                if (_suppressEvents) return;
-                var def = _lstScreens.SelectedItem as ScreenDef;
-                if (def == null) return;
-                _ctx.SelectScreen(def.Id);
-                UpdateSelectedFeatureAndFav(def);
-            };
-            _lblScreenFeat = new Label { Text = "...", Location = new Point(10, 506), Size = new Size(410, 44), Font = new Font("Segoe UI", 8.4f), ForeColor = Color.FromArgb(165, 220, 245) };
-            left.Controls.Add(_lstScreens); left.Controls.Add(_lblScreenFeat);
+            _lblScreenFeat = new Label { Text = "...", Location = new Point(10, 508), Size = new Size(410, 44), Font = new Font("Segoe UI", 8.4f), ForeColor = Color.FromArgb(165, 220, 245) };
+            left.Controls.Add(_pnlGallery); left.Controls.Add(_lblScreenFeat);
             p.Controls.Add(left);
 
             var bezel = MkCard(462, 78, 428, 304);
@@ -1277,14 +1650,20 @@ namespace VgnX68Hub {
             return p;
         }
 
-        // ==================== PAGE 2: KEYBOARD VISUAL, 21 RGB + MODE 19 PER-KEY + FN LAYER + HARDWARE PARAMS64 ====================
+            // ==================== PAGE 2: KEYBOARD, INLINE VISUAL RGB GALLERY (30 [YENİ]) & HARDWARE ====================
         Panel BuildRgbFnPage() {
+            foreach (var oldBmp in _liveRgbThumbBmps) try { oldBmp.Dispose(); } catch { }
+            _liveRgbThumbBmps.Clear();
+            _liveRgbCards.Clear();
+
             var p = new Panel { BackColor = BgCanvas };
-            var stage = MkCard(18, 12, 872, 266);
+            var stage = MkCard(18, 10, 872, 200);
 
             // Top Toolbar on Interactive Keyboard Stage
-            _chkFnLayer = new CheckBox { Text = "⚡ " + Loc.T("rgb_fn_toggle"), Location = new Point(14, 10), Size = new Size(154, 22), ForeColor = Color.Gold, Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) };
-            _chkFnMac = new CheckBox { Text = "Mac", Location = new Point(172, 10), Size = new Size(52, 22), ForeColor = FgMuted };
+            _chkFnLayer = new CheckBox { Text = "⚡ " + Loc.T("rgb_fn_toggle"), Location = new Point(12, 8), Size = new Size(150, 22), ForeColor = Color.Gold, Font = new Font("Segoe UI", 8.2f, FontStyle.Bold) };
+            _chkFnMac = new CheckBox { Text = "Mac", Location = new Point(164, 8), Size = new Size(48, 22), ForeColor = FgMuted };
+            Tip(_chkFnLayer, "Fn katmanı: Klavye üzerindeki Fn + tuş kısayollarını gösterir.");
+            Tip(_chkFnMac, "Mac moduna göre Fn kısayol açıklamalarını gösterir.");
             _chkFnLayer.CheckedChanged += (s, e) => {
                 _rgbKb.ShowFnLayer = _chkFnLayer.Checked;
                 bool canPaint = !_chkFnLayer.Checked;
@@ -1297,23 +1676,28 @@ namespace VgnX68Hub {
             _chkFnMac.CheckedChanged += (s, e) => { _rgbKb.MacFnPreview = _chkFnMac.Checked; _rgbKb.Invalidate(); };
 
             stage.Controls.Add(_chkFnLayer); stage.Controls.Add(_chkFnMac);
-            _btnPaintWasd = MkBtn("WASD", 230, 7, 52, 26, (s, e) => PaintKeyGroup(new[] { 16, 31, 32, 33 }));
-            _btnPaintArrows = MkBtn("Oklar", 286, 7, 50, 26, (s, e) => PaintKeyGroup(new[] { 57, 65, 66, 67 }));
-            _btnPaintAll = MkBtn("Tümü", 340, 7, 50, 26, (s, e) => PaintAllKeys(_rgbColor));
-            _btnEraser = MkBtn("Silgi", 394, 7, 48, 26, (s, e) => { _rgbKb.EraserMode = !_rgbKb.EraserMode; _btnEraser.ForeColor = _rgbKb.EraserMode ? Color.OrangeRed : Color.White; });
-            _cmbRgbColorway = MkCombo(448, 8, 106);
+            _btnPaintWasd = MkBtn("WASD", 218, 6, 52, 24, (s, e) => PaintKeyGroup(new[] { 16, 31, 32, 33 }));
+            _btnPaintArrows = MkBtn("Oklar", 274, 6, 48, 24, (s, e) => PaintKeyGroup(new[] { 57, 65, 66, 67 }));
+            _btnPaintAll = MkBtn("Tümü", 326, 6, 48, 24, (s, e) => PaintAllKeys(_rgbColor));
+            _btnEraser = MkBtn("Silgi", 378, 6, 46, 24, (s, e) => { _rgbKb.EraserMode = !_rgbKb.EraserMode; _btnEraser.ForeColor = _rgbKb.EraserMode ? Color.OrangeRed : Color.White; });
+            Tip(_btnPaintWasd, "Tek tıkla W, A, S, D tuşlarını seçili renkle boya.");
+            Tip(_btnPaintArrows, "Tek tıkla yön tuşlarını seçili renkle boya.");
+            Tip(_btnPaintAll, "Tüm 68 tuşu seçili renkle boya.");
+            Tip(_btnEraser, "Silgi modu: Tıkladığınız tuşun ışığını kapatır.");
+            _cmbRgbColorway = MkCombo(430, 6, 108);
             _cmbRgbColorway.Items.AddRange(new object[] { "VGN × Subor", "Retro Cream", "Obsidian", "Polar White" });
             _cmbRgbColorway.SelectedIndex = Math.Max(0, Math.Min(3, _ctx.Cfg.KeyboardColorway));
             _cmbRgbColorway.SelectedIndexChanged += (s, e) => { if (!_suppressEvents) ApplyKeyboardColorway(_cmbRgbColorway.SelectedIndex); };
+            Tip(_cmbRgbColorway, "Görsel klavye gövde/tuş takımı teması (fiziksel klavyeyi değiştirmez).");
             stage.Controls.AddRange(new Control[] { _btnPaintWasd, _btnPaintArrows, _btnPaintAll, _btnEraser, _cmbRgbColorway });
-            _lblKbHover = MkAccentHdr(Loc.T("rgb_mode_19_hint"), 558, 11, 304, 20, 8.0f);
+            _lblKbHover = MkAccentHdr("Tuşların üzerine gelin veya boyamak için tıklayın", 544, 10, 316, 18, 7.8f);
             _lblKbHover.TextAlign = ContentAlignment.MiddleRight; _lblKbHover.AutoEllipsis = true;
             stage.Controls.Add(_lblKbHover);
 
-            _rgbKb = new VgnX68KeyboardControl { Location = new Point(31, 36), Size = new Size(810, 222), BackColor = BgCard, InteractivePaint = true, AccentColor = Accent, Colorway = (X68Colorway)_ctx.Cfg.KeyboardColorway };
+            _rgbKb = new VgnX68KeyboardControl { Location = new Point(88, 32), Size = new Size(696, 162), BackColor = BgCard, InteractivePaint = true, AccentColor = Accent, Colorway = (X68Colorway)_ctx.Cfg.KeyboardColorway };
             Array.Copy(_ctx.Cfg.PerKeyColors, _rgbKb.PerKeyColors, 68);
             _rgbKb.KeyHovered += idx => {
-                if (idx < 0) { _lblKbHover.Text = _rgbKb.ShowFnLayer ? "Fn kombinasyonunu görmek için tuşun üzerine gelin" : Loc.T("rgb_mode_19_hint"); return; }
+                if (idx < 0) { _lblKbHover.Text = _rgbKb.ShowFnLayer ? "Fn kombinasyonunu görmek için tuşun üzerine gelin" : "Tuşların üzerine gelin veya boyamak için tıklayın"; return; }
                 var k = VgnX68Layout.Keys[idx];
                 string fn = k.GetFnDesc(_rgbKb.MacFnPreview);
                 _lblKbHover.Text = _rgbKb.ShowFnLayer
@@ -1327,52 +1711,118 @@ namespace VgnX68Hub {
                 if (_dashKb != null) { _dashKb.PerKeyColors[idx] = hex; _dashKb.Invalidate(); }
                 if (_cmbRgbMode.SelectedIndex != 19) _cmbRgbMode.SelectedIndex = 19;
                 _rgbKb.PreviewRgbMode = 19;
-                _perKeyDirty = true; // Coalesced at 35ms (zero packet storm!)
+                _perKeyDirty = true;
             };
             stage.Controls.Add(_rgbKb);
             p.Controls.Add(stage);
 
-            // Sleek Live Software RGB Bar (12 Full-Brightness RAM-Streamed Modes • 0 Flash Wear!)
-            var liveBar = MkCard(18, 286, 872, 44);
-            liveBar.Controls.Add(MkAccentHdr("⚡ CANLI HUB RGB:", 12, 13, 122, 18, 8.2f));
-            _cmbLiveRgb = MkCombo(136, 10, 260);
+            // Primary Hero Bar: Live Hub RGB (30 [YENİ] • Fn+Ins/Del/Oklar uyumlu!)
+            var liveBar = MkCard(18, 216, 872, 46);
+            liveBar.Controls.Add(MkAccentHdr("⚡ CANLI HUB RGB", 12, 5, 130, 15, 8.0f));
+            _lblLiveRgbLockHint = new Label { Text = "Fn+Ins: Mod • Fn+Del: Aç/Kapat • Fn+↑↓: Parlaklık • Fn+←→: Hız", Location = new Point(146, 5), Size = new Size(712, 15), ForeColor = Color.LimeGreen, Font = new Font("Segoe UI", 7.3f, FontStyle.Bold), TextAlign = ContentAlignment.MiddleRight };
+            liveBar.Controls.Add(_lblLiveRgbLockHint);
+
+            _cmbLiveRgb = MkCombo(12, 21, 212);
             _cmbLiveRgb.Items.AddRange(LiveRgbEngine.ModeNames);
             _cmbLiveRgb.SelectedIndex = Math.Max(0, Math.Min(LiveRgbEngine.ModeNames.Length - 1, _ctx.Cfg.LiveRgbMode));
+            Tip(_cmbLiveRgb, "Aktif Canlı Hub RGB modu (50 [YENİ] animasyon • alttaki kartlardan tek tıkla seçebilirsiniz).");
             _cmbLiveRgb.SelectedIndexChanged += (s, e) => {
                 if (_suppressEvents) return;
                 _ctx.Cfg.LiveRgbMode = _cmbLiveRgb.SelectedIndex;
+                _ctx.ClearLiveRgbForceOff();
                 _ctx.Cfg.Save();
+                SyncLiveRgbLockUi();
+                foreach (var c in _liveRgbCards) c.Invalidate();
                 if (_ctx.Cfg.LiveRgbMode > 0) {
                     _rgbKb.PreviewRgbMode = 19;
                     if (_dashKb != null) _dashKb.PreviewRgbMode = 19;
-                    _lblRgbStatus.Text = "⚡ Canlı Hub RGB aktif (Tam parlaklık • 0 Flash aşınması)!";
+                    _lblRgbStatus.Text = "Canlı RGB aktif! Dahili RGB kilitli.";
                 } else {
-                    _rgbKb.PreviewRgbMode = _cmbRgbMode.SelectedIndex;
-                    if (_dashKb != null) _dashKb.PreviewRgbMode = _cmbRgbMode.SelectedIndex;
-                    _lblRgbStatus.Text = "Dahili donanım RGB moduna dönüldü.";
+                    ApplyStaticPreviewFromSnapshot(_ctx.LastHwParamsSnapshot);
+                    _lblRgbStatus.Text = "Canlı RGB kapalı. Dahili RGB aktif.";
                 }
             };
             liveBar.Controls.Add(_cmbLiveRgb);
+            var bPrev = MkBtn("◄", 229, 20, 26, 22, (s, e) => { int n = LiveRgbEngine.ModeNames.Length; _cmbLiveRgb.SelectedIndex = (_cmbLiveRgb.SelectedIndex <= 1) ? (n - 1) : (_cmbLiveRgb.SelectedIndex - 1); });
+            var bRand = MkBtn("↻", 258, 20, 28, 22, (s, e) => { _cmbLiveRgb.SelectedIndex = 1 + _rng.Next(LiveRgbEngine.ModeNames.Length - 1); });
+            var bNext = MkBtn("►", 289, 20, 26, 22, (s, e) => { int n = LiveRgbEngine.ModeNames.Length; _cmbLiveRgb.SelectedIndex = (_cmbLiveRgb.SelectedIndex >= n - 1) ? 1 : (_cmbLiveRgb.SelectedIndex + 1); });
+            var bPwr  = MkBtn("Aç/Kapa", 319, 20, 56, 22, (s, e) => _ctx.ToggleLiveRgbPower());
+            Tip(bPrev, "Önceki Canlı RGB moduna geç.");
+            Tip(bRand, "Rastgele bir Canlı RGB modu seç.");
+            Tip(bNext, "Sonraki Canlı RGB moduna geç.");
+            Tip(bPwr, "Canlı RGB ışıklarını anında kapatır veya geri açar (Global kısayol: Ctrl+Alt+L).");
+            liveBar.Controls.Add(bPrev); liveBar.Controls.Add(bRand); liveBar.Controls.Add(bNext); liveBar.Controls.Add(bPwr);
 
-            _chkLiveRgbOverlay = new CheckBox { Text = "Kilit Işığı (Win/Caps)", Location = new Point(404, 12), Size = new Size(154, 20), Checked = _ctx.Cfg.LiveRgbStatusOverlay, ForeColor = Color.Gold, Font = new Font("Segoe UI", 8.0f, FontStyle.Bold) };
+            _chkLiveRgbOverlay = new CheckBox { Text = "Kilit Işığı", Location = new Point(378, 22), Size = new Size(86, 18), Checked = _ctx.Cfg.LiveRgbStatusOverlay, ForeColor = Color.Gold, Font = new Font("Segoe UI", 7.8f, FontStyle.Bold) };
             _chkLiveRgbOverlay.CheckedChanged += (s, e) => { _ctx.Cfg.LiveRgbStatusOverlay = _chkLiveRgbOverlay.Checked; _ctx.Cfg.Save(); };
+            Tip(_chkLiveRgbOverlay, "WinLock açıkken WIN tuşunu kırmızı, CapsLock açıkken CAPS tuşunu beyaz yakar.");
             liveBar.Controls.Add(_chkLiveRgbOverlay);
 
-            var lblSpd = new Label { Text = "Hız:" + _ctx.Cfg.LiveRgbSpeed, Location = new Point(564, 13), Size = new Size(38, 18), ForeColor = FgMuted, Font = new Font("Consolas", 8.0f, FontStyle.Bold) };
-            var trkSpd = new TrackBar { Location = new Point(602, 9), Width = 66, Minimum = 1, Maximum = 5, Value = Math.Max(1, Math.Min(5, _ctx.Cfg.LiveRgbSpeed)), TickStyle = TickStyle.None };
-            trkSpd.ValueChanged += (s, e) => { _ctx.Cfg.LiveRgbSpeed = trkSpd.Value; lblSpd.Text = "Hız:" + trkSpd.Value; _ctx.Cfg.Save(); };
-            liveBar.Controls.Add(lblSpd); liveBar.Controls.Add(trkSpd);
+            _lblLiveRgbSpeedV = new Label { Text = "Hız:" + _ctx.Cfg.LiveRgbSpeed, Location = new Point(470, 23), Size = new Size(38, 16), ForeColor = FgMuted, Font = new Font("Consolas", 7.8f, FontStyle.Bold) };
+            _trkLiveRgbSpeed = new FlatSlider(510, 21, 102, 1, 5, Math.Max(1, Math.Min(5, _ctx.Cfg.LiveRgbSpeed)), Accent);
+            _trkLiveRgbSpeed.ValueChanged += (s, e) => { if (_suppressEvents) return; _ctx.Cfg.LiveRgbSpeed = _trkLiveRgbSpeed.Value; _lblLiveRgbSpeedV.Text = "Hız:" + _trkLiveRgbSpeed.Value; _ctx.Cfg.Save(); };
+            Tip(_trkLiveRgbSpeed, "Canlı RGB animasyon hızı (1 = yavaş, 5 = hızlı). Klavyede Fn+←/→ ile de değişir.");
+            liveBar.Controls.Add(_lblLiveRgbSpeedV); liveBar.Controls.Add(_trkLiveRgbSpeed);
 
-            _lblLiveRgbBrightV = new Label { Text = "%" + _ctx.Cfg.LiveRgbBrightnessPct, Location = new Point(674, 13), Size = new Size(38, 18), ForeColor = Color.White, Font = new Font("Consolas", 8.0f, FontStyle.Bold) };
-            _trkLiveRgbBright = new TrackBar { Location = new Point(712, 9), Width = 148, Minimum = 25, Maximum = 100, Value = Math.Max(25, Math.Min(100, _ctx.Cfg.LiveRgbBrightnessPct)), TickStyle = TickStyle.None };
-            _trkLiveRgbBright.ValueChanged += (s, e) => { _ctx.Cfg.LiveRgbBrightnessPct = _trkLiveRgbBright.Value; _lblLiveRgbBrightV.Text = "%" + _trkLiveRgbBright.Value; _ctx.Cfg.Save(); };
+            _lblLiveRgbBrightV = new Label { Text = "%" + _ctx.Cfg.LiveRgbBrightnessPct, Location = new Point(622, 23), Size = new Size(40, 16), ForeColor = Color.White, Font = new Font("Consolas", 7.8f, FontStyle.Bold) };
+            _trkLiveRgbBright = new FlatSlider(664, 21, 194, 25, 100, Math.Max(25, Math.Min(100, _ctx.Cfg.LiveRgbBrightnessPct)), Accent);
+            _trkLiveRgbBright.ValueChanged += (s, e) => { if (_suppressEvents) return; _ctx.ClearLiveRgbForceOff(); _ctx.Cfg.LiveRgbBrightnessPct = _trkLiveRgbBright.Value; _lblLiveRgbBrightV.Text = "%" + _trkLiveRgbBright.Value; _ctx.Cfg.Save(); };
+            Tip(_trkLiveRgbBright, "Canlı RGB parlaklığı (%25–%100). Klavyede Fn+↑/↓ ile de değişir.");
             liveBar.Controls.Add(_lblLiveRgbBrightV); liveBar.Controls.Add(_trkLiveRgbBright);
             p.Controls.Add(liveBar);
 
-            // Bottom Col 1: 21 RGB Effects
-            var col1 = MkCard(18, 338, 314, 298);
-            col1.Controls.Add(MkAccentHdr(Loc.T("rgb_effect"), 12, 10, 280, 18, 8.5f));
-            _cmbRgbMode = MkCombo(12, 32, 290);
+            // INLINE Scrollable 3-Column BIG Visual RGB Gallery (Zero popup windows — pick directly on page!)
+            var galCard = MkCard(18, 268, 872, 222);
+            _pnlLiveRgbGallery = new FlowLayoutPanel {
+                Location = new Point(4, 4), Size = new Size(864, 214),
+                BackColor = BgInput, AutoScroll = true,
+                FlowDirection = FlowDirection.LeftToRight, WrapContents = true,
+                Padding = new Padding(6)
+            };
+            uint[] frame68 = new uint[68];
+            float[] eq = new float[16];
+            for (int i = 0; i < 16; i++) eq[i] = (float)(0.25 + 0.68 * Math.Abs(Math.Sin(i * 0.7)));
+            LiveRgbEngine.TriggerKeyRipple(0x47);
+            for (int m = 0; m < LiveRgbEngine.ModeNames.Length; m++) {
+                int modeIdx = m;
+                var bmp = new Bitmap(250, 68);
+                _liveRgbThumbBmps.Add(bmp);
+                using (var g = Graphics.FromImage(bmp)) {
+                    g.Clear(Color.FromArgb(14, 18, 28));
+                    if (modeIdx == 0) { for (int k = 0; k < 68; k++) frame68[k] = 0x263044u; }
+                    else { LiveRgbEngine.RenderFrame(modeIdx, 1.25, 1.0, false, false, false, 58, 65, eq, frame68); }
+                    const float unit = 14.8f;
+                    for (int k = 0; k < 68; k++) {
+                        var kd = VgnX68Layout.Keys[k];
+                        uint rgb = frame68[k];
+                        Color c = Color.FromArgb((int)((rgb >> 16) & 0xFF), (int)((rgb >> 8) & 0xFF), (int)(rgb & 0xFF));
+                        using (var br = new SolidBrush(c)) g.FillRectangle(br, 3f + (float)kd.X * unit, 4f + (float)kd.Y * 12.2f, (float)kd.W * unit - 1.5f, 10.6f);
+                    }
+                }
+                var card = new Panel { Size = new Size(268, 96), Margin = new Padding(5, 4, 5, 4), BackColor = BgCard, Cursor = Cursors.Hand };
+                card.Paint += (s, e) => {
+                    bool sel = (_ctx.Cfg.LiveRgbMode == modeIdx);
+                    using (var pen = new Pen(sel ? Accent : Border, sel ? 2.4f : 1f))
+                        e.Graphics.DrawRectangle(pen, 1, 1, card.Width - 2, card.Height - 2);
+                };
+                var pic = new PictureBox { Location = new Point(9, 5), Size = new Size(250, 68), Image = bmp, SizeMode = PictureBoxSizeMode.Normal, Cursor = Cursors.Hand };
+                string shortName = LiveRgbEngine.ModeNames[modeIdx].Replace(" • [YENİ]", "");
+                var lbl = new Label { Text = shortName, Location = new Point(8, 75), Size = new Size(252, 17), ForeColor = FgText, Font = new Font("Segoe UI", 8.0f, FontStyle.Bold), AutoEllipsis = true, UseMnemonic = false, Cursor = Cursors.Hand };
+                EventHandler pick = (s, e) => { _cmbLiveRgb.SelectedIndex = modeIdx; };
+                card.Click += pick; pic.Click += pick; lbl.Click += pick;
+                Tip(pic, "Tıkla ve uygula: " + LiveRgbEngine.ModeNames[modeIdx]);
+                card.Controls.Add(pic); card.Controls.Add(lbl);
+                _liveRgbCards.Add(card);
+                _pnlLiveRgbGallery.Controls.Add(card);
+            }
+            galCard.Controls.Add(_pnlLiveRgbGallery);
+            p.Controls.Add(galCard);
+
+            // Bottom Row (Compact, Modern, Balanced • y=496, h=142)
+            // Col 1: Legacy Built-in Hardware RGB (Auto-locked when Live RGB is ON!)
+            var col1 = MkCard(18, 496, 304, 142);
+            col1.Controls.Add(MkAccentHdr("DAHİLİ KLAVYE RGB (YEDEK / ESKİ)", 10, 8, 284, 16, 7.8f));
+            _cmbRgbMode = MkCombo(10, 28, 284);
             _cmbRgbMode.Items.AddRange(new object[] {
                 "00 • Işıklar Kapalı (Off)",
                 "01 • Klasik Sütun Dalga",
@@ -1396,99 +1846,197 @@ namespace VgnX68Hub {
                 "19 • ★ Özel Tek Tuş Haritası",
                 "20 • Dahili Ses Senkronu"
             });
-            _cmbRgbMode.SelectedIndex = 1;
-            _cmbRgbMode.SelectedIndexChanged += (s, e) => { _rgbKb.PreviewRgbMode = _cmbRgbMode.SelectedIndex; if (_dashKb != null) { _dashKb.PreviewRgbMode = _cmbRgbMode.SelectedIndex; _dashKb.Invalidate(); } _rgbKb.Invalidate(); };
+            _cmbRgbMode.SelectedIndex = 0;
+            _cmbRgbMode.SelectedIndexChanged += (s, e) => {
+                if (_suppressEvents || _ctx.Cfg.LiveRgbMode > 0) return;
+                _rgbKb.PreviewRgbMode = _cmbRgbMode.SelectedIndex;
+                if (_dashKb != null) { _dashKb.PreviewRgbMode = 0; _dashKb.Invalidate(); }
+                _rgbKb.Invalidate();
+            };
             col1.Controls.Add(_cmbRgbMode);
 
-            col1.Controls.Add(new Label { Text = Loc.T("rgb_dir"), Location = new Point(12, 66), Size = new Size(100, 18), ForeColor = FgMuted });
-            _cmbRgbDir = MkCombo(116, 62, 186);
-            _cmbRgbDir.Items.AddRange(new object[] { "İleri (Sol → Sağ)", "Geri (Sağ → Sol)" });
+            _cmbRgbDir = MkCombo(10, 56, 134);
+            _cmbRgbDir.Items.AddRange(new object[] { "Sol → Sağ", "Sağ → Sol" });
             _cmbRgbDir.SelectedIndex = 0;
             _cmbRgbDir.SelectedIndexChanged += (s, e) => { bool rev = _cmbRgbDir.SelectedIndex == 1; _rgbKb.PreviewRgbReverse = rev; if (_dashKb != null) _dashKb.PreviewRgbReverse = rev; };
-            col1.Controls.Add(_cmbRgbDir);
+            _chkRgbRainbow = new CheckBox { Text = "Gökkuşağı", Location = new Point(152, 58), Size = new Size(100, 18), Checked = true, Font = new Font("Segoe UI", 8.0f) };
+            _chkRgbRainbow.CheckedChanged += (s, e) => { _rgbKb.PreviewRgbRainbow = _chkRgbRainbow.Checked; _rgbKb.Invalidate(); };
+            col1.Controls.Add(_cmbRgbDir); col1.Controls.Add(_chkRgbRainbow);
 
-            _lblRgbBrightV = new Label { Text = "Parlaklık: 4/4", Location = new Point(12, 102), Size = new Size(98, 18) };
-            _trkRgbBright = new TrackBar { Location = new Point(112, 96), Width = 190, Minimum = 0, Maximum = 4, Value = 4, TickStyle = TickStyle.None };
-            _trkRgbBright.ValueChanged += (s, e) => { _lblRgbBrightV.Text = "Parlaklık: " + _trkRgbBright.Value + "/4"; _rgbKb.PreviewRgbBright = _trkRgbBright.Value; _rgbKb.Invalidate(); if (_dashKb != null) { _dashKb.PreviewRgbBright = _trkRgbBright.Value; _dashKb.Invalidate(); } };
-            col1.Controls.Add(_lblRgbBrightV); col1.Controls.Add(_trkRgbBright);
+            _lblRgbBrightV = new Label { Text = "P:4", Location = new Point(10, 84), Size = new Size(26, 16), Font = new Font("Consolas", 7.8f) };
+            _trkRgbBright = new FlatSlider(36, 81, 108, 0, 4, 4, Accent);
+            _trkRgbBright.ValueChanged += (s, e) => { _lblRgbBrightV.Text = "P:" + _trkRgbBright.Value; _rgbKb.PreviewRgbBright = _trkRgbBright.Value; _rgbKb.Invalidate(); };
+            _lblRgbSpeedV = new Label { Text = "H:2", Location = new Point(152, 84), Size = new Size(26, 16), Font = new Font("Consolas", 7.8f) };
+            _trkRgbSpeed = new FlatSlider(178, 81, 114, 0, 4, 2, Accent);
+            _trkRgbSpeed.ValueChanged += (s, e) => { _lblRgbSpeedV.Text = "H:" + _trkRgbSpeed.Value; _rgbKb.PreviewRgbSpeed = 4 - _trkRgbSpeed.Value; };
+            col1.Controls.AddRange(new Control[] { _lblRgbBrightV, _trkRgbBright, _lblRgbSpeedV, _trkRgbSpeed });
 
-            _lblRgbSpeedV = new Label { Text = "Hız: 2/4", Location = new Point(12, 140), Size = new Size(98, 18) };
-            _trkRgbSpeed = new TrackBar { Location = new Point(112, 134), Width = 190, Minimum = 0, Maximum = 4, Value = 2, TickStyle = TickStyle.None };
-            _trkRgbSpeed.ValueChanged += (s, e) => {
-                _lblRgbSpeedV.Text = "Hız: " + _trkRgbSpeed.Value + "/4";
-                int fwSpd = 4 - _trkRgbSpeed.Value;
-                _rgbKb.PreviewRgbSpeed = fwSpd; if (_dashKb != null) _dashKb.PreviewRgbSpeed = fwSpd;
-            };
-            col1.Controls.Add(_lblRgbSpeedV); col1.Controls.Add(_trkRgbSpeed);
-
-            _chkRgbRainbow = new CheckBox { Text = Loc.T("rgb_rainbow"), Location = new Point(12, 178), Size = new Size(286, 22), Checked = true };
-            _chkRgbRainbow.CheckedChanged += (s, e) => { _rgbKb.PreviewRgbRainbow = _chkRgbRainbow.Checked; _rgbKb.Invalidate(); if (_dashKb != null) { _dashKb.PreviewRgbRainbow = _chkRgbRainbow.Checked; _dashKb.Invalidate(); } };
-            col1.Controls.Add(_chkRgbRainbow);
-
-            _btnRgbRead = MkBtn(Loc.T("rgb_read_kb"), 12, 212, 138, 34, (s, e) => ReadRgbAndHwFromKeyboard());
-            _btnRgbApply = MkBtn(Loc.T("rgb_apply_kb"), 158, 212, 144, 34, (s, e) => ApplyRgbOnlyToKeyboard(), true);
-            _lblRgbStatus = MkAccentHdr("21 RGB modu + Tek Tuş Mod 19 + Donanım ayarları hazır.", 12, 256, 290, 34, 7.8f);
-            col1.Controls.AddRange(new Control[] { _btnRgbRead, _btnRgbApply, _lblRgbStatus });
+            _btnRgbRead = MkBtn("Klavyeden Oku", 10, 106, 138, 28, (s, e) => ReadRgbAndHwFromKeyboard());
+            _btnRgbApply = MkBtn("Dahili RGB Uygula", 156, 106, 138, 28, (s, e) => ApplyRgbOnlyToKeyboard(), true);
+            Tip(_btnRgbRead, "Klavyenin dahili RGB ve donanım ayarlarını okur.");
+            Tip(_btnRgbApply, "Eski dahili RGB modunu klavye hafızasına yazar (Canlı Hub RGB'yi kapatır).");
+            _lblRgbStatus = new Label { Visible = false };
+            col1.Controls.Add(_btnRgbRead); col1.Controls.Add(_btnRgbApply);
             p.Controls.Add(col1);
 
-            // Bottom Col 2: Color Palette & Per-Key Brush
-            var col2 = MkCard(346, 338, 266, 298);
-            col2.Controls.Add(MkAccentHdr("RENK PALETİ & TUŞ FIRÇASI", 12, 10, 240, 18, 8.5f));
-            _pnlBrushSwatch = new Panel { Location = new Point(12, 36), Size = new Size(54, 32), BackColor = _rgbColor, BorderStyle = BorderStyle.FixedSingle };
+            // Col 2: Color Palette & Per-Key Brush
+            var col2 = MkCard(334, 496, 266, 142);
+            col2.Controls.Add(MkAccentHdr("TEK TUŞ BOYAMA & PALET", 10, 8, 246, 16, 7.8f));
+            _pnlBrushSwatch = new Panel { Location = new Point(10, 28), Size = new Size(44, 24), BackColor = _rgbColor, BorderStyle = BorderStyle.FixedSingle };
             col2.Controls.Add(_pnlBrushSwatch);
-            col2.Controls.Add(MkBtn(Loc.T("rgb_custom_col"), 74, 36, 178, 32, (s, e) => {
-                using (var cd = new ColorDialog { Color = _rgbColor }) {
-                    if (cd.ShowDialog() == DialogResult.OK) SetActiveColor(cd.Color);
-                }
-            }));
+            var btnPickCol = MkBtn("Özel Renk...", 60, 27, 194, 26, (s, e) => {
+                using (var cd = new ColorDialog { Color = _rgbColor }) { if (cd.ShowDialog() == DialogResult.OK) SetActiveColor(cd.Color); }
+            });
+            Tip(btnPickCol, "İstediğiniz özel rengi seçip üstteki klavyede tuşları tek tek boyayabilirsiniz.");
+            col2.Controls.Add(btnPickCol);
             Color[] sws = {
                 Color.FromArgb(0,212,255), Color.FromArgb(234,86,48), Color.FromArgb(30,215,96), Color.White,
-                Color.FromArgb(255,140,0), Color.FromArgb(165,70,255), Color.FromArgb(255,225,0), Color.FromArgb(40,120,255),
-                Color.HotPink, Color.SpringGreen, Color.Crimson, Color.Black
+                Color.FromArgb(255,140,0), Color.FromArgb(165,70,255), Color.FromArgb(255,225,0), Color.Crimson
             };
             for (int i = 0; i < sws.Length; i++) {
                 Color c = sws[i];
-                var b = new Button { Location = new Point(12 + (i % 4) * 62, 82 + (i / 4) * 38), Size = new Size(54, 30), FlatStyle = FlatStyle.Flat, BackColor = c, Cursor = Cursors.Hand };
+                var b = new Button { Location = new Point(10 + (i % 4) * 62, 58 + (i / 4) * 22), Size = new Size(56, 19), FlatStyle = FlatStyle.Flat, BackColor = c, Cursor = Cursors.Hand };
                 b.FlatAppearance.BorderColor = Color.DimGray;
                 b.Click += (s, e) => SetActiveColor(c);
                 col2.Controls.Add(b);
             }
-            _btnRgbSavePerKey = MkBtn("💾 " + Loc.T("rgb_apply_perkey"), 12, 212, 242, 36, (s, e) => {
+            _btnRgbSavePerKey = MkBtn("Tek Tuş Haritasını Kaydet (Mod 19)", 10, 106, 246, 28, (s, e) => {
                 if (X68Ota.IsFlashing) return;
                 _ctx.Cfg.Save();
                 uint[] snap = (uint[])_ctx.Cfg.PerKeyColors.Clone();
-                _lblRgbStatus.Text = "Mod 19 klavyeye kaydediliyor...";
                 ThreadPool.QueueUserWorkItem(_ => {
                     bool ok = X68Hid.SavePerKeyRgbMode19(snap);
-                    if (IsHandleCreated && !IsDisposed) BeginInvoke((Action)(() => _lblRgbStatus.Text = ok ? "✓ Tek tuş RGB haritası klavyeye kaydedildi (Mod 19)!" : "✗ Klavyeye yazılamadı!"));
+                    if (IsHandleCreated && !IsDisposed) BeginInvoke((Action)(() => _lblLiveRgbLockHint.Text = ok ? "✓ Tek tuş RGB haritası klavyeye kaydedildi!" : "✗ Klavyeye yazılamadı!"));
                 });
             }, true);
+            Tip(_btnRgbSavePerKey, "Boyadığınız 68 tuşluk özel renk haritasını klavyeye kalıcı kaydeder (Mod 19).");
             col2.Controls.Add(_btnRgbSavePerKey);
-            col2.Controls.Add(new Label { Text = "Boyarken RAM'den canlı önizlenir (0 Flash aşınması); kalıcı kayıt için butona basın.", Location = new Point(12, 256), Size = new Size(242, 34), Font = new Font("Segoe UI", 7.6f), ForeColor = FgMuted });
             p.Controls.Add(col2);
 
-            // Bottom Col 3: Real Hardware Params64 Features (Independent from RGB Apply!)
-            var col3 = MkCard(626, 338, 264, 298);
-            col3.Controls.Add(MkAccentHdr(Loc.T("rgb_hw_settings"), 12, 10, 240, 18, 8.5f));
-            _chkHwWinLock = new CheckBox { Text = "Win Tuşu Kilidi (Params64[21])", Location = new Point(12, 38), Size = new Size(240, 22) };
-            _chkHwWasd    = new CheckBox { Text = "WASD ↔ Ok Tuşları Değiştir (P[19])", Location = new Point(12, 68), Size = new Size(240, 22) };
-            _chkHwNkro    = new CheckBox { Text = "Tam NKRO Modu / 6KRO (P[20])", Location = new Point(12, 98), Size = new Size(240, 22), Checked = true };
+            // Col 3: Real Hardware Params64 Features
+            var col3 = MkCard(612, 496, 278, 142);
+            col3.Controls.Add(MkAccentHdr("DONANIM AYARLARI (SENKRON)", 10, 8, 258, 16, 7.8f));
+            _chkHwWinLock = new CheckBox { Text = "Win Kilidi", Location = new Point(10, 28), Size = new Size(88, 20), Font = new Font("Segoe UI", 8.0f) };
+            _chkHwWasd    = new CheckBox { Text = "WASD↔Ok", Location = new Point(100, 28), Size = new Size(86, 20), Font = new Font("Segoe UI", 8.0f) };
+            _chkHwNkro    = new CheckBox { Text = "NKRO", Location = new Point(190, 28), Size = new Size(72, 20), Checked = true, Font = new Font("Segoe UI", 8.0f) };
+            Tip(_chkHwWinLock, "Windows tuşunu kilitler (oyunlarda yanlışlıkla basmayı önler).");
+            Tip(_chkHwWasd, "WASD ile yön tuşlarının yerini değiştirir.");
+            Tip(_chkHwNkro, "Aynı anda sınırsız tuş algılama (N-Key Rollover).");
             col3.Controls.AddRange(new Control[] { _chkHwWinLock, _chkHwWasd, _chkHwNkro });
 
-            col3.Controls.Add(new Label { Text = "OS Modu (P[27]):", Location = new Point(12, 134), Size = new Size(106, 20), ForeColor = FgMuted });
-            _cmbHwOs = MkCombo(122, 130, 130); _cmbHwOs.Items.AddRange(new object[] { "Windows (0x00)", "macOS (0xFF)" }); _cmbHwOs.SelectedIndex = 0;
+            col3.Controls.Add(new Label { Text = "OS Modu:", Location = new Point(10, 56), Size = new Size(64, 18), ForeColor = FgMuted, Font = new Font("Segoe UI", 8.0f) });
+            _cmbHwOs = MkCombo(78, 53, 188); _cmbHwOs.Items.AddRange(new object[] { "Windows", "macOS" }); _cmbHwOs.SelectedIndex = 0;
             col3.Controls.Add(_cmbHwOs);
 
-            col3.Controls.Add(new Label { Text = "Debounce (P[44]):", Location = new Point(12, 170), Size = new Size(106, 20), ForeColor = FgMuted });
-            _cmbHwDebounce = MkCombo(122, 166, 130);
-            _cmbHwDebounce.Items.AddRange(new object[] { "0 — En Hızlı (Espor)", "1 — Dengeli (+1 tick)", "2 — Kararlı (+2 tick)", "4 — Çift Tık Koruma" });
+            col3.Controls.Add(new Label { Text = "Debounce:", Location = new Point(10, 82), Size = new Size(64, 18), ForeColor = FgMuted, Font = new Font("Segoe UI", 8.0f) });
+            _cmbHwDebounce = MkCombo(78, 79, 188);
+            _cmbHwDebounce.Items.AddRange(new object[] { "0 — En Hızlı (Espor)", "1 — Dengeli", "2 — Kararlı", "4 — Çift Tık Koruma" });
             _cmbHwDebounce.SelectedIndex = 0;
+            Tip(_cmbHwDebounce, "Tuş tepki gecikmesi (düşük = daha hızlı, yüksek = çift basım önler).");
             col3.Controls.Add(_cmbHwDebounce);
 
-            col3.Controls.Add(MkBtn("Donanım Ayarlarını Uygula", 12, 212, 240, 36, (s, e) => ApplyHwOnlyToKeyboard()));
-            col3.Controls.Add(new Label { Text = "İpucu: BT/2.4G'ye geçerken USB kablosunu çıkarmadan anahtarı kaydırırsanız saat hiç sıfırlanmaz.", Location = new Point(12, 254), Size = new Size(240, 38), Font = new Font("Segoe UI", 7.4f), ForeColor = Color.FromArgb(145, 220, 180) });
+            var btnApplyHw = MkBtn("Donanım Ayarlarını Uygula", 10, 106, 256, 28, (s, e) => ApplyHwOnlyToKeyboard());
+            Tip(btnApplyHw, "Sadece donanım ayarlarını uygular; aktif RGB modunu bozmaz.");
+            col3.Controls.Add(btnApplyHw);
             p.Controls.Add(col3);
+
+            SyncLiveRgbLockUi();
             return p;
+        }
+
+        public void SyncLiveRgbControlsFromCfg() {
+            if (IsDisposed) return;
+            _suppressEvents = true;
+            try {
+                if (_cmbLiveRgb != null && _ctx.Cfg.LiveRgbMode >= 0 && _ctx.Cfg.LiveRgbMode < _cmbLiveRgb.Items.Count)
+                    _cmbLiveRgb.SelectedIndex = _ctx.Cfg.LiveRgbMode;
+                if (_trkLiveRgbSpeed != null) {
+                    int spd = Math.Max(1, Math.Min(5, _ctx.Cfg.LiveRgbSpeed));
+                    _trkLiveRgbSpeed.Value = spd;
+                    if (_lblLiveRgbSpeedV != null) _lblLiveRgbSpeedV.Text = "Hız:" + spd;
+                }
+                if (_trkLiveRgbBright != null) {
+                    int br = Math.Max(25, Math.Min(100, _ctx.Cfg.LiveRgbBrightnessPct));
+                    _trkLiveRgbBright.Value = br;
+                    if (_lblLiveRgbBrightV != null) _lblLiveRgbBrightV.Text = "%" + br;
+                }
+                foreach (var c in _liveRgbCards) c.Invalidate();
+            } finally {
+                _suppressEvents = false;
+            }
+        }
+
+        void SyncLiveRgbLockUi() {
+            bool liveOn = _ctx.Cfg.LiveRgbMode > 0;
+            bool hwRgbEnabled = !liveOn;
+            if (_cmbRgbMode != null) _cmbRgbMode.Enabled = hwRgbEnabled;
+            if (_cmbRgbDir != null) _cmbRgbDir.Enabled = hwRgbEnabled;
+            if (_trkRgbBright != null) _trkRgbBright.Enabled = hwRgbEnabled;
+            if (_trkRgbSpeed != null) _trkRgbSpeed.Enabled = hwRgbEnabled;
+            if (_chkRgbRainbow != null) _chkRgbRainbow.Enabled = hwRgbEnabled;
+            if (_btnRgbApply != null) _btnRgbApply.Enabled = hwRgbEnabled;
+            if (_btnRgbSavePerKey != null) _btnRgbSavePerKey.Enabled = hwRgbEnabled;
+            if (_lblLiveRgbLockHint != null) {
+                _lblLiveRgbLockHint.Text = liveOn
+                    ? "🔒 Ctrl+Alt+L: Işık Aç/Kapat • Fn+Ins: Mod • Fn+↑↓: Parlaklık • Fn+←→: Hız"
+                    : "● Canlı RGB kapalı — alttan 50 [YENİ] animasyondan birine tıklayın";
+                _lblLiveRgbLockHint.ForeColor = liveOn ? Color.LimeGreen : FgMuted;
+            }
+        }
+
+        void ApplyStaticPreviewFromSnapshot(byte[] d) {
+            if (_rgbKb == null) return;
+            if (_ctx.Cfg.LiveRgbMode > 0) return;
+            if (d == null) {
+                _rgbKb.PreviewRgbMode = 0; _rgbKb.Invalidate();
+                if (_dashKb != null) { _dashKb.PreviewRgbMode = 0; _dashKb.Invalidate(); }
+                return;
+            }
+            Color showCol = Color.FromArgb(d[6], d[7], d[8]);
+            int mode = d[1], br = Math.Min(4, (int)d[2]);
+            // Only show honest static base color on Dashboard (no fake rainbow animations!)
+            _rgbKb.PreviewRgbBright = br;
+            _rgbKb.PreviewStaticColor = showCol;
+            _rgbKb.PreviewRgbRainbow = false;
+            _rgbKb.PreviewRgbMode = (mode == 0 || br == 0) ? 0 : (mode == 19 ? 19 : 3);
+            _rgbKb.Invalidate();
+            if (_dashKb != null) {
+                _dashKb.PreviewRgbBright = br;
+                _dashKb.PreviewStaticColor = showCol;
+                _dashKb.PreviewRgbRainbow = false;
+                _dashKb.PreviewRgbMode = (mode == 0 || br == 0) ? 0 : (mode == 19 ? 19 : 3);
+                _dashKb.Invalidate();
+            }
+        }
+
+        public void SyncHwParamsToUi(byte[] d, bool syncFlags = true, bool syncRgb = true) {
+            if (d == null || IsDisposed || _suppressEvents) return;
+            _suppressEvents = true;
+            try {
+                if (syncFlags) {
+                    if (_chkHwWasd != null) _chkHwWasd.Checked = d[19] != 0;
+                    if (_chkHwNkro != null) _chkHwNkro.Checked = d[20] != 0;
+                    if (_chkHwWinLock != null) _chkHwWinLock.Checked = d[21] != 0;
+                    if (_cmbHwOs != null) _cmbHwOs.SelectedIndex = d[27] == 0 ? 0 : 1;
+                    if (_cmbHwDebounce != null) _cmbHwDebounce.SelectedIndex = d[44] >= 4 ? 3 : d[44] >= 2 ? 2 : d[44] >= 1 ? 1 : 0;
+                    if (_rgbKb != null) _rgbKb.WinLockLedOn = d[21] != 0;
+                    if (_dashKb != null) _dashKb.WinLockLedOn = d[21] != 0;
+                }
+
+                // Only sync built-in RGB controls when hardware RGB actually CHANGED and Live Hub RGB is OFF!
+                if (syncRgb && _ctx.Cfg.LiveRgbMode == 0) {
+                    if (_cmbRgbMode != null && d[1] < _cmbRgbMode.Items.Count) _cmbRgbMode.SelectedIndex = d[1];
+                    if (_trkRgbBright != null) _trkRgbBright.Value = Math.Min(4, (int)d[2]);
+                    if (_trkRgbSpeed != null) _trkRgbSpeed.Value = Math.Max(0, Math.Min(4, 4 - (int)d[3]));
+                    if (_cmbRgbDir != null) _cmbRgbDir.SelectedIndex = d[4] == 0 ? 0 : 1;
+                    if (_chkRgbRainbow != null) _chkRgbRainbow.Checked = d[5] != 0;
+                    ApplyStaticPreviewFromSnapshot(d);
+                }
+                if (_rgbKb != null) _rgbKb.Invalidate();
+                if (_dashKb != null) _dashKb.Invalidate();
+            } finally {
+                _suppressEvents = false;
+            }
         }
 
         void SetActiveColor(Color c) {
@@ -1665,14 +2213,14 @@ namespace VgnX68Hub {
             };
             sens.Controls.Add(_cmbGpuSrc);
 
-            // Friendly 1-Click Beginner Helper Bar (Visible when CPU temp needs helper or for easy setup!)
+            // Friendly 1-Click Beginner Helper Bar (Clear Ring0/Anti-cheat note + full button names!)
             _pnlCpuHelpBar = MkCard(14, 166, 844, 62);
             _pnlCpuHelpBar.Controls.Add(new Label {
-                Text = "💡 Herhangi bir PC'de (AMD/Intel/ASUS/MSI/HP/Lenovo) CPU sıcaklığı görünmüyorsa ücretsiz LibreHardwareMonitor veya HWiNFO64 (Shared Memory) açmanız yeterlidir — uygulama otomatik tanır.",
-                Location = new Point(10, 6), Size = new Size(540, 48), Font = new Font("Segoe UI", 8.0f), ForeColor = Color.FromArgb(220, 232, 248)
+                Text = "💡 Windows, çekirdek sürücüsü (Ring0) olmadan CPU sıcaklığını vermez. Anti-cheat güvenliği için sürücü gömülmez; isteğe bağlı ücretsiz LibreHardwareMonitor veya HWiNFO64 (Shared Memory) açmanız yeterlidir.",
+                Location = new Point(10, 6), Size = new Size(510, 50), Font = new Font("Segoe UI", 7.8f), ForeColor = Color.FromArgb(220, 232, 248)
             });
-            _pnlCpuHelpBar.Controls.Add(MkBtn("⬇ LibreHardwareMonitor", 560, 14, 148, 32, (s, e) => { try { Process.Start(new ProcessStartInfo("https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases") { UseShellExecute = true }); } catch { } }));
-            _pnlCpuHelpBar.Controls.Add(MkBtn("⬇ HWiNFO64", 716, 14, 118, 32, (s, e) => { try { Process.Start(new ProcessStartInfo("https://www.hwinfo.com/download/") { UseShellExecute = true }); } catch { } }));
+            _pnlCpuHelpBar.Controls.Add(MkBtn("⬇ LibreHardwareMonitor", 528, 14, 186, 32, (s, e) => { try { Process.Start(new ProcessStartInfo("https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases") { UseShellExecute = true }); } catch { } }));
+            _pnlCpuHelpBar.Controls.Add(MkBtn("⬇ HWiNFO64", 722, 14, 112, 32, (s, e) => { try { Process.Start(new ProcessStartInfo("https://www.hwinfo.com/download/") { UseShellExecute = true }); } catch { } }));
             sens.Controls.Add(_pnlCpuHelpBar);
 
             // Hidden-by-default Advanced Raw Sensor Drawer (Click any row to select it directly!)
@@ -1741,44 +2289,163 @@ namespace VgnX68Hub {
             var tl = MkCard(450, 294, 440, 342);
             tl.Controls.Add(MkAccentHdr(Loc.T("tools_title"), 14, 12, 410, 18, 8.6f));
 
-            tl.Controls.Add(new Label { Text = "Pomodoro (dk):", Location = new Point(14, 42), Size = new Size(92, 20) });
-            _numPomo = new NumericUpDown { Location = new Point(110, 39), Width = 54, Minimum = 1, Maximum = 120, Value = _ctx.Cfg.PomodoroMinutes, BackColor = BgInput, ForeColor = FgText };
-            _numPomo.ValueChanged += (s, e) => { _ctx.Cfg.PomodoroMinutes = (int)_numPomo.Value; _ctx.Cfg.Save(); _ctx.ApplyConfigToState(); };
-            _lblPomoLive = new Label { Text = "25:00", Location = new Point(172, 41), Size = new Size(76, 20), Font = new Font("Consolas", 10f, FontStyle.Bold), ForeColor = Color.White };
-            tl.Controls.Add(_numPomo); tl.Controls.Add(_lblPomoLive);
-            tl.Controls.Add(MkBtn("Başlat/Dur", 252, 36, 92, 28, (s, e) => _ctx.PomoToggle()));
-            tl.Controls.Add(MkBtn("Sıfırla", 350, 36, 76, 28, (s, e) => _ctx.PomoReset()));
+            // Compact Pomodoro Tab Pointer Banner (Full Pomodoro Studio moved to its own top-level tab!)
+            tl.Controls.Add(MkBtn("🍅 Pomodoro & Odak Sekmesini Aç →", 14, 38, 412, 34, (s, e) => SwitchPage(3), true));
+            tl.Controls.Add(new Label { Text = "Görev listesi, günlük hedef, göz molası ve tüm kısayollar yeni Pomodoro sekmesinde.", Location = new Point(14, 78), Size = new Size(412, 18), ForeColor = FgMuted, Font = new Font("Segoe UI", 7.8f) });
 
-            _lblSwLive = new Label { Text = "Kronometre: 00:00.0", Location = new Point(14, 78), Size = new Size(194, 20), Font = new Font("Consolas", 9.5f, FontStyle.Bold), ForeColor = Color.Cyan };
+            _lblSwLive = new Label { Text = "Kronometre: 00:00.0", Location = new Point(14, 112), Size = new Size(194, 20), Font = new Font("Consolas", 9.5f, FontStyle.Bold), ForeColor = Color.Cyan };
             tl.Controls.Add(_lblSwLive);
-            _btnSwToggle = MkBtn("Başlat", 214, 73, 68, 28, (s, e) => _ctx.SwToggle());
+            _btnSwToggle = MkBtn("Başlat", 214, 108, 68, 28, (s, e) => _ctx.SwToggle());
             tl.Controls.Add(_btnSwToggle);
-            tl.Controls.Add(MkBtn("Tur", 288, 73, 62, 28, (s, e) => _ctx.SwLap()));
-            tl.Controls.Add(MkBtn("Sıfırla", 356, 73, 70, 28, (s, e) => _ctx.SwReset()));
+            tl.Controls.Add(MkBtn("Tur", 288, 108, 62, 28, (s, e) => _ctx.SwLap()));
+            tl.Controls.Add(MkBtn("Sıfırla", 356, 108, 70, 28, (s, e) => _ctx.SwReset()));
 
-            tl.Controls.Add(new Label { Text = "Yapışkan Not:", Location = new Point(14, 118), Size = new Size(96, 20), ForeColor = FgMuted });
-            _txtNote = MkText(114, 115, 312, _ctx.Cfg.StickyNote); tl.Controls.Add(_txtNote);
+            tl.Controls.Add(new Label { Text = "Yapışkan Not:", Location = new Point(14, 152), Size = new Size(96, 20), ForeColor = FgMuted });
+            _txtNote = MkText(114, 149, 312, _ctx.Cfg.StickyNote); tl.Controls.Add(_txtNote);
 
-            tl.Controls.Add(new Label { Text = "Geri Sayım:", Location = new Point(14, 154), Size = new Size(96, 20), ForeColor = FgMuted });
-            _txtCdLabel = MkText(114, 151, 146, _ctx.Cfg.CountdownLabel);
+            tl.Controls.Add(new Label { Text = "Geri Sayım:", Location = new Point(14, 188), Size = new Size(96, 20), ForeColor = FgMuted });
+            _txtCdLabel = MkText(114, 185, 146, _ctx.Cfg.CountdownLabel);
             DateTime cdDt; if (!DateTime.TryParseExact(_ctx.Cfg.CountdownDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out cdDt)) cdDt = DateTime.Now.AddDays(30);
-            _dtpCd = new DateTimePicker { Location = new Point(268, 150), Width = 158, Format = DateTimePickerFormat.Short, Value = cdDt };
+            _dtpCd = new DateTimePicker { Location = new Point(268, 184), Width = 158, Format = DateTimePickerFormat.Short, Value = cdDt };
             tl.Controls.Add(_txtCdLabel); tl.Controls.Add(_dtpCd);
 
-            tl.Controls.Add(new Label { Text = "Motivasyon Sözü:", Location = new Point(14, 190), Size = new Size(96, 20), ForeColor = FgMuted });
-            _txtQuote = MkText(114, 187, 312, _ctx.Cfg.QuoteText); tl.Controls.Add(_txtQuote);
+            tl.Controls.Add(new Label { Text = "Motivasyon Sözü:", Location = new Point(14, 224), Size = new Size(96, 20), ForeColor = FgMuted });
+            _txtQuote = MkText(114, 221, 312, _ctx.Cfg.QuoteText); tl.Controls.Add(_txtQuote);
 
-            tl.Controls.Add(MkBtn("💾 NOT / GERİ SAYIM / SÖZ KAYDET", 14, 232, 412, 36, (s, e) => {
+            tl.Controls.Add(MkBtn("💾 NOT / GERİ SAYIM / SÖZ KAYDET", 14, 260, 412, 36, (s, e) => {
                 _ctx.Cfg.StickyNote = _txtNote.Text.Trim(); _ctx.Cfg.CountdownLabel = _txtCdLabel.Text.Trim();
                 _ctx.Cfg.CountdownDate = _dtpCd.Value.ToString("yyyy-MM-dd"); _ctx.Cfg.QuoteText = _txtQuote.Text.Trim();
                 _ctx.Cfg.Save(); _ctx.ApplyConfigToState(); _lblToolsStatus.Text = "✓ Kaydedildi ve P01–P06 ekranlarına uygulandı!";
             }, true));
-            _lblToolsStatus = new Label { Text = "P01–P06 ve kombine ekranlarla canlı senkronize çalışır.", Location = new Point(14, 282), Size = new Size(412, 36), Font = new Font("Segoe UI", 8.2f), ForeColor = Color.LimeGreen };
+            _lblToolsStatus = new Label { Text = "P01–P06 ve kombine ekranlarla canlı senkronize çalışır.", Location = new Point(14, 304), Size = new Size(412, 28), Font = new Font("Segoe UI", 8f), ForeColor = Color.LimeGreen };
             tl.Controls.Add(_lblToolsStatus);
             p.Controls.Add(tl);
 
             RefreshSensorPickerList();
             return p;
+        }
+
+        // ==================== PAGE 3: DEDICATED POMODORO & FOCUS STUDIO ====================
+        Panel BuildPomodoroPage() {
+            var p = new Panel { BackColor = BgCanvas };
+
+            // Left Hero Timer & Controls Card
+            var hero = MkCard(18, 18, 490, 616);
+            hero.Controls.Add(MkAccentHdr("◉ POMODORO & DERİN ODAK STÜDYOSU", 18, 14, 450, 20, 9.5f));
+            _lblPomoPhaseBadge = new Label { Text = "ODAKLAN", Location = new Point(18, 48), Size = new Size(454, 28), TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Segoe UI", 11f, FontStyle.Bold), ForeColor = Color.Coral, BackColor = Color.FromArgb(30, 38, 56) };
+            hero.Controls.Add(_lblPomoPhaseBadge);
+
+            _lblPomoLive = new Label { Text = "25:00", Location = new Point(18, 86), Size = new Size(454, 92), TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Consolas", 48f, FontStyle.Bold), ForeColor = Color.White };
+            hero.Controls.Add(_lblPomoLive);
+
+            _lblPomoGoalStatus = new Label { Text = "Bugün: 0 / 8 Tur (0 dk)", Location = new Point(18, 184), Size = new Size(454, 24), TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Segoe UI", 9.2f, FontStyle.Bold), ForeColor = Color.LimeGreen };
+            hero.Controls.Add(_lblPomoGoalStatus);
+
+            _btnPomoToggle = MkBtn("▶ BAŞLAT", 18, 224, 222, 46, (s, e) => _ctx.PomoToggle(), true);
+            _btnPomoToggle.Font = new Font("Segoe UI", 10.5f, FontStyle.Bold);
+            hero.Controls.Add(_btnPomoToggle);
+            hero.Controls.Add(MkBtn("▶ Başlat + P01 Ekranı", 250, 224, 222, 46, (s, e) => _ctx.PomoStartWithScreen()));
+            hero.Controls.Add(MkBtn("» Atla (Odak/Mola)", 18, 282, 146, 36, (s, e) => _ctx.PomoSkip()));
+            hero.Controls.Add(MkBtn("+5 Dk Ekle", 172, 282, 146, 36, (s, e) => _ctx.PomoAddMinutes(5)));
+            hero.Controls.Add(MkBtn("↺ Sıfırla", 326, 282, 146, 36, (s, e) => _ctx.PomoReset()));
+            hero.Controls.Add(MkBtn("▣ P01 Ekranına Geç / Dön", 18, 328, 454, 34, (s, e) => _ctx.PomoJumpToScreen()));
+
+            // Presets
+            hero.Controls.Add(new Label { Text = "Hızlı Hazır Modlar:", Location = new Point(18, 378), Size = new Size(200, 18), ForeColor = FgMuted, Font = new Font("Segoe UI", 8.5f, FontStyle.Bold) });
+            hero.Controls.Add(MkBtn("15 / 3 dk", 18, 400, 108, 32, (s, e) => _ctx.PomoApplyPreset(15, 3, 10)));
+            hero.Controls.Add(MkBtn("25 / 5 dk", 133, 400, 108, 32, (s, e) => _ctx.PomoApplyPreset(25, 5, 15)));
+            hero.Controls.Add(MkBtn("50 / 10 dk", 248, 400, 108, 32, (s, e) => _ctx.PomoApplyPreset(50, 10, 20)));
+            hero.Controls.Add(MkBtn("90 / 20 dk", 363, 400, 109, 32, (s, e) => _ctx.PomoApplyPreset(90, 20, 30)));
+
+            // Duration Inputs
+            hero.Controls.Add(new Label { Text = "Odak (dk)", Location = new Point(18, 448), Size = new Size(100, 18), ForeColor = FgMuted, Font = new Font("Segoe UI", 8f) });
+            _numPomo = new NumericUpDown { Location = new Point(18, 468), Width = 96, Minimum = 1, Maximum = 120, Value = _ctx.Cfg.PomodoroMinutes, BackColor = BgInput, ForeColor = FgText };
+            _numPomo.ValueChanged += (s, e) => { if (!_suppressEvents) { _ctx.Cfg.PomodoroMinutes = (int)_numPomo.Value; _ctx.Cfg.Save(); _ctx.ApplyConfigToState(); } };
+            hero.Controls.Add(new Label { Text = "Kısa Mola (dk)", Location = new Point(133, 448), Size = new Size(100, 18), ForeColor = FgMuted, Font = new Font("Segoe UI", 8f) });
+            _numPomoBrk = new NumericUpDown { Location = new Point(133, 468), Width = 96, Minimum = 1, Maximum = 60, Value = _ctx.Cfg.PomodoroBreakMinutes, BackColor = BgInput, ForeColor = FgText };
+            _numPomoBrk.ValueChanged += (s, e) => { if (!_suppressEvents) { _ctx.Cfg.PomodoroBreakMinutes = (int)_numPomoBrk.Value; _ctx.Cfg.Save(); } };
+            hero.Controls.Add(new Label { Text = "Uzun Mola (dk)", Location = new Point(248, 448), Size = new Size(100, 18), ForeColor = FgMuted, Font = new Font("Segoe UI", 8f) });
+            _numPomoLong = new NumericUpDown { Location = new Point(248, 468), Width = 96, Minimum = 1, Maximum = 60, Value = _ctx.Cfg.PomodoroLongBreakMinutes, BackColor = BgInput, ForeColor = FgText };
+            _numPomoLong.ValueChanged += (s, e) => { if (!_suppressEvents) { _ctx.Cfg.PomodoroLongBreakMinutes = (int)_numPomoLong.Value; _ctx.Cfg.Save(); } };
+            hero.Controls.Add(new Label { Text = "Günlük Hedef", Location = new Point(363, 448), Size = new Size(100, 18), ForeColor = FgMuted, Font = new Font("Segoe UI", 8f) });
+            _numPomoGoal = new NumericUpDown { Location = new Point(363, 468), Width = 96, Minimum = 1, Maximum = 24, Value = _ctx.Cfg.PomodoroDailyGoal, BackColor = BgInput, ForeColor = FgText };
+            _numPomoGoal.ValueChanged += (s, e) => { if (!_suppressEvents) { _ctx.Cfg.PomodoroDailyGoal = (int)_numPomoGoal.Value; _ctx.Cfg.Save(); } };
+            hero.Controls.AddRange(new Control[] { _numPomo, _numPomoBrk, _numPomoLong, _numPomoGoal });
+
+            // Extra Study Options
+            _chkPomoAuto = new CheckBox { Text = "Otomatik Sonraki Faza Geç", Checked = _ctx.Cfg.PomodoroAutoStartNext, Location = new Point(18, 514), Size = new Size(220, 22), ForeColor = FgText };
+            _chkPomoAuto.CheckedChanged += (s, e) => { _ctx.Cfg.PomodoroAutoStartNext = _chkPomoAuto.Checked; _ctx.Cfg.Save(); };
+            _chkPomoSound = new CheckBox { Text = "Faz Bitiminde Sesli Uyarı", Checked = _ctx.Cfg.PomodoroSound, Location = new Point(248, 514), Size = new Size(220, 22), ForeColor = FgText };
+            _chkPomoSound.CheckedChanged += (s, e) => { _ctx.Cfg.PomodoroSound = _chkPomoSound.Checked; _ctx.Cfg.Save(); };
+            _chkEyeBreak = new CheckBox { Text = "20-20-20 Göz Molası Hatırlatıcı (Her 20 dk Toast)", Checked = _ctx.Cfg.EyeBreakReminder, Location = new Point(18, 544), Size = new Size(440, 22), ForeColor = Color.Cyan };
+            _chkEyeBreak.CheckedChanged += (s, e) => { _ctx.Cfg.EyeBreakReminder = _chkEyeBreak.Checked; _ctx.Cfg.Save(); };
+            hero.Controls.AddRange(new Control[] { _chkPomoAuto, _chkPomoSound, _chkEyeBreak });
+
+            hero.Controls.Add(MkBtn("Günlük Sayacı Sıfırla", 18, 574, 454, 30, (s, e) => { _ctx.Cfg.PomodoroTodayDone = 0; _ctx.Cfg.PomodoroTodayDate = DateTime.Now.ToString("yyyy-MM-dd"); _ctx.Cfg.Save(); }));
+            p.Controls.Add(hero);
+
+            // Top Right Card: Clear Global Shortcuts Cheat-Sheet (Always visible!)
+            var sc = MkCard(522, 18, 368, 224);
+            sc.Controls.Add(MkAccentHdr("⌨ GLOBAL KISAYOLLAR (UYGULAMA ARKADAYKEN)", 14, 12, 340, 18, 8.2f));
+            string[] keys = { "Ctrl + Alt + P", "Ctrl + Alt + Shift + P", "Ctrl + Alt + Shift + S", "Ctrl + Alt + Shift + A", "Ctrl + Alt + Shift + R" };
+            string[] descs = { "Başlat / Duraklat", "P01 Ekranına Geç / Dön", "Sonraki Faza Atla (Odak/Mola)", "+5 Dakika Ekle", "Sayacı Sıfırla" };
+            for (int i = 0; i < keys.Length; i++) {
+                int y = 42 + i * 34;
+                sc.Controls.Add(new Label { Text = keys[i], Location = new Point(14, y), Size = new Size(156, 24), Font = new Font("Consolas", 8.2f, FontStyle.Bold), ForeColor = Color.Gold, BackColor = Color.FromArgb(26, 34, 52), TextAlign = ContentAlignment.MiddleCenter });
+                sc.Controls.Add(new Label { Text = descs[i], Location = new Point(178, y + 3), Size = new Size(178, 20), Font = new Font("Segoe UI", 8.2f), ForeColor = FgText });
+            }
+            p.Controls.Add(sc);
+
+            // Bottom Right Card: Quick Focus Task List (Persisted in config_v4.ini!)
+            var tk = MkCard(522, 256, 368, 378);
+            tk.Controls.Add(MkAccentHdr("✓ HIZLI ODAK GÖREV LİSTESİ (TO-DO)", 14, 12, 340, 18, 8.5f));
+            _txtNewTask = MkText(14, 40, 260, "");
+            _txtNewTask.HandleCreated += (s, e) => { try { SendMessage(_txtNewTask.Handle, EM_SETCUEBANNER, (IntPtr)1, "Yeni görev yaz ve Enter'a bas..."); } catch { } };
+            Action addTask = () => {
+                string t = _txtNewTask.Text.Trim();
+                if (t.Length == 0) return;
+                _ctx.Cfg.FocusTasks.Add(t);
+                _lstFocusTasks.Items.Add(t, false);
+                _txtNewTask.Text = "";
+                _ctx.Cfg.Save();
+            };
+            _txtNewTask.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; addTask(); } };
+            tk.Controls.Add(_txtNewTask);
+            tk.Controls.Add(MkBtn("Ekle", 282, 38, 72, 26, (s, e) => addTask(), true));
+
+            _lstFocusTasks = new CheckedListBox { Location = new Point(14, 76), Size = new Size(340, 242), BackColor = BgInput, ForeColor = FgText, BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 9.0f), CheckOnClick = true };
+            foreach (var item in _ctx.Cfg.FocusTasks) _lstFocusTasks.Items.Add(item, false);
+            tk.Controls.Add(_lstFocusTasks);
+
+            tk.Controls.Add(MkBtn("Seçili Sil", 14, 328, 164, 34, (s, e) => {
+                if (_lstFocusTasks.SelectedIndex < 0) return;
+                int si = _lstFocusTasks.SelectedIndex;
+                _lstFocusTasks.Items.RemoveAt(si);
+                if (si < _ctx.Cfg.FocusTasks.Count) _ctx.Cfg.FocusTasks.RemoveAt(si);
+                _ctx.Cfg.Save();
+            }));
+            tk.Controls.Add(MkBtn("Tamamlananları Temizle", 188, 328, 166, 34, (s, e) => {
+                for (int i = _lstFocusTasks.Items.Count - 1; i >= 0; i--) {
+                    if (_lstFocusTasks.GetItemChecked(i)) {
+                        _lstFocusTasks.Items.RemoveAt(i);
+                        if (i < _ctx.Cfg.FocusTasks.Count) _ctx.Cfg.FocusTasks.RemoveAt(i);
+                    }
+                }
+                _ctx.Cfg.Save();
+            }));
+            p.Controls.Add(tk);
+
+            return p;
+        }
+
+        public void SyncPomoControlsFromConfig() {
+            if (_numPomo == null) return;
+            _suppressEvents = true;
+            _numPomo.Value = Math.Max(_numPomo.Minimum, Math.Min(_numPomo.Maximum, _ctx.Cfg.PomodoroMinutes));
+            if (_numPomoBrk != null) _numPomoBrk.Value = Math.Max(_numPomoBrk.Minimum, Math.Min(_numPomoBrk.Maximum, _ctx.Cfg.PomodoroBreakMinutes));
+            if (_numPomoLong != null) _numPomoLong.Value = Math.Max(_numPomoLong.Minimum, Math.Min(_numPomoLong.Maximum, _ctx.Cfg.PomodoroLongBreakMinutes));
+            if (_numPomoGoal != null) _numPomoGoal.Value = Math.Max(_numPomoGoal.Minimum, Math.Min(_numPomoGoal.Maximum, _ctx.Cfg.PomodoroDailyGoal));
+            _suppressEvents = false;
         }
 
         void RefreshSensorPickerList() {
@@ -1986,18 +2653,18 @@ namespace VgnX68Hub {
 
             // Right Bottom: About & Author & GitHub
             var abt = MkCard(566, 340, 324, 296);
-            abt.Controls.Add(MkAccentHdr("VGN X68 HUB v4.2 PRO", 16, 14, 292, 24, 12f));
+            abt.Controls.Add(MkAccentHdr("VGN X68 HUB v4.3 PRO", 16, 14, 292, 24, 12f));
             abt.Controls.Add(new Label {
-                Text = "• 160 Benzersiz Ekran (17 Kategori)\n• 21 Canlı Hub RGB Modu (+ Tuş Dalgası Ripple!)\n• Çakışmasız Win/Mac & WinLock Durum Şeridi\n• Gerçek VGN X68 Retro / Obsidian / Polar Görünüm\n• Firmware v13: Sadece OSD + RLE16 + Saat Koruması\n• Evrensel Tak-Çalıştır PC Sensörleri + Canlı Toast\n• Açık Kaynak (MIT) • 0 Harici DLL",
-                Location = new Point(16, 44), Size = new Size(292, 134), Font = new Font("Segoe UI", 8.3f), ForeColor = FgText
+                Text = "• 255 Ekran (17×15) • 50 [YENİ] Canlı Hub RGB\n• Yatay Stüdyo + Pomodoro & Odak Sekmesi\n• Ctrl+Alt+L: Canlı RGB Aç/Kapat • Fn+Ins/Oklar\n• Bilinen Notlar:\n  - Fn+Del Params64'te yer almaz (Ctrl+Alt+L kullanın)\n  - CPU sıcaklığı: Ring0 yok (LHM / HWiNFO64 isteğe bağlı)\n  - Ping: 1.1.1.1 (Cloudflare DNS) • Setup imzasızdır",
+                Location = new Point(16, 42), Size = new Size(292, 140), Font = MkFont(7.6f), ForeColor = FgText, UseMnemonic = false
             });
             abt.Controls.Add(new Label { Text = "Geliştirici / Creator:  ◆ " + HubConfig.AuthorName, Location = new Point(16, 186), Size = new Size(292, 22), Font = new Font("Segoe UI", 9.0f, FontStyle.Bold), ForeColor = Color.White });
-            abt.Controls.Add(MkBtn("🌐 " + Loc.T("open_github"), 16, 216, 292, 38, (s, e) => { try { Process.Start(new ProcessStartInfo(HubConfig.GithubUrl) { UseShellExecute = true }); } catch { } }, true));
+            abt.Controls.Add(MkBtn("► " + Loc.T("open_github"), 16, 216, 292, 38, (s, e) => { try { Process.Start(new ProcessStartInfo(HubConfig.GithubUrl) { UseShellExecute = true }); } catch { } }, true));
             abt.Controls.Add(new Label { Text = HubConfig.GithubUrl, Location = new Point(16, 262), Size = new Size(292, 20), Font = new Font("Consolas", 7.8f), ForeColor = FgMuted, TextAlign = ContentAlignment.MiddleCenter });
             p.Controls.Add(abt);
 
             _cmbFwPreset.SelectedIndex = 0;
-            if (_activePage == 5) RefreshInstalledFw();
+            if (_activePage == 6) RefreshInstalledFw();
             return p;
         }
 
@@ -2086,42 +2753,111 @@ namespace VgnX68Hub {
             });
         }
 
-        // ==================== SCREEN LIST HELPERS & LIVE UI REFRESH ====================
-        void StepVisibleList(int delta) { if (_lstScreens.Items.Count == 0) return; int i = _lstScreens.SelectedIndex; _lstScreens.SelectedIndex = (i < 0 ? 0 : (i + delta + _lstScreens.Items.Count) % _lstScreens.Items.Count); }
-        void PickRandomScreen() { if (_lstScreens.Items.Count <= 1) return; int c = _lstScreens.SelectedIndex, p = c; for (int t = 0; t < 10 && p == c; t++) p = _rng.Next(_lstScreens.Items.Count); _lstScreens.SelectedIndex = p; }
+        // ==================== VISUAL GALLERY HELPERS & LIVE UI REFRESH ====================
+        Bitmap GetOrRenderThumb(int screenId) {
+            Bitmap cached;
+            if (_thumbCache.TryGetValue(screenId, out cached)) return cached;
+            var bmp = new Bitmap(160, 96);
+            var st = new LiveState {
+                CpuModel = "i5", GpuModel = "RTX", CpuTemp = 62, CpuUsage = 38, CpuFreqGhz = 3.8,
+                GpuTemp = 56, GpuTempOk = true, GpuUsage = 45, GpuOk = true, GpuPowerW = 48, GpuPowerOk = true,
+                GpuVramUsedGb = 2.4, GpuVramTotalGb = 6.0, RamPct = 58, RamUsedGb = 9.3, RamTotalGb = 16.0,
+                DiskUsedPct = 62, DiskFreeGb = 190, WeatherLoaded = true, WeatherTempC = 19, WeatherFeelsLikeC = 18,
+                WeatherHumidityPct = 52, WeatherWindKmh = 14, WeatherCode = 2, WeatherDesc = "Az Bulutlu", WeatherCity = "Gaziantep",
+                PingMs = 24, Wpm = 64, PeakWpm = 92, DailyKeys = 4120,
+                MediaPlaying = true, MediaApp = "Spotify", MediaTitle = "Midnight City", MediaArtist = "M83", MediaProgressPct = 60,
+                ShowStatusBar = true, StatusBarTop = false, IsConnected = true, IsWireless24G = true, KbBatteryPct = 86, FrameCount = 14
+            };
+            LiveRenderers.Render(screenId, st, bmp);
+            var thumb = new Bitmap(114, 68);
+            using (var g = Graphics.FromImage(thumb)) {
+                g.InterpolationMode = InterpolationMode.NearestNeighbor;
+                g.PixelOffsetMode = PixelOffsetMode.Half;
+                g.DrawImage(bmp, 0, 0, 114, 68);
+            }
+            bmp.Dispose();
+            _thumbCache[screenId] = thumb;
+            return thumb;
+        }
+
+        void StepVisibleList(int delta) {
+            if (_visibleDefs.Count == 0) return;
+            int cur = _visibleDefs.FindIndex(d => d.Id == _ctx.Cfg.ActiveMode);
+            int next = (cur < 0 ? 0 : (cur + delta + _visibleDefs.Count) % _visibleDefs.Count);
+            var def = _visibleDefs[next];
+            _ctx.SelectScreen(def.Id);
+            UpdateSelectedFeatureAndFav(def);
+        }
+        void PickRandomScreen() {
+            if (_visibleDefs.Count <= 1) return;
+            var def = _visibleDefs[_rng.Next(_visibleDefs.Count)];
+            _ctx.SelectScreen(def.Id);
+            UpdateSelectedFeatureAndFav(def);
+        }
         void UpdateSelectedFeatureAndFav(ScreenDef def) {
-            _lblScreenFeat.Text = def.Features;
+            if (def == null) return;
+            _selectedDef = def;
+            _lblScreenFeat.Text = def.Code + " • " + (Loc.Current == AppLang.TR ? def.NameTr : def.NameEn) + "\n" + def.Features;
             bool fav = _ctx.Cfg.Favorites.Contains(def.Id);
             _btnFavToggle.Text = fav ? Loc.T("scr_fav_rem") : Loc.T("scr_fav_add");
             _btnFavToggle.ForeColor = fav ? Color.Gold : Color.White;
+            foreach (var kv in _galleryCards) kv.Value.Invalidate();
         }
         void ToggleSelectedFavorite() {
-            var def = _lstScreens.SelectedItem as ScreenDef; if (def == null) return;
+            var def = _selectedDef ?? LiveRenderers.FindById(_ctx.Cfg.ActiveMode);
+            if (def == null) return;
             if (_ctx.Cfg.Favorites.Contains(def.Id)) _ctx.Cfg.Favorites.Remove(def.Id); else _ctx.Cfg.Favorites.Add(def.Id);
             _ctx.Cfg.Save(); UpdateSelectedFeatureAndFav(def);
             if (_cmbCat.SelectedIndex == 1) PopulateScreenList();
         }
         public void SyncSelectedScreen() {
-            _suppressEvents = true;
-            for (int i = 0; i < _lstScreens.Items.Count; i++) if (((ScreenDef)_lstScreens.Items[i]).Id == _ctx.Cfg.ActiveMode) { _lstScreens.SelectedIndex = i; UpdateSelectedFeatureAndFav((ScreenDef)_lstScreens.Items[i]); break; }
-            _suppressEvents = false;
+            var def = LiveRenderers.FindById(_ctx.Cfg.ActiveMode);
+            UpdateSelectedFeatureAndFav(def);
+            Panel card;
+            if (_galleryCards.TryGetValue(def.Id, out card) && _pnlGallery != null) {
+                try { _pnlGallery.ScrollControlIntoView(card); } catch { }
+            }
         }
         void PopulateScreenList() {
+            if (_pnlGallery == null) return;
             int ci = Math.Max(0, _cmbCat.SelectedIndex);
             string catKey = LiveRenderers.CategoryKeys[ci];
             string q = (_txtSearch.Text ?? "").Trim();
-            _suppressEvents = true;
-            _lstScreens.BeginUpdate(); _lstScreens.Items.Clear(); int sel = -1;
+            _pnlGallery.SuspendLayout();
+            foreach (Control old in _pnlGallery.Controls) old.Dispose();
+            _pnlGallery.Controls.Clear();
+            _galleryCards.Clear();
+            _visibleDefs.Clear();
+
+            ScreenDef firstSel = null;
             foreach (var sd in LiveRenderers.Screens) {
                 bool match = (catKey == "cat_all") || (catKey == "cat_fav" && _ctx.Cfg.Favorites.Contains(sd.Id)) || (sd.CatKey == catKey) || (sd.SecCatKey == catKey);
                 if (!match) continue;
                 if (q.Length > 0 && sd.DisplayName.IndexOf(q, StringComparison.OrdinalIgnoreCase) < 0 && sd.Features.IndexOf(q, StringComparison.OrdinalIgnoreCase) < 0 && sd.NameEn.IndexOf(q, StringComparison.OrdinalIgnoreCase) < 0) continue;
-                int i = _lstScreens.Items.Add(sd); if (sd.Id == _ctx.Cfg.ActiveMode) sel = i;
+                _visibleDefs.Add(sd);
+                if (sd.Id == _ctx.Cfg.ActiveMode) firstSel = sd;
+
+                var localDef = sd;
+                var card = new Panel { Size = new Size(124, 94), Margin = new Padding(3), BackColor = BgCard, Cursor = Cursors.Hand };
+                var pic = new PictureBox { Location = new Point(5, 4), Size = new Size(114, 68), Image = GetOrRenderThumb(sd.Id), SizeMode = PictureBoxSizeMode.StretchImage, Cursor = Cursors.Hand };
+                bool isFav = _ctx.Cfg.Favorites.Contains(sd.Id);
+                string nm = (isFav ? "★ " : "") + sd.Code + " " + (Loc.Current == AppLang.TR ? sd.NameTr : sd.NameEn);
+                if (nm.Length > 18) nm = nm.Substring(0, 17) + "…";
+                var lbl = new Label { Text = nm, Location = new Point(4, 74), Size = new Size(116, 16), Font = new Font("Segoe UI", 6.8f, FontStyle.Bold), ForeColor = isFav ? Color.Gold : FgText, TextAlign = ContentAlignment.MiddleCenter, Cursor = Cursors.Hand };
+                EventHandler onClick = (s2, e2) => { _ctx.SelectScreen(localDef.Id); UpdateSelectedFeatureAndFav(localDef); };
+                card.Click += onClick; pic.Click += onClick; lbl.Click += onClick;
+                card.Paint += (s2, e2) => {
+                    bool sel = (localDef.Id == _ctx.Cfg.ActiveMode);
+                    using (var pen = new Pen(sel ? Accent : Border, sel ? 2.2f : 1f))
+                        e2.Graphics.DrawRectangle(pen, sel ? 1 : 0, sel ? 1 : 0, card.Width - (sel ? 3 : 1), card.Height - (sel ? 3 : 1));
+                };
+                card.Controls.Add(pic); card.Controls.Add(lbl);
+                _galleryCards[sd.Id] = card;
+                _pnlGallery.Controls.Add(card);
             }
-            _lstScreens.EndUpdate();
-            if (sel >= 0) { _lstScreens.SelectedIndex = sel; UpdateSelectedFeatureAndFav((ScreenDef)_lstScreens.Items[sel]); }
-            else if (_lstScreens.Items.Count > 0) UpdateSelectedFeatureAndFav((ScreenDef)_lstScreens.Items[0]);
-            _suppressEvents = false;
+            _pnlGallery.ResumeLayout(true);
+            if (firstSel != null) UpdateSelectedFeatureAndFav(firstSel);
+            else if (_visibleDefs.Count > 0) UpdateSelectedFeatureAndFav(_visibleDefs[0]);
         }
 
         public void UpdateLiveUi(string conn, LiveState s, StreamStats st) {
@@ -2133,7 +2869,7 @@ namespace VgnX68Hub {
             _lblTopGpu.Text = string.Format("GPU {0}°", s.GpuTempOk ? s.GpuTemp.ToString() : "--");
             _lblTopGpu.ForeColor = s.GpuTemp >= 80 ? Color.OrangeRed : Color.LimeGreen;
             _lblTopRam.Text = "RAM " + s.RamPct + "%";
-            _lblTopFps.Text = (X68Hid.IsConnected && st.PacketsSent > 0) ? string.Format("{0:F1} FPS -{1}%", st.Fps, st.SavedPct) : (X68Ota.SupportsRle16(X68Ota.LastKnownCrc) ? "RLE16 HAZIR" : "BEKLİYOR");
+            _lblTopFps.Text = X68Hid.IsConnected ? (X68Hid.IsWireless24G ? "2.4G BAĞLI" : (X68Ota.SupportsRle16(X68Ota.LastKnownCrc) ? "USB • RLE16" : "USB BAĞLI")) : "BAĞLI DEĞİL";
             _btnTopAdmin.Visible = s.NeedsAdminForTemp;
 
             var sd = LiveRenderers.FindById(_ctx.Cfg.ActiveMode);
@@ -2164,8 +2900,8 @@ namespace VgnX68Hub {
                 ? string.Format("{0} • {1:F1} FPS • {2:F1} KB (%{3} tasarruf)", st.UsedRle16 ? "⚡ RLE16" : "Raw", st.Fps, st.BytesSent / 1024.0, st.SavedPct)
                 : "Klavye bağlandığında otomatik başlar.";
 
-            // Page 3 Plug-and-Play Human Status Cards
-            if (_activePage == 3 && _lblSensCpuCard != null) {
+            // Page 4 Plug-and-Play Human Status Cards
+            if (_activePage == 4 && _lblSensCpuCard != null) {
                 _lblSensCpuCard.Text = s.CpuTemp > 0
                     ? string.Format("{0}°C  •  %{1}\n✓ Hazır ({2})", s.CpuTemp, s.CpuUsage, s.CpuSource)
                     : string.Format("--°C  •  %{0}\n⚠ Alttan LHM / HWiNFO64 açın", s.CpuUsage);
@@ -2174,10 +2910,30 @@ namespace VgnX68Hub {
                     ? string.Format("{0}°C  •  %{1}\n✓ {2} ({3})", s.GpuTempOk ? s.GpuTemp.ToString() : "--", s.GpuUsage, s.GpuModel, s.GpuSource)
                     : "GPU bekleniyor...";
                 string kbP = X68Hid.KbBatteryPct >= 0 ? (" • Klavye %" + X68Hid.KbBatteryPct) : "";
-                _lblSensRamCard.Text = string.Format("RAM {0:F1}/{1:F0} GB (%{2})\n✓ Ping {3}ms{4}", s.RamUsedGb, s.RamTotalGb, s.RamPct, s.PingMs >= 0 ? s.PingMs.ToString() : "--", kbP);
+                _lblSensRamCard.Text = string.Format("RAM {0:F1}/{1:F0} GB (%{2})\n✓ Ping (1.1.1.1): {3}ms{4}", s.RamUsedGb, s.RamTotalGb, s.RamPct, s.PingMs >= 0 ? s.PingMs.ToString() : "--", kbP);
             }
 
-            if (_lblPomoLive != null) _lblPomoLive.Text = string.Format("{0:D2}:{1:D2} {2}", s.PomoSecLeft / 60, s.PomoSecLeft % 60, s.PomoRunning ? "●" : "");
+            string pPhaseShort = s.PomoIsBreak ? (s.PomoIsLongBreak ? "UZUN MOLA" : "KISA MOLA") : "ODAKLAN";
+            Color pPhaseCol = s.PomoIsBreak ? (s.PomoIsLongBreak ? Color.DeepSkyBlue : Color.LimeGreen) : Color.Coral;
+            if (_lblPomoLive != null) {
+                _lblPomoLive.Text = string.Format("{0:D2}:{1:D2}", s.PomoSecLeft / 60, s.PomoSecLeft % 60);
+                _lblPomoLive.ForeColor = s.PomoRunning ? Color.White : Color.FromArgb(205, 215, 232);
+            }
+            if (_lblPomoPhaseBadge != null) {
+                _lblPomoPhaseBadge.Text = pPhaseShort + (s.PomoRunning ? "  ● AKTİF" : "  ❚❚ DURDU");
+                _lblPomoPhaseBadge.ForeColor = pPhaseCol;
+            }
+            if (_lblPomoGoalStatus != null) {
+                string today = DateTime.Now.ToString("yyyy-MM-dd");
+                int done = (_ctx.Cfg.PomodoroTodayDate == today) ? _ctx.Cfg.PomodoroTodayDone : 0;
+                _lblPomoGoalStatus.Text = string.Format("Bugün: {0} / {1} Tur  ({2} dk odak)", done, _ctx.Cfg.PomodoroDailyGoal, done * _ctx.Cfg.PomodoroMinutes);
+                _lblPomoGoalStatus.ForeColor = done >= _ctx.Cfg.PomodoroDailyGoal ? Color.Gold : Color.LimeGreen;
+            }
+            if (_btnPomoToggle != null) _btnPomoToggle.Text = s.PomoRunning ? "⏸ DURAKLAT" : "▶ BAŞLAT";
+            if (_btnDashPomo != null) {
+                _btnDashPomo.Text = string.Format("{0} {1:D2}:{2:D2}", s.PomoRunning ? "⏸" : "🍅", s.PomoSecLeft / 60, s.PomoSecLeft % 60);
+                _btnDashPomo.ForeColor = s.PomoRunning ? pPhaseCol : Color.White;
+            }
             if (_btnDashWinLock != null) {
                 _btnDashWinLock.Text = s.WinLockOn ? "🔒 Win: KİLİTLİ" : "🔓 Win: AÇIK";
                 _btnDashWinLock.ForeColor = s.WinLockOn ? Color.FromArgb(255, 110, 110) : Color.FromArgb(95, 240, 160);

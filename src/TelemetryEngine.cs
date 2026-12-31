@@ -92,10 +92,19 @@ namespace VgnX68Hub {
         public double WeatherLon = 37.3825;
 
         // Tools & Personalization
-        public string StickyNote = "VGN X68 Hub v4.2 PRO";
+        public string StickyNote = "VGN X68 Hub v4.3 PRO";
         public string CountdownLabel = "HEDEF";
         public string CountdownDate = DateTime.Now.AddDays(30).ToString("yyyy-MM-dd");
         public int PomodoroMinutes = 25;
+        public int PomodoroBreakMinutes = 5;
+        public int PomodoroLongBreakMinutes = 15;
+        public bool PomodoroAutoStartNext = true;
+        public bool PomodoroSound = true;
+        public int PomodoroDailyGoal = 8;
+        public int PomodoroTodayDone = 0;
+        public string PomodoroTodayDate = DateTime.Now.ToString("yyyy-MM-dd");
+        public bool EyeBreakReminder = false;
+        public List<string> FocusTasks = new List<string>();
         public string QuoteText = "Odaklan, üret, başar.";
         public List<int> Favorites = new List<int> { 0, 10, 15, 20, 30, 32, 40, 50, 60, 80, 100 };
         public bool SlideshowEnabled = false;
@@ -174,12 +183,26 @@ namespace VgnX68Hub {
                     else if (k == "CountdownLabel") c.CountdownLabel = v;
                     else if (k == "CountdownDate") c.CountdownDate = v;
                     else if (k == "PomodoroMinutes" && int.TryParse(v, out iv)) c.PomodoroMinutes = Math.Max(1, Math.Min(120, iv));
+                    else if (k == "PomodoroBreakMinutes" && int.TryParse(v, out iv)) c.PomodoroBreakMinutes = Math.Max(1, Math.Min(60, iv));
+                    else if (k == "PomodoroLongBreakMinutes" && int.TryParse(v, out iv)) c.PomodoroLongBreakMinutes = Math.Max(1, Math.Min(60, iv));
+                    else if (k == "PomodoroAutoStartNext" && bool.TryParse(v, out bv)) c.PomodoroAutoStartNext = bv;
+                    else if (k == "PomodoroSound" && bool.TryParse(v, out bv)) c.PomodoroSound = bv;
+                    else if (k == "PomodoroDailyGoal" && int.TryParse(v, out iv)) c.PomodoroDailyGoal = Math.Max(1, Math.Min(24, iv));
+                    else if (k == "PomodoroTodayDone" && int.TryParse(v, out iv)) c.PomodoroTodayDone = Math.Max(0, Math.Min(99, iv));
+                    else if (k == "PomodoroTodayDate" && v.Length > 0) c.PomodoroTodayDate = v;
+                    else if (k == "EyeBreakReminder" && bool.TryParse(v, out bv)) c.EyeBreakReminder = bv;
+                    else if (k == "FocusTasks" && v.Length > 0) {
+                        var tasks = new List<string>();
+                        foreach (string part in v.Split(new[] { "||" }, StringSplitOptions.RemoveEmptyEntries))
+                            if (!string.IsNullOrWhiteSpace(part)) tasks.Add(part.Trim());
+                        c.FocusTasks = tasks;
+                    }
                     else if (k == "QuoteText") c.QuoteText = v;
                     else if (k == "SlideshowEnabled" && bool.TryParse(v, out bv)) c.SlideshowEnabled = bv;
                     else if (k == "SlideshowSeconds" && int.TryParse(v, out iv)) c.SlideshowSeconds = Math.Max(5, Math.Min(300, iv));
                     else if (k == "BrightnessPct" && int.TryParse(v, out iv)) c.BrightnessPct = Math.Max(20, Math.Min(100, iv));
                     else if (k == "RefreshPreset" && int.TryParse(v, out iv)) c.RefreshPreset = Math.Max(0, Math.Min(2, iv));
-                    else if (k == "LiveRgbMode" && int.TryParse(v, out iv)) c.LiveRgbMode = Math.Max(0, Math.Min(21, iv));
+                    else if (k == "LiveRgbMode" && int.TryParse(v, out iv)) c.LiveRgbMode = Math.Max(0, Math.Min(LiveRgbEngine.ModeNames.Length - 1, iv));
                     else if (k == "LiveRgbBrightnessPct" && int.TryParse(v, out iv)) c.LiveRgbBrightnessPct = Math.Max(25, Math.Min(100, iv));
                     else if (k == "LiveRgbSpeed" && int.TryParse(v, out iv)) c.LiveRgbSpeed = Math.Max(1, Math.Min(5, iv));
                     else if (k == "LiveRgbStatusOverlay" && bool.TryParse(v, out bv)) c.LiveRgbStatusOverlay = bv;
@@ -241,6 +264,15 @@ namespace VgnX68Hub {
                     sb.AppendLine("CountdownLabel=" + CountdownLabel);
                     sb.AppendLine("CountdownDate=" + CountdownDate);
                     sb.AppendLine("PomodoroMinutes=" + PomodoroMinutes);
+                    sb.AppendLine("PomodoroBreakMinutes=" + PomodoroBreakMinutes);
+                    sb.AppendLine("PomodoroLongBreakMinutes=" + PomodoroLongBreakMinutes);
+                    sb.AppendLine("PomodoroAutoStartNext=" + PomodoroAutoStartNext);
+                    sb.AppendLine("PomodoroSound=" + PomodoroSound);
+                    sb.AppendLine("PomodoroDailyGoal=" + PomodoroDailyGoal);
+                    sb.AppendLine("PomodoroTodayDone=" + PomodoroTodayDone);
+                    sb.AppendLine("PomodoroTodayDate=" + PomodoroTodayDate);
+                    sb.AppendLine("EyeBreakReminder=" + EyeBreakReminder);
+                    sb.AppendLine("FocusTasks=" + string.Join("||", FocusTasks));
                     sb.AppendLine("QuoteText=" + QuoteText.Replace("\r", "").Replace("\n", " "));
                     sb.AppendLine("SlideshowEnabled=" + SlideshowEnabled);
                     sb.AppendLine("SlideshowSeconds=" + SlideshowSeconds);
@@ -352,14 +384,14 @@ namespace VgnX68Hub {
         public int LastPressedKeyHint = -1;
 
         // Pomodoro & Stopwatch
-        public bool PomoRunning, PomoIsBreak;
+        public bool PomoRunning, PomoIsBreak, PomoIsLongBreak;
         public int PomoSecLeft = 25 * 60, PomoTotalSec = 25 * 60, PomoCompletedCount = 0;
         public bool SwRunning;
         public double SwElapsedSec;
         public string SwLastLap = "--:--.-";
 
         // User Custom Text
-        public string StickyNote = "VGN X68 Hub v4.2 PRO";
+        public string StickyNote = "VGN X68 Hub v4.3 PRO";
         public string CountdownLabel = "HEDEF";
         public DateTime CountdownTarget = DateTime.Now.AddDays(30);
         public string QuoteText = "Odaklan, üret, başar.";
@@ -1539,11 +1571,27 @@ namespace VgnX68Hub {
             if (s.Contains("mpv")) return "MPV";
             if (s.Contains("discord")) return "Discord";
             if (s.Contains("opera")) return "Opera";
-            if (s.Contains("msedge")) return "Edge";
+            if (s.Contains("msedge") || s.Contains("edge")) return "Microsoft Edge";
             if (s.Contains("brave")) return "Brave";
-            if (s.Contains("firefox")) return "Firefox";
+            if (s.Contains("firefox") || s.Contains("mozilla")) return "Firefox";
             if (s.Contains("vivaldi")) return "Vivaldi";
-            if (s.Contains("chrome")) return "Chrome";
+            if (s.Contains("yandex")) return "Yandex Browser";
+            if (s.Contains("arc")) return "Arc";
+            if (s.Contains("waterfox")) return "Waterfox";
+            if (s.Contains("librewolf")) return "LibreWolf";
+            if (s.Contains("thorium")) return "Thorium";
+            if (s.Contains("floorp")) return "Floorp";
+            if (s.Contains("maxthon")) return "Maxthon";
+            if (s.Contains("chromium")) return "Chromium";
+            if (s.Contains("chrome")) return "Google Chrome";
+            // Fallback: format AUMID exe/app segment cleanly instead of generic "Medya"
+            if (!string.IsNullOrWhiteSpace(aumid)) {
+                string clean = aumid;
+                int bang = clean.LastIndexOf('!');
+                if (bang >= 0 && bang + 1 < clean.Length) clean = clean.Substring(bang + 1);
+                if (clean.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) clean = clean.Substring(0, clean.Length - 4);
+                if (clean.Length >= 2 && clean.Length <= 22 && !clean.Contains("\\") && !clean.Contains("/")) return clean;
+            }
             return "Medya";
         }
 

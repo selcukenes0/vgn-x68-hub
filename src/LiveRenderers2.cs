@@ -371,14 +371,56 @@ namespace VgnX68Hub {
 
         // ==================== CAT 8: PRODUCTIVITY & DEV TOOLS (P01..P10) ====================
         static void R_P01_PomodoroRing(Graphics g, LiveState s, DateTime now) {
-            Color c = s.PomoIsBreak ? C_GREEN : C_RED;
-            int pct = s.PomoTotalSec > 0 ? (int)Math.Round(s.PomoSecLeft * 100.0 / s.PomoTotalSec) : 100;
-            DrawNeonArc(g, 46, 48, 34, -90, (float)(360.0 * pct / 100.0), 4f, c);
-            DrawCenter(g, string.Format("{0:D2}:{1:D2}", s.PomoSecLeft / 60, s.PomoSecLeft % 60), F13, Color.White, 46, 38);
-            DrawText(g, s.PomoIsBreak ? "MOLA" : "ODAK", F8, c, 90, 14);
-            DrawText(g, s.PomoRunning ? "● AKTİF" : "DURDU", F6B, s.PomoRunning ? C_GREEN : C_MUTED, 90, 32);
-            DrawText(g, "TUR #" + (s.PomoCompletedCount + 1), F6B, C_CYAN, 90, 50);
-            DrawText(g, now.ToString("HH:mm"), F8, Color.White, 90, 70);
+            Color c = s.PomoIsBreak ? (s.PomoIsLongBreak ? C_CYAN : C_GREEN) : Color.FromArgb(255, 86, 86);
+            int pct = s.PomoTotalSec > 0 ? Math.Max(0, Math.Min(100, (int)Math.Round(s.PomoSecLeft * 100.0 / s.PomoTotalSec))) : 100;
+            const int cx = 46, cy = 44, r = 32;
+
+            // Subtle ambient radial glow matching phase
+            using (var halo = new SolidBrush(Color.FromArgb(s.PomoRunning ? 28 : 14, c)))
+                g.FillEllipse(halo, cx - r - 6, cy - r - 6, (r + 6) * 2, (r + 6) * 2);
+
+            // Track ring & glowing progress arc
+            using (var track = new Pen(Color.FromArgb(46, 56, 78), 5f))
+                g.DrawEllipse(track, cx - r, cy - r, r * 2, r * 2);
+            float sweep = (float)(360.0 * pct / 100.0);
+            DrawNeonArc(g, cx, cy, r, -90f, sweep, 4.5f, c);
+
+            // Leading tip spark dot when active
+            if (pct > 0) {
+                double ang = (-90.0 + sweep) * Math.PI / 180.0;
+                int tx = cx + (int)Math.Round(Math.Cos(ang) * r);
+                int ty = cy + (int)Math.Round(Math.Sin(ang) * r);
+                using (var dotGlow = new SolidBrush(Color.FromArgb(120, c)))
+                    g.FillEllipse(dotGlow, tx - 5, ty - 5, 10, 10);
+                g.FillEllipse(Brushes.White, tx - 2, ty - 2, 4, 4);
+            }
+
+            // Center countdown
+            DrawCenter(g, string.Format("{0:D2}:{1:D2}", s.PomoSecLeft / 60, s.PomoSecLeft % 60), F13, Color.White, cx, cy - 11);
+            DrawCenter(g, pct + "%", F6B, Color.FromArgb(205, c), cx, cy + 10);
+
+            // Right phase card
+            string phaseTxt = s.PomoIsBreak ? (s.PomoIsLongBreak ? "U.MOLA" : "MOLA") : "ODAK";
+            DrawGlassCard(g, 88, 7, 66, 18, 4, Color.FromArgb(44, c), c, 0);
+            DrawCenter(g, phaseTxt, F6B, c, 121, 10);
+
+            // Running / paused badge
+            Color stCol = s.PomoRunning ? C_GREEN : C_MUTED;
+            DrawGlassCard(g, 88, 28, 66, 16, 4, Color.FromArgb(s.PomoRunning ? 32 : 18, stCol), Color.FromArgb(130, stCol), 0);
+            DrawCenter(g, s.PomoRunning ? "● AKTİF" : "DURDU", F6B, stCol, 121, 30);
+
+            // 4-round cycle progress dots + total counter
+            int cycleDone = s.PomoCompletedCount % 4;
+            if (s.PomoIsBreak && s.PomoIsLongBreak) cycleDone = 4;
+            for (int i = 0; i < 4; i++) {
+                int dx = 94 + i * 14, dy = 49;
+                bool done = i < cycleDone;
+                using (var br = new SolidBrush(done ? c : Color.FromArgb(46, 56, 78)))
+                    g.FillEllipse(br, dx, dy, 8, 8);
+                if (done) g.DrawEllipse(Pens.White, dx + 2, dy + 2, 4, 4);
+            }
+            DrawCenter(g, "TUR #" + (s.PomoCompletedCount + 1), F6B, C_CYAN, 121, 60);
+            DrawCenter(g, now.ToString("HH:mm"), F6B, Color.FromArgb(175, 190, 215), 121, 72);
         }
 
         static void R_P02_StopwatchPro(Graphics g, LiveState s, DateTime now) {

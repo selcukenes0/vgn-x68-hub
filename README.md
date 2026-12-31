@@ -1,8 +1,8 @@
-﻿# VGN X68 Hub v4.3 PRO
+﻿# VGN X68 Hub v5.0
 
 **VGN X68** mekanik klavye için açık kaynak, sıfır harici DLL'li, anti-cheat güvenli Windows kontrol merkezi.
 
-## v4.3.0 PRO Yenilikleri
+## v5.0.0 Yenilikleri
 - **Yatay Stüdyo Arayüzü (Wootility / Linear tarzı):** Eski sol menü kaldırıldı; üstte temiz yatay sekme barı, altta canlı mini-TFT ve telemetri dock çubuğu. (`Mat Carbon #0E1013` + `VGN Teal #00D9B5`, `Google Sans` / `Segoe UI` otomatik fallback.)
 - **255 Benzersiz TFT Ekran (`17 Kategori × 15 Eşit`):** Görsel küçük resimli ekran galerisiyle tek tıkla seçim.
 - **50 `[YENİ]` Canlı Hub RGB Modu (`cmd 0x12`, 0 Flash aşınması):** Gömülü 3 sütunlu büyük görsel RGB galerisi + özel `FlatSlider` kaydırıcılar + yüksek kontrastlı **nabız atan kırmızı WinLock tuşu** (komşu `Ctrl`/`Alt` kontrast için kısılır).

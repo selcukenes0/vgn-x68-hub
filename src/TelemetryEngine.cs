@@ -92,7 +92,7 @@ namespace VgnX68Hub {
         public double WeatherLon = 37.3825;
 
         // Tools & Personalization
-        public string StickyNote = "VGN X68 Hub v4.3 PRO";
+        public string StickyNote = "VGN X68 Hub v5.0";
         public string CountdownLabel = "HEDEF";
         public string CountdownDate = DateTime.Now.AddDays(30).ToString("yyyy-MM-dd");
         public int PomodoroMinutes = 25;
@@ -391,7 +391,7 @@ namespace VgnX68Hub {
         public string SwLastLap = "--:--.-";
 
         // User Custom Text
-        public string StickyNote = "VGN X68 Hub v4.3 PRO";
+        public string StickyNote = "VGN X68 Hub v5.0";
         public string CountdownLabel = "HEDEF";
         public DateTime CountdownTarget = DateTime.Now.AddDays(30);
         public string QuoteText = "Odaklan, üret, başar.";

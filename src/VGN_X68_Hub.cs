@@ -137,7 +137,7 @@ namespace VgnX68Hub {
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(new ToolStripMenuItem("Çıkış / Exit", null, OnExit));
 
-            _tray = new NotifyIcon { Icon = CreateMiniIcon(), Text = "VGN X68 Hub v4.3 PRO", ContextMenuStrip = menu, Visible = true };
+            _tray = new NotifyIcon { Icon = CreateMiniIcon(), Text = "VGN X68 Hub v5.0", ContextMenuStrip = menu, Visible = true };
             _tray.DoubleClick += (s, e) => ShowForm();
             _form = new MainForm(this);
 
@@ -548,7 +548,7 @@ namespace VgnX68Hub {
         }
 
         public void TriggerTestToast() {
-            lock (_stateLock) State.ShowToast("VGN X68 HUB v4.3", "CANLI TFT TOAST TEST!", Color.Cyan, 78, Cfg.ToastDurationMs, Cfg.ToastBottomDock);
+            lock (_stateLock) State.ShowToast("VGN X68 HUB v5.0", "CANLI TFT TOAST TEST!", Color.Cyan, 78, Cfg.ToastDurationMs, Cfg.ToastBottomDock);
             _forceFullFrame = true; _wakeRender.Set();
         }
         public void RequestMicMuteToggle() { _requestMicToggle = true; }
@@ -984,10 +984,13 @@ namespace VgnX68Hub {
         static Color Darken(Color c, double f) { return Color.FromArgb((int)(c.R * f), (int)(c.G * f), (int)(c.B * f)); }
         static readonly string AppFontName = ResolveAppFont();
         static string ResolveAppFont() {
+            string[] candidates = { "Google Sans", "Google Sans Text", "Product Sans", "Segoe UI" };
             try {
-                using (var col = new System.Drawing.Text.InstalledFontCollection())
-                    foreach (var fam in col.Families)
-                        if (fam.Name.Equals("Google Sans", StringComparison.OrdinalIgnoreCase)) return "Google Sans";
+                using (var col = new System.Drawing.Text.InstalledFontCollection()) {
+                    foreach (string cand in candidates)
+                        foreach (var fam in col.Families)
+                            if (fam.Name.Equals(cand, StringComparison.OrdinalIgnoreCase)) return fam.Name;
+                }
             } catch { }
             return "Segoe UI";
         }
@@ -1200,7 +1203,7 @@ namespace VgnX68Hub {
             return p;
         }
         Label MkAccentHdr(string txt, int x, int y, int w, int h = 18, float fontSz = 8.6f) {
-            var l = new Label { Text = txt, Location = new Point(x, y), Size = new Size(w, h), ForeColor = Accent, Font = new Font("Segoe UI", fontSz, FontStyle.Bold), UseMnemonic = false };
+            var l = new Label { Text = txt, Location = new Point(x, y), Size = new Size(w, h), ForeColor = Accent, Font = MkFont(fontSz, FontStyle.Bold), UseMnemonic = false };
             _accentLabels.Add(l);
             return l;
         }
@@ -1211,7 +1214,7 @@ namespace VgnX68Hub {
                 Text = txt, Location = new Point(x, y), Size = new Size(w, h), FlatStyle = FlatStyle.Flat,
                 BackColor = primary ? ac : Color.FromArgb(38, 43, 54),
                 ForeColor = primary ? Color.FromArgb(12, 15, 20) : Color.FromArgb(236, 240, 246),
-                Font = new Font("Segoe UI", 8.5f, FontStyle.Bold), Cursor = Cursors.Hand,
+                Font = MkFont(8.5f, FontStyle.Bold), Cursor = Cursors.Hand,
                 UseMnemonic = false
             };
             b.FlatAppearance.BorderSize = 0;
@@ -1307,7 +1310,7 @@ namespace VgnX68Hub {
                 var b = new Button {
                     Text = navKeys[i], Location = new Point(tx, 12), Size = new Size(navW[i], 30),
                     FlatStyle = FlatStyle.Flat, TextAlign = ContentAlignment.MiddleCenter,
-                    Font = new Font("Segoe UI", 8.8f, FontStyle.Bold), Cursor = Cursors.Hand,
+                    Font = MkFont(8.8f, FontStyle.Bold), Cursor = Cursors.Hand,
                     BackColor = BgRail, ForeColor = FgMuted, UseMnemonic = false
                 };
                 b.FlatAppearance.BorderSize = 0;
@@ -1371,7 +1374,7 @@ namespace VgnX68Hub {
             Tip(_lblTopFps, "Klavye bağlantı modu ve RLE16 sıkıştırma durumu.");
 
             // Right version + creator link
-            _lblVerBadge = new Label { Text = "v4.3 PRO", Location = new Point(826, 16), Size = new Size(64, 18), Font = new Font("Consolas", 7.4f, FontStyle.Bold), ForeColor = Accent, BackColor = BgCard, TextAlign = ContentAlignment.MiddleCenter };
+            _lblVerBadge = new Label { Text = "v5.0", Location = new Point(844, 16), Size = new Size(46, 18), Font = new Font("Consolas", 7.4f, FontStyle.Bold), ForeColor = Accent, BackColor = BgCard, TextAlign = ContentAlignment.MiddleCenter };
             _lblRailFw = new Label { Text = "v13", Location = new Point(896, 16), Size = new Size(44, 18), Font = new Font("Consolas", 7.4f, FontStyle.Bold), ForeColor = Color.FromArgb(16, 185, 129), BackColor = BgCard, TextAlign = ContentAlignment.MiddleCenter };
             _accentLabels.Add(_lblVerBadge);
             var lnkGh = new LinkLabel { Text = "@selcukenes0", Location = new Point(950, 17), Size = new Size(154, 18), Font = new Font("Segoe UI", 8.0f, FontStyle.Bold), TextAlign = ContentAlignment.MiddleRight, LinkColor = FgMuted, ActiveLinkColor = Color.White };
@@ -1446,9 +1449,11 @@ namespace VgnX68Hub {
             _ctx.Cfg.Save();
             ExtraSensors.RefreshWeatherDescLang();
             Text = Loc.T("app_title");
-            string[] navKeys = { "nav_dashboard", "nav_screens", "nav_rgb", "nav_pomodoro", "nav_sensors", "nav_features", "nav_firmware" };
-            string[] icons = { "◈", "▣", "⌨", "◉", "◎", "⚙", "⚡" };
-            for (int i = 0; i < 7; i++) _navBtns[i].Text = "  " + icons[i] + "  " + Loc.T(navKeys[i]);
+            string[] trNav = { "Genel", "Ekranlar", "RGB", "Pomodoro", "Sensörler", "Özellikler", "Ayarlar" };
+            string[] enNav = { "Home", "Screens", "RGB", "Pomodoro", "Sensors", "Features", "Settings" };
+            string[] zhNav = { "总览", "屏幕", "RGB", "番茄钟", "传感器", "功能", "设置" };
+            string[] navLabels = lang == AppLang.EN ? enNav : (lang == AppLang.ZH ? zhNav : trNav);
+            for (int i = 0; i < 7; i++) _navBtns[i].Text = navLabels[i];
             _btnTopSync.Text = Loc.T("btn_sync_clock");
             _btnTopAdmin.Text = Loc.T("btn_admin");
             _suppressEvents = true;
@@ -2653,7 +2658,7 @@ namespace VgnX68Hub {
 
             // Right Bottom: About & Author & GitHub
             var abt = MkCard(566, 340, 324, 296);
-            abt.Controls.Add(MkAccentHdr("VGN X68 HUB v4.3 PRO", 16, 14, 292, 24, 12f));
+            abt.Controls.Add(MkAccentHdr("VGN X68 HUB v5.0", 16, 14, 292, 24, 12f));
             abt.Controls.Add(new Label {
                 Text = "• 255 Ekran (17×15) • 50 [YENİ] Canlı Hub RGB\n• Yatay Stüdyo + Pomodoro & Odak Sekmesi\n• Ctrl+Alt+L: Canlı RGB Aç/Kapat • Fn+Ins/Oklar\n• Bilinen Notlar:\n  - Fn+Del Params64'te yer almaz (Ctrl+Alt+L kullanın)\n  - CPU sıcaklığı: Ring0 yok (LHM / HWiNFO64 isteğe bağlı)\n  - Ping: 1.1.1.1 (Cloudflare DNS) • Setup imzasızdır",
                 Location = new Point(16, 42), Size = new Size(292, 140), Font = MkFont(7.6f), ForeColor = FgText, UseMnemonic = false

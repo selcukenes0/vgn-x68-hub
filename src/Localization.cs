@@ -10,7 +10,7 @@ namespace VgnX68Hub {
 
         static readonly Dictionary<string, string[]> Table = new Dictionary<string, string[]>(StringComparer.Ordinal) {
             // App & Navigation
-            { "app_title", new[] { "VGN X68 Hub v4.3 PRO — 255 Ekran (17×15) • 50 Canlı RGB", "VGN X68 Hub v4.3 PRO — 255 Screens (17×15) • 50 Live RGB", "VGN X68 Hub v4.3 PRO — 255个屏幕 (17×15) • 50种动态RGB" } },
+            { "app_title", new[] { "VGN X68 Hub v5.0 — 255 Ekran (17×15) • 50 Canlı RGB", "VGN X68 Hub v5.0 — 255 Screens (17×15) • 50 Live RGB", "VGN X68 Hub v5.0 — 255个屏幕 (17×15) • 50种动态RGB" } },
             { "nav_dashboard", new[] { "Genel Bakış", "Dashboard", "总览面板" } },
             { "nav_screens", new[] { "Ekran Galerisi (255)", "Screen Gallery (255)", "屏幕图库 (255)" } },
             { "nav_rgb", new[] { "Klavye, RGB & Fn", "Keyboard, RGB & Fn", "键盘、RGB 与 Fn" } },

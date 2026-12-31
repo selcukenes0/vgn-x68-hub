@@ -143,9 +143,9 @@ VGN X68's `PCF8563` RTC chip has no separate coin battery; the center `USB` swit
 1. Download **`VGN_X68_Hub_Setup.exe`** from the [**Latest Release**](https://github.com/selcukenes0/vgn-x68-hub/releases/latest) (Windows 10/11 64-bit).
 2. Run the installer — it installs cleanly to `C:\Program Files\VGN X68 Hub\`, configures elevated system-tray auto-start (works on battery too), and creates Desktop & Start Menu shortcuts.
 3. *(First time only)* Open the **Firmware & Settings** tab → connect VGN X68 via USB-C cable with left switch on **`USB`** → select **`v13 Pro`** → follow the 4-step guided checklist (~12 seconds).
-4. Done! Now switch between all **160 unique live screens** anytime over **USB Wired** or **2.4GHz Wireless** with zero reflashing.
+4. Done! Now switch between all **255 unique live screens** anytime over **USB Wired** or **2.4GHz Wireless** with zero reflashing.
 
-> **Note:** On **v4.2 PRO**, if you already have `Firmware v13 Pro` installed, you do **not** need to re-flash the keyboard — just update the PC app!
+> **Note:** On **v5.0**, if you already have `Firmware v13 Pro` installed, you do **not** need to re-flash the keyboard — just update the PC app!
 
 ---
 

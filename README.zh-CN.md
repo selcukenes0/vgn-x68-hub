@@ -15,7 +15,7 @@
 
 ## 界面预览
 
-![VGN X68 Hub v5.0 Windows 控制软件主界面与键盘实时布局](docs/app_dashboard_v5.png)
+![VGN X68 Hub v5.1 Windows 控制软件主界面与键盘实时布局](docs/app_dashboard_v5.png)
 
 <p float="left">
   <img src="docs/app_rgb_gallery_v5.png" width="49%" alt="VGN X68 50 种动态 RGB 灯效图库与 WinLock 红色脉冲提示" />
@@ -34,7 +34,7 @@
 
 ## 功能概览
 
-- **255 款 TFT 屏幕（17 分类 × 15）：** 硬件监控、媒体专辑封面（Spotify / YouTube / Netflix / VLC 及浏览器识别）、16 段 CoreAudio 实时频谱、时钟、Open-Meteo 天气、品牌主题、复古与桌面小游戏。直写 RAM（`0` 闪存损耗）。
+- **270 款 TFT 屏幕（18 分类 × 15）：** 新增 **15 款绚丽彩色背景主题（`W01–W15`）** 及 **TFT 背景色调**滤镜，将旧屏幕纯黑背景转为柔和渐变，避免 TFT 漏光发蓝。支持硬件监控、媒体专辑封面、16 段 CoreAudio 实时频谱、时钟、Open-Meteo 天气、品牌主题与桌面小游戏。直写 RAM（`0` 闪存损耗）。
 - **50 种动态 Hub RGB 灯效（`cmd 0x12`）：** 内嵌 3 列可视化图库，支持速度、亮度、**锁定键提示**（WinLock 时红灯脉冲，邻键调暗）与 `Ctrl+Alt+L` 一键开关。
 - **内置 RGB 与硬件同步：** 21 种内置灯效、模式 19 单键涂色、`WinLock`、`WASD ↔ 方向键`、`NKRO/6KRO`、`Win/Mac` 模式、防抖及电量读取 (`cmd 0x1A`)。实体按键改动与界面双向同步。
 - **独立状态栏与弹窗通知：** 独立 10px 状态条显示 `WIN/MAC`、`WIN:LOCK`、`CAPS`、`USB/2.4G` 与电量；音量、静音、锁定键与切歌时弹出提示。

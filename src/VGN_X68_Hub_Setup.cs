@@ -9,6 +9,7 @@ using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
+using VgnX68Hub;
 
 namespace VgnX68HubSetup {
     static class Program {
@@ -17,7 +18,7 @@ namespace VgnX68HubSetup {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             if (!IsAdmin()) {
-                MessageBox.Show("Administrator rights are required to install VGN X68 Hub v5.0.", "VGN X68 Hub Setup", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Administrator rights are required to install " + AppMeta.FullTitle + ".", "VGN X68 Hub Setup", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             Application.Run(new SetupForm());
@@ -47,7 +48,7 @@ namespace VgnX68HubSetup {
 
         public SetupForm() {
             AutoScaleMode = AutoScaleMode.None;
-            Text = "VGN X68 Hub v5.0 — Kurulum / Installer";
+            Text = AppMeta.FullTitle + " — Kurulum / Installer";
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
             ClientSize = new Size(510, 355);
             FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen;
@@ -55,8 +56,8 @@ namespace VgnX68HubSetup {
             FormClosing += (s, e) => { if (_busy) e.Cancel = true; };
 
             var hdr = new Panel { Location = new Point(0, 0), Size = new Size(510, 82), BackColor = Color.FromArgb(19, 24, 36) };
-            hdr.Controls.Add(new Label { Text = "VGN X68 Hub v5.0", Location = new Point(18, 12), Size = new Size(470, 28), Font = new Font("Segoe UI", 14.5f, FontStyle.Bold), ForeColor = Color.FromArgb(0, 217, 181) });
-            hdr.Controls.Add(new Label { Text = "255 Ekran (17×15) • 50 Canlı RGB • Pomodoro & Odak • FW v13", Location = new Point(20, 44), Size = new Size(475, 18), Font = new Font("Segoe UI", 8.4f), ForeColor = Color.FromArgb(165, 180, 205) });
+            hdr.Controls.Add(new Label { Text = AppMeta.FullTitle, Location = new Point(18, 12), Size = new Size(470, 28), Font = new Font("Segoe UI", 14.5f, FontStyle.Bold), ForeColor = Color.FromArgb(0, 217, 181) });
+            hdr.Controls.Add(new Label { Text = AppMeta.ScreenTotal + " Ekran (" + AppMeta.CategoryCount + "×" + AppMeta.PerCategory + ") • " + AppMeta.LiveRgbCount + " Canlı RGB • Pomodoro & Odak • FW v13", Location = new Point(20, 44), Size = new Size(475, 18), Font = new Font("Segoe UI", 8.4f), ForeColor = Color.FromArgb(165, 180, 205) });
             hdr.Controls.Add(new Label { Text = "by Selçuk Enes Emik  •  github.com/selcukenes0/vgn-x68-hub", Location = new Point(20, 62), Size = new Size(475, 16), Font = new Font("Consolas", 7.8f), ForeColor = Color.FromArgb(115, 135, 165) });
             Controls.Add(hdr);
 
@@ -65,15 +66,15 @@ namespace VgnX68HubSetup {
 
             _chkAutoStart = new CheckBox { Text = "PC açılışında sağ altta otomatik başlat (Yönetici, pilde de çalışır)", Location = new Point(20, 126), Size = new Size(470, 22), Checked = true };
             _chkDesktop   = new CheckBox { Text = "Masaüstü ve Başlat Menüsü kısayolu oluştur", Location = new Point(20, 154), Size = new Size(470, 22), Checked = true };
-            _chkLaunch    = new CheckBox { Text = "Kurulum bitince VGN X68 Hub v5.0'ı hemen başlat", Location = new Point(20, 182), Size = new Size(470, 22), Checked = true };
+            _chkLaunch    = new CheckBox { Text = "Kurulum bitince " + AppMeta.FullTitle + "'ı hemen başlat", Location = new Point(20, 182), Size = new Size(470, 22), Checked = true };
             Controls.AddRange(new Control[] { _chkAutoStart, _chkDesktop, _chkLaunch });
 
             _prg = new ProgressBar { Location = new Point(20, 220), Size = new Size(470, 18) };
-            _lblStatus = new Label { Text = installed ? "Mevcut kurulum bulundu — v5.0'a güncellemeye / onarmaya hazır." : "Tek tıkla kuruluma hazır.", Location = new Point(20, 246), Size = new Size(470, 24), ForeColor = Color.FromArgb(130, 220, 255) };
+            _lblStatus = new Label { Text = installed ? "Mevcut kurulum bulundu — " + AppMeta.ShortVersion + "'e güncellemeye / onarmaya hazır." : "Tek tıkla kuruluma hazır.", Location = new Point(20, 246), Size = new Size(470, 24), ForeColor = Color.FromArgb(130, 220, 255) };
             Controls.Add(_prg); Controls.Add(_lblStatus);
 
             _btnInstall = new Button {
-                Text = installed ? "v5.0'A GÜNCELLE / ONAR" : "KURULUMU BAŞLAT",
+                Text = installed ? AppMeta.ShortVersion.ToUpperInvariant() + " GÜNCELLE / ONAR" : "KURULUMU BAŞLAT",
                 Location = new Point(20, 286), Size = new Size(installed ? 290 : 470, 42),
                 FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(0, 138, 168), ForeColor = Color.White,
                 Font = new Font("Segoe UI", 9.8f, FontStyle.Bold), Cursor = Cursors.Hand
@@ -126,7 +127,7 @@ namespace VgnX68HubSetup {
                 sct.InvokeMember("TargetPath", BindingFlags.SetProperty, null, sc, new object[] { targetPath });
                 sct.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, sc, new object[] { Path.GetDirectoryName(targetPath) });
                 sct.InvokeMember("IconLocation", BindingFlags.SetProperty, null, sc, new object[] { targetPath + ",0" });
-                sct.InvokeMember("Description", BindingFlags.SetProperty, null, sc, new object[] { "VGN X68 Hub v5.0 — 255 Unique Screens (17×15) & 50 Live RGB" });
+                sct.InvokeMember("Description", BindingFlags.SetProperty, null, sc, new object[] { AppMeta.FullTitle + " — " + AppMeta.ScreenTotal + " Unique Screens (" + AppMeta.CategoryCount + "×" + AppMeta.PerCategory + ") & " + AppMeta.LiveRgbCount + " Live RGB" });
                 sct.InvokeMember("Save", BindingFlags.InvokeMethod, null, sc, null);
             } catch { }
         }
@@ -151,7 +152,7 @@ namespace VgnX68HubSetup {
             _busy = true; _btnInstall.Enabled = false; _btnUninstall.Enabled = false; ControlBox = false;
             try {
                 SetProgress(15, "Eski süreçler kapatılıyor..."); KillRunning();
-                SetProgress(40, "VGN X68 Hub v5.0 çıkarılıyor...");
+                SetProgress(40, AppMeta.FullTitle + " çıkarılıyor...");
                 Directory.CreateDirectory(InstallDir);
                 using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("VGN_X68_Hub.exe")) {
                     if (s == null) throw new Exception("Embedded VGN_X68_Hub.exe not found!");
@@ -171,8 +172,8 @@ namespace VgnX68HubSetup {
                     CreateShortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonStartMenu), "Programs", "VGN X68 Hub.lnk"), DestExe);
                 }
                 using (var rk = Registry.LocalMachine.CreateSubKey(UninstallKey)) {
-                    rk.SetValue("DisplayName", "VGN X68 Hub v5.0");
-                    rk.SetValue("DisplayVersion", "5.0.0");
+                    rk.SetValue("DisplayName", AppMeta.FullTitle);
+                    rk.SetValue("DisplayVersion", AppMeta.Version);
                     rk.SetValue("Publisher", "Selçuk Enes Emik");
                     rk.SetValue("URLInfoAbout", "https://github.com/selcukenes0/vgn-x68-hub");
                     rk.SetValue("DisplayIcon", DestExe + ",0");
@@ -184,7 +185,7 @@ namespace VgnX68HubSetup {
                 try { SHChangeNotify(SHCNE_ASSOCCHANGED, 0, IntPtr.Zero, IntPtr.Zero); } catch { }
                 SetProgress(100, "Kurulum tamamlandı!");
                 if (_chkLaunch.Checked) Process.Start(new ProcessStartInfo(DestExe) { WorkingDirectory = InstallDir, UseShellExecute = true });
-                MessageBox.Show("VGN X68 Hub v5.0 başarıyla kuruldu!\n\n• 255 Ekran (17×15) • 50 [YENİ] Canlı Hub RGB\n• Yatay Stüdyo • Pomodoro & Odak Sekmesi\n• Ctrl+Alt+L: Canlı RGB Aç/Kapat • Fn+Ins/Oklar\n• Not: Setup imzasızdır (açık kaynak); SmartScreen çıkarsa 'Ek bilgi > Yine de çalıştır' seçin.", "Kurulum Tamamlandı", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(AppMeta.FullTitle + " başarıyla kuruldu!\n\n• " + AppMeta.ScreenTotal + " Ekran (" + AppMeta.CategoryCount + "×" + AppMeta.PerCategory + ") • " + AppMeta.LiveRgbCount + " Canlı Hub RGB\n• 15 Renkli Zemin Ekranı + TFT Zemin Tonu Filtresi\n• Pomodoro & Odak Sekmesi • Ctrl+Alt+L: Canlı RGB Aç/Kapat\n• Not: Setup imzasızdır (açık kaynak); SmartScreen çıkarsa 'Ek bilgi > Yine de çalıştır' seçin.", "Kurulum Tamamlandı", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 _busy = false; Close();
             } catch (Exception ex) {
                 _busy = false; ControlBox = true; _lblStatus.Text = "Hata: " + ex.Message;

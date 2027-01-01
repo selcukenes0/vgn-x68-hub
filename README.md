@@ -17,12 +17,14 @@ Website & quick overview: **https://selcukenes0.github.io/vgn-x68-hub/**
 
 ## Screenshots
 
-![VGN X68 Hub v5.0 Windows control app dashboard showing interactive keyboard layout and live telemetry](docs/app_dashboard_v5.png)
+![VGN X68 Hub v5.1 Windows control app dashboard showing interactive keyboard layout and live telemetry](docs/app_dashboard_v5.png)
 
 <p float="left">
   <img src="docs/app_rgb_gallery_v5.png" width="49%" alt="VGN X68 50 live RGB lighting modes visual gallery with pulsing WinLock alert" />
   <img src="docs/app_pomodoro_v5.png" width="49%" alt="VGN X68 Hub Pomodoro and Focus timer tab with global hotkeys and task list" />
 </p>
+
+![VGN X68 15 new vibrant color-backdrop TFT themes W01-W15](docs/w_15_colorful_v51.png)
 
 <details>
 <summary>View sample TFT display themes</summary>
@@ -36,7 +38,7 @@ Website & quick overview: **https://selcukenes0.github.io/vgn-x68-hub/**
 
 ## Features
 
-- **255 TFT screens (17 categories × 15):** Hardware telemetry, media & album art (Spotify, YouTube, Netflix, VLC, and browser detection), 16-band CoreAudio visualizer, clocks, Open-Meteo weather, brand/LOQ themes, retro displays, and desk toys. Streamed straight to RAM (`0` flash wear).
+- **270 TFT screens (18 categories × 15):** Includes **15 new vibrant color-backdrop themes (`W01–W15`)** plus a **TFT Backdrop Tint** filter that replaces dead pure-black pixels on legacy screens to eliminate IPS backlight bleed. Hardware telemetry, media & album art (Spotify, YouTube, Netflix, VLC, and browser detection), 16-band CoreAudio visualizer, clocks, Open-Meteo weather, brand/LOQ themes, retro displays, and desk toys. Streamed straight to RAM (`0` flash wear).
 - **50 Live Hub RGB modes (`cmd 0x12`):** Inline 3-column visual gallery with speed, brightness, **lock indicator** (pulsing red WinLock key with dimmed neighbors), and instant `Ctrl+Alt+L` toggle.
 - **Hardware RGB & `Params64` sync:** 21 built-in effects, Mode 19 per-key painting, `WinLock`, `WASD ↔ Arrows`, `NKRO/6KRO`, `Win/Mac` mode, debounce, and battery readout (`cmd 0x1A`). Physical key changes stay synced with the UI.
 - **Non-overlapping status strip & toast pop-ups:** Dedicated 10px bar showing `WIN/MAC`, `WIN:LOCK`, `CAPS`, `USB/2.4G`, and battery %. On-screen pop-ups for volume, mic mute, locks, and media switches.
@@ -60,7 +62,7 @@ Website & quick overview: **https://selcukenes0.github.io/vgn-x68-hub/**
 - **VGN X68 driver not working / VGN HUB X68 not detected?**  
   Legacy VGN / ATK Hub clients often fail to detect the X68 on Windows 10/11. VGN X68 Hub connects directly over USB (`VID 320F / PID 5055`) and 2.4GHz (`PID 5088`) HID interfaces with no extra drivers required.
 - **Looking for VGN X68 GIF / TFT screen software?**  
-  This app replaces the stock screen uploader with 255 live, RAM-streamed 160×96 TFT themes (telemetry, media cover art, weather, clocks, and animated desk toys) that run 24/7 with **0 flash wear**.
+  This app replaces the stock screen uploader with 270 live, RAM-streamed 160×96 TFT themes (including 15 vibrant color-backdrop themes) that run 24/7 with **0 flash wear**.
 - **Does it support Subor X68 firmware (`stock-v0113.bin`) recovery?**  
   Yes. Four verified firmware binaries are embedded inside the app, including the untouched official `stock-v0113.bin` for 1-click rollback over USB Wired mode.
 - **Why does `Fn + Del` not turn off Live Hub RGB?**  

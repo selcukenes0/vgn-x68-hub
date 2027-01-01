@@ -15,12 +15,14 @@ Resmi VGN / ATK yazılımı X68 modelini artık düzgün desteklemiyor. Bu uygul
 
 ## Ekran Görüntüleri
 
-![VGN X68 Hub v5.0 Windows kontrol uygulaması ana ekranı ve canlı donanım sahnesi](docs/app_dashboard_v5.png)
+![VGN X68 Hub v5.1 Windows kontrol uygulaması ana ekranı ve canlı donanım sahnesi](docs/app_dashboard_v5.png)
 
 <p float="left">
   <img src="docs/app_rgb_gallery_v5.png" width="49%" alt="VGN X68 50 canlı Hub RGB modu görsel galerisi ve WinLock uyarısı" />
   <img src="docs/app_pomodoro_v5.png" width="49%" alt="VGN X68 Hub Pomodoro ve Odak sekmesi global kısayollar ve görev listesi" />
 </p>
+
+![VGN X68 15 yeni renkli zeminli TFT ekran teması W01-W15](docs/w_15_colorful_v51.png)
 
 <details>
 <summary>Örnek TFT ekran temalarını görüntüle</summary>
@@ -34,7 +36,7 @@ Resmi VGN / ATK yazılımı X68 modelini artık düzgün desteklemiyor. Bu uygul
 
 ## Özellikler
 
-- **255 TFT ekran (17 kategori × 15):** Donanım sıcaklığı/kullanımı, medya & albüm kapağı (Spotify, YouTube, Netflix, VLC ve tarayıcı algılama), CoreAudio 16 bant ses ekolayzırı, saat/takvim, Open-Meteo hava durumu, Lenovo LOQ/marka temaları, retro ve eğlence ekranları. Tüm ekranlar doğrudan RAM'e yazılır (`0` flash aşınması).
+- **270 TFT ekran (18 kategori × 15):** TFT ışık sızmasını gizleyen **15 yeni renkli zeminli ekran (`W01–W15`)** ve eski ekranlardaki saf siyah arka planı renkli gradyana çeviren **`TFT Zemin Tonu`** filtresi dahil. Donanım sıcaklığı/kullanımı, medya & albüm kapağı (Spotify, YouTube, Netflix, VLC ve tarayıcı algılama), CoreAudio 16 bant ses ekolayzırı, saat/takvim, Open-Meteo hava durumu, Lenovo LOQ/marka temaları, retro ve eğlence ekranları. Tüm ekranlar doğrudan RAM'e yazılır (`0` flash aşınması).
 - **50 canlı Hub RGB modu (`cmd 0x12`):** 3 sütunlu görsel galeriden seçilebilir. Hız, parlaklık, **kilit ışığı** (WinLock aktifken kırmızı nabız) ve `Ctrl+Alt+L` ile anında kapatma/açma destekli.
 - **Dahili RGB ve donanım ayarları:** 21 dahili efekt, Mod 19 tek tuş boyama, `WinLock`, `WASD ↔ Ok tuşları`, `NKRO/6KRO`, `Win/Mac` modu, debounce ve pil yüzdesi (`cmd 0x1A`). Fiziksel tuşla yapılan değişiklikler uygulamayla çift yönlü senkronize edilir.
 - **Çakışmasız durum şeridi ve bildirimler:** Ekranlarda `WIN/MAC`, `WIN:LOCK`, `CAPS`, `USB/2.4G` ve pil % ayrı bir şeritte görünür. Ses, mikrofon, kilit ve medya değişimlerinde ekrana kısa toast bildirimi çıkar.
@@ -58,7 +60,7 @@ Resmi VGN / ATK yazılımı X68 modelini artık düzgün desteklemiyor. Bu uygul
 - **VGN X68 sürücü çalışmıyor / VGN Hub klavyeyi görmüyor:**  
   Eski VGN / ATK yazılımları Windows 10/11'de X68 modelini sık sık görmüyor. Bu uygulama ek sürücü kurmadan doğrudan USB (`VID 320F / PID 5055`) ve 2.4GHz (`PID 5088`) HID arayüzüne bağlanır.
 - **VGN X68 ekran / GIF ayarlama nasıl yapılır?**  
-  Eski ekran yükleyici yerine RAM üzerinden çalışan (`0` flash aşınması) 255 canlı 160×96 TFT ekran teması kullanabilirsiniz.
+  Eski ekran yükleyici yerine RAM üzerinden çalışan (`0` flash aşınması) 270 canlı 160×96 TFT ekran teması (15 yeni renkli zemin dahil) kullanabilirsiniz.
 - **Orijinal `stock-v0113.bin` firmware'e geri dönebilir miyim?**  
   Evet, orijinal fabrika yazılımı uygulamanın içinde gömülüdür; USB kablolu modda tek tıkla geri yüklenebilir.
 - **`Fn + Del` Canlı Hub RGB'yi neden kapatmıyor?**  

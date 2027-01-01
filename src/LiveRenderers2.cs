@@ -573,7 +573,7 @@ namespace VgnX68Hub {
             Color pb = Color.FromArgb(30, 255, 90);
             using (var sc = new Pen(Color.FromArgb(24, 30, 255, 90))) for (int y = 0; y < 96; y += 3) g.DrawLine(sc, 0, y, 160, y);
             using (var p = new Pen(pb, 1.5f)) g.DrawLine(p, 5, 16, 155, 16);
-            DrawText(g, "PIP-OS v5.0", F7, pb, 6, 4); DrawRight(g, now.ToString("HH:mm"), F7, pb, 154, 4);
+            DrawText(g, "PIP-OS " + AppMeta.ShortVersion, F7, pb, 6, 4); DrawRight(g, now.ToString("HH:mm"), F7, pb, 154, 4);
             DrawText(g, "CPU " + FmtT(s.CpuTemp), F7, pb, 6, 22); DrawBar(g, 58, 25, 96, 7, s.CpuUsage, pb);
             DrawText(g, "GPU " + (s.GpuTempOk ? FmtT(s.GpuTemp) : "--°"), F7, pb, 6, 40); DrawBar(g, 58, 43, 96, 7, s.GpuOk ? s.GpuUsage : 0, pb);
             DrawText(g, "RAM " + s.RamPct + "%", F7, pb, 6, 58); DrawBar(g, 58, 61, 96, 7, s.RamPct, pb);
@@ -615,7 +615,7 @@ namespace VgnX68Hub {
 
         static void R_R08_BiosPost(Graphics g, LiveState s, DateTime now) {
             g.Clear(Color.FromArgb(4, 12, 46));
-            DrawText(g, "VGN-BIOS v5.0 POST", F7, C_YELLOW, 5, 4); DrawRight(g, now.ToString("HH:mm"), F7, Color.White, 155, 4);
+            DrawText(g, "VGN-BIOS " + AppMeta.ShortVersion + " POST", F7, C_YELLOW, 5, 4); DrawRight(g, now.ToString("HH:mm"), F7, Color.White, 155, 4);
             DrawText(g, "CPU: " + ClipPx(g, s.CpuModel, F6, 120), F6, Color.White, 5, 20);
             DrawText(g, "GPU: " + ClipPx(g, s.GpuModel, F6, 120), F6, Color.White, 5, 33);
             DrawText(g, string.Format("MEM: {0:F0}GB ({1}% USED)", s.RamTotalGb, s.RamPct), F6, C_CYAN, 5, 46);

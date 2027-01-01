@@ -50,7 +50,7 @@ namespace VgnX68Hub {
         public override string ToString() { return DisplayLabel; }
     }
 
-    // ==================== PERSISTENT CONFIG (v5.0 — ALL FEATURE TOGGLES + JSON EXPORT/IMPORT) ====================
+    // ==================== PERSISTENT CONFIG (ALL FEATURE TOGGLES + JSON EXPORT/IMPORT) ====================
     public class HubConfig {
         public const string GithubUrl = "https://github.com/selcukenes0/vgn-x68-hub";
         public const string AuthorName = "Selçuk Enes Emik";
@@ -70,6 +70,7 @@ namespace VgnX68Hub {
         public int IdleDimMinutes = 5;
         public bool ShowStatusBar = true;
         public bool StatusBarTop = false;
+        public int TftBackdropMode = 1; // 0=Off, 1=Indigo&Teal, 2=Amber&Burgundy, 3=Emerald, 4=VGN Mint&Purple, 5=Sunset Coral
         public bool ToastHwModes = true;
 
         // Live TFT Toast Overlays (ROG Azoth style)
@@ -92,7 +93,7 @@ namespace VgnX68Hub {
         public double WeatherLon = 37.3825;
 
         // Tools & Personalization
-        public string StickyNote = "VGN X68 Hub v5.0";
+        public string StickyNote = AppMeta.FullTitle;
         public string CountdownLabel = "HEDEF";
         public string CountdownDate = DateTime.Now.AddDays(30).ToString("yyyy-MM-dd");
         public int PomodoroMinutes = 25;
@@ -164,6 +165,7 @@ namespace VgnX68Hub {
                     else if (k == "IdleDimMinutes" && int.TryParse(v, out iv)) c.IdleDimMinutes = Math.Max(1, Math.Min(60, iv));
                     else if (k == "ShowStatusBar" && bool.TryParse(v, out bv)) c.ShowStatusBar = bv;
                     else if (k == "StatusBarTop" && bool.TryParse(v, out bv)) c.StatusBarTop = bv;
+                    else if (k == "TftBackdropMode" && int.TryParse(v, out iv)) c.TftBackdropMode = Math.Max(0, Math.Min(5, iv));
                     else if (k == "ToastHwModes" && bool.TryParse(v, out bv)) c.ToastHwModes = bv;
                     else if (k == "EnableToasts" && bool.TryParse(v, out bv)) c.EnableToasts = bv;
                     else if (k == "KeyboardColorway" && int.TryParse(v, out iv)) c.KeyboardColorway = Math.Max(0, Math.Min(3, iv));
@@ -246,6 +248,7 @@ namespace VgnX68Hub {
                     sb.AppendLine("IdleDimMinutes=" + IdleDimMinutes);
                     sb.AppendLine("ShowStatusBar=" + ShowStatusBar);
                     sb.AppendLine("StatusBarTop=" + StatusBarTop);
+                    sb.AppendLine("TftBackdropMode=" + TftBackdropMode);
                     sb.AppendLine("ToastHwModes=" + ToastHwModes);
                     sb.AppendLine("EnableToasts=" + EnableToasts);
                     sb.AppendLine("ToastVolume=" + ToastVolume);
@@ -300,7 +303,7 @@ namespace VgnX68Hub {
         }
     }
 
-    // ==================== LIVE TELEMETRY SNAPSHOT (v5.0 — 255 SCREENS + LIVE TOASTS) ====================
+    // ==================== LIVE TELEMETRY SNAPSHOT (LIVE TOASTS) ====================
     public class LiveState {
         // CPU & GPU
         public string CpuModel = "CPU";
@@ -343,6 +346,7 @@ namespace VgnX68Hub {
         public bool WinLockOn, MacModeOn;
         public bool ShowStatusBar = true;
         public bool StatusBarTop = false;
+        public int TftBackdropMode = 1;
         public string KbLayoutCode = "TR";
         public int KbBatteryPct = -1;
         public int KbChargeState = 0;
@@ -391,7 +395,7 @@ namespace VgnX68Hub {
         public string SwLastLap = "--:--.-";
 
         // User Custom Text
-        public string StickyNote = "VGN X68 Hub v5.0";
+        public string StickyNote = AppMeta.FullTitle;
         public string CountdownLabel = "HEDEF";
         public DateTime CountdownTarget = DateTime.Now.AddDays(30);
         public string QuoteText = "Odaklan, üret, başar.";

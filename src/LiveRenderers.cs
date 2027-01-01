@@ -25,10 +25,10 @@ namespace VgnX68Hub {
     }
 
     public static partial class LiveRenderers {
-        public const int ScreenCount = 295; // max ID + 1 (array holds 255 unique screens: 17 categories x 15!)
+        public const int ScreenCount = 310; // max ID + 1 (array holds 270 unique screens: 18 categories x 15!)
         public static readonly string[] CategoryKeys = {
             "cat_all", "cat_fav",
-            "cat_T", "cat_O", "cat_G", "cat_M", "cat_K", "cat_S", "cat_H", "cat_P", "cat_R", "cat_E", "cat_F",
+            "cat_W", "cat_T", "cat_O", "cat_G", "cat_M", "cat_K", "cat_S", "cat_H", "cat_P", "cat_R", "cat_E", "cat_F",
             "cat_N", "cat_B", "cat_A", "cat_D", "cat_C", "cat_L"
         };
 
@@ -340,7 +340,24 @@ namespace VgnX68Hub {
             new ScreenDef(291,"L15", "cat_L", "Gece Kütüphanesi",              "Midnight Library",            "Altın/koyu sakin çalışma saati"),
             new ScreenDef(292,"L16", "cat_L", "Gece Treni",                    "Night Train Glow",            "Pembe/lacivert yolculuk temalı saat"),
             new ScreenDef(293,"L17", "cat_L", "Yıldızlı Çadır Kampı",          "Starry Tent Camp",            "Yeşil/lacivert kamp gecesi saati"),
-            new ScreenDef(294,"L18", "cat_L", "Sonbahar Parkı",                "Autumn Park Breeze",          "Sıcak sonbahar tonlarında saat")
+            new ScreenDef(294,"L18", "cat_L", "Sonbahar Parkı",                "Autumn Park Breeze",          "Sıcak sonbahar tonlarında saat"),
+
+            // 18: Canlı Renkli Zemin (W01-W15, IDs 295..309) — Backlight sızmasını gizleyen doygun gradyan TFT ekranlar!
+            new ScreenDef(295,"W01", "cat_W", "Gün Batımı Mercan",             "Sunset Coral Ridge",          "Sıcak mercan-magenta gradyan, güneş diski, saat & sistem"),
+            new ScreenDef(296,"W02", "cat_W", "Tropikal VGN Mint & Mor",       "Tropical VGN Mint & Violet",  "VGN imza mint/mor/pembe şeritler, cam kart, pil & saat"),
+            new ScreenDef(297,"W03", "cat_W", "Şeftali & Lavanta Cam",         "Peach & Lavender Glass",      "Pastel gradyan, buzlu beyaz kart, hava & saat"),
+            new ScreenDef(298,"W04", "cat_W", "Elektrik Kobalt İkili",         "Electric Cobalt Dual",        "Canlı kobalt-gökyüzü gradyan, çift CPU/GPU kartı"),
+            new ScreenDef(299,"W05", "cat_W", "Zümrüt Orman Tepeleri",         "Emerald Forest Hills",        "Parlak zümrüt-yeşil dağ silüeti, saat & sıcaklık"),
+            new ScreenDef(300,"W06", "cat_W", "Kiraz Çiçeği (Sakura)",         "Sakura Blossom Drift",        "Canlı pembe-gül gradyan, süzülen yapraklar & saat"),
+            new ScreenDef(301,"W07", "cat_W", "Kehribar & Altın Parıltı",      "Warm Amber & Gold Glow",      "Sıcak kehribar-turuncu gradyan, dev saat & özet"),
+            new ScreenDef(302,"W08", "cat_W", "Sıcak Krem Kağıt (Açık)",       "Warm Cream Paper Light",      "Açık krem e-ink benzeri zemin, koyu mürekkep tipografi"),
+            new ScreenDef(303,"W09", "cat_W", "Kutup Buzulu Kristal",          "Ice Glacier Crystals",        "Buz mavisi-lavanta gradyan, kristal üçgenler & hava"),
+            new ScreenDef(304,"W10", "cat_W", "Berry Pop & Canlı EQ",          "Berry Pop & Audio EQ",        "Canlı fuşya-mor gradyan, medya başlığı & 16-bant EQ"),
+            new ScreenDef(305,"W11", "cat_W", "Akdeniz Sahil Dalgası",         "Mediterranean Wave",          "Turkuaz-kum ufku, hareketli dalga çizgisi & hava"),
+            new ScreenDef(306,"W12", "cat_W", "Bauhaus Renk Blokları",         "Bauhaus Color Blocks",        "Kırmızı/mavi/sarı/krem tasarım posteri, saat & RAM"),
+            new ScreenDef(307,"W13", "cat_W", "Narenciye Enerji Kartı",        "Citrus Energy Cards",         "Mandalina-altın gradyan, saat ve CPU/GPU kartları"),
+            new ScreenDef(308,"W14", "cat_W", "Adaçayı & Terra (İskandinav)",  "Sage & Terracotta Arch",      "Yumuşak adaçayı-kiremit gradyan, minimal kemer saat"),
+            new ScreenDef(309,"W15", "cat_W", "Prizma Gökkuşağı Cam",          "Prism Rainbow Glass",         "Tam gökkuşağı prizma gradyanı üstü koyu buzlu cam HUD")
         };
 
         public static bool IsNativeMode(int mode) { return mode == 99; }
@@ -748,7 +765,7 @@ namespace VgnX68Hub {
         static Bitmap _contentBuf = new Bitmap(160, 96, PixelFormat.Format24bppRgb);
         static readonly object _renderBufLock = new object();
 
-        // ==================== MASTER RENDER DISPATCHER (255 SCREENS + ZERO-OVERLAP WIN/MAC/WINLOCK BAR + TOASTS!) ====================
+        // ==================== MASTER RENDER DISPATCHER (ALL SCREENS + ZERO-OVERLAP WIN/MAC/WINLOCK BAR + TOASTS!) ====================
         public static void Render(int mode, LiveState s, Bitmap bmp) {
             if (s.ScreenBlanked) {
                 using (var g = Graphics.FromImage(bmp)) g.Clear(Color.Black);
@@ -765,6 +782,8 @@ namespace VgnX68Hub {
                         cg.Clear(C_BG);
                         DispatchScreen(mode, cg, s, now);
                     }
+                    if (s.TftBackdropMode > 0 && mode < 295 && !IsNativeMode(mode))
+                        ApplyTftBackdropFilter(_contentBuf, s.TftBackdropMode);
                     using (var g = Graphics.FromImage(bmp)) {
                         g.Clear(Color.FromArgb(7, 10, 16));
                         g.InterpolationMode = InterpolationMode.Bilinear;
@@ -785,6 +804,8 @@ namespace VgnX68Hub {
                     g.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
                     g.Clear(C_BG);
                     DispatchScreen(mode, g, s, now);
+                    if (s.TftBackdropMode > 0 && mode < 295 && !IsNativeMode(mode))
+                        ApplyTftBackdropFilter(bmp, s.TftBackdropMode);
                     if (DateTime.UtcNow < s.ToastUntilUtc && !string.IsNullOrEmpty(s.ToastTitle))
                         RenderToastOverlay(g, s);
                 }
@@ -797,7 +818,8 @@ namespace VgnX68Hub {
             else if (mode < 150) RenderPart3(mode, g, s, now);
             else if (mode < 200) RenderPart4(mode, g, s, now);
             else if (mode < 245) RenderPart5(mode, g, s, now);
-            else RenderPart6(mode, g, s, now);
+            else if (mode < 295) RenderPart6(mode, g, s, now);
+            else RenderPart7(mode, g, s, now);
         }
 
         static void RenderHardwareStatusBar(Graphics g, LiveState s, int y, int h) {

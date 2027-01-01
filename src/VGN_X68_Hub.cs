@@ -137,7 +137,7 @@ namespace VgnX68Hub {
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(new ToolStripMenuItem("Çıkış / Exit", null, OnExit));
 
-            _tray = new NotifyIcon { Icon = CreateMiniIcon(), Text = "VGN X68 Hub v5.0", ContextMenuStrip = menu, Visible = true };
+            _tray = new NotifyIcon { Icon = CreateMiniIcon(), Text = AppMeta.FullTitle, ContextMenuStrip = menu, Visible = true };
             _tray.DoubleClick += (s, e) => ShowForm();
             _form = new MainForm(this);
 
@@ -388,6 +388,7 @@ namespace VgnX68Hub {
                         brightnessPct = State.IdleDimActive ? Math.Min(25, Cfg.BrightnessPct) : Cfg.BrightnessPct;
                         State.ShowStatusBar = Cfg.ShowStatusBar;
                         State.StatusBarTop = Cfg.StatusBarTop;
+                        State.TftBackdropMode = Cfg.TftBackdropMode;
                         refreshPreset = Cfg.RefreshPreset;
                     }
 
@@ -548,7 +549,7 @@ namespace VgnX68Hub {
         }
 
         public void TriggerTestToast() {
-            lock (_stateLock) State.ShowToast("VGN X68 HUB v5.0", "CANLI TFT TOAST TEST!", Color.Cyan, 78, Cfg.ToastDurationMs, Cfg.ToastBottomDock);
+            lock (_stateLock) State.ShowToast(AppMeta.FullTitle.ToUpperInvariant(), "CANLI TFT TOAST TEST!", Color.Cyan, 78, Cfg.ToastDurationMs, Cfg.ToastBottomDock);
             _forceFullFrame = true; _wakeRender.Set();
         }
         public void RequestMicMuteToggle() { _requestMicToggle = true; }
@@ -948,7 +949,7 @@ namespace VgnX68Hub {
         }
     }
 
-    // ==================== VGN X68 HUB v5.0 HORIZONTAL STUDIO UI ====================
+    // ==================== VGN X68 HUB HORIZONTAL STUDIO UI ====================
     class MainForm : Form {
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int val, int sz);
         [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
@@ -1374,7 +1375,7 @@ namespace VgnX68Hub {
             Tip(_lblTopFps, "Klavye bağlantı modu ve RLE16 sıkıştırma durumu.");
 
             // Right version + creator link
-            _lblVerBadge = new Label { Text = "v5.0", Location = new Point(844, 16), Size = new Size(46, 18), Font = new Font("Consolas", 7.4f, FontStyle.Bold), ForeColor = Accent, BackColor = BgCard, TextAlign = ContentAlignment.MiddleCenter };
+            _lblVerBadge = new Label { Text = AppMeta.ShortVersion, Location = new Point(844, 16), Size = new Size(46, 18), Font = new Font("Consolas", 7.4f, FontStyle.Bold), ForeColor = Accent, BackColor = BgCard, TextAlign = ContentAlignment.MiddleCenter };
             _lblRailFw = new Label { Text = "v13", Location = new Point(896, 16), Size = new Size(44, 18), Font = new Font("Consolas", 7.4f, FontStyle.Bold), ForeColor = Color.FromArgb(16, 185, 129), BackColor = BgCard, TextAlign = ContentAlignment.MiddleCenter };
             _accentLabels.Add(_lblVerBadge);
             var lnkGh = new LinkLabel { Text = "@selcukenes0", Location = new Point(950, 17), Size = new Size(154, 18), Font = new Font("Segoe UI", 8.0f, FontStyle.Bold), TextAlign = ContentAlignment.MiddleRight, LinkColor = FgMuted, ActiveLinkColor = Color.White };
@@ -1648,7 +1649,21 @@ namespace VgnX68Hub {
             _cmbMediaMode.SelectedIndexChanged += (s, e) => { var sd = _cmbMediaMode.SelectedItem as ScreenDef; if (sd != null) { _ctx.Cfg.SpotifyMode = sd.Id; _ctx.Cfg.Save(); } };
             ctrl.Controls.Add(_cmbMediaMode);
 
-            ctrl.Controls.Add(new Label { Text = "Not: v13 firmware diğer bozuk ekran sayfalarını kökten kapatır; sadece OSD + Canlı Ekran çalışır.", Location = new Point(14, 202), Size = new Size(400, 32), Font = new Font("Segoe UI", 7.8f), ForeColor = FgMuted });
+            ctrl.Controls.Add(new Label { Text = "TFT Zemin Tonu:", Location = new Point(14, 198), Size = new Size(124, 20), ForeColor = Color.FromArgb(145, 238, 222) });
+            var cmbBackdrop = MkCombo(142, 194, 270);
+            cmbBackdrop.Items.AddRange(LiveRenderers.TftBackdropNames);
+            cmbBackdrop.SelectedIndex = Math.Max(0, Math.Min(LiveRenderers.TftBackdropNames.Length - 1, _ctx.Cfg.TftBackdropMode));
+            cmbBackdrop.SelectedIndexChanged += (s, e) => {
+                _ctx.Cfg.TftBackdropMode = cmbBackdrop.SelectedIndex;
+                _ctx.State.TftBackdropMode = cmbBackdrop.SelectedIndex;
+                _ctx.Cfg.Save();
+                _ctx.ForceRefreshFrame();
+                PopulateScreenList();
+            };
+            Tip(cmbBackdrop, "Eski ekranlardaki saf siyah arka planı renkli gradyana dönüştürerek TFT ışık sızmasını gizler.");
+            ctrl.Controls.Add(cmbBackdrop);
+
+            ctrl.Controls.Add(new Label { Text = "Not: v13 firmware bozuk ekranları kapatır; sadece OSD + Canlı Ekran çalışır.", Location = new Point(14, 223), Size = new Size(400, 16), Font = new Font("Segoe UI", 7.4f), ForeColor = FgMuted, AutoEllipsis = true });
             p.Controls.Add(ctrl);
 
             _cmbCat.SelectedIndex = 0;
@@ -2658,9 +2673,9 @@ namespace VgnX68Hub {
 
             // Right Bottom: About & Author & GitHub
             var abt = MkCard(566, 340, 324, 296);
-            abt.Controls.Add(MkAccentHdr("VGN X68 HUB v5.0", 16, 14, 292, 24, 12f));
+            abt.Controls.Add(MkAccentHdr(AppMeta.FullTitle.ToUpperInvariant(), 16, 14, 292, 24, 12f));
             abt.Controls.Add(new Label {
-                Text = "• 255 Ekran (17×15) • 50 [YENİ] Canlı Hub RGB\n• Yatay Stüdyo + Pomodoro & Odak Sekmesi\n• Ctrl+Alt+L: Canlı RGB Aç/Kapat • Fn+Ins/Oklar\n• Bilinen Notlar:\n  - Fn+Del Params64'te yer almaz (Ctrl+Alt+L kullanın)\n  - CPU sıcaklığı: Ring0 yok (LHM / HWiNFO64 isteğe bağlı)\n  - Ping: 1.1.1.1 (Cloudflare DNS) • Setup imzasızdır",
+                Text = "• " + AppMeta.ScreenTotal + " Ekran (" + AppMeta.CategoryCount + "×" + AppMeta.PerCategory + ") • " + AppMeta.LiveRgbCount + " Canlı Hub RGB\n• 15 Renkli Zemin Ekranı + TFT Zemin Tonu\n• Pomodoro & Odak Sekmesi • Ctrl+Alt+L\n• Bilinen Notlar:\n  - Fn+Del Params64'te yer almaz (Ctrl+Alt+L kullanın)\n  - CPU sıcaklığı: Ring0 yok (LHM / HWiNFO64 isteğe bağlı)\n  - Ping: 1.1.1.1 (Cloudflare DNS) • Setup imzasızdır",
                 Location = new Point(16, 42), Size = new Size(292, 140), Font = MkFont(7.6f), ForeColor = FgText, UseMnemonic = false
             });
             abt.Controls.Add(new Label { Text = "Geliştirici / Creator:  ◆ " + HubConfig.AuthorName, Location = new Point(16, 186), Size = new Size(292, 22), Font = new Font("Segoe UI", 9.0f, FontStyle.Bold), ForeColor = Color.White });

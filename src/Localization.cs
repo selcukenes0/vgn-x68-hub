@@ -10,9 +10,9 @@ namespace VgnX68Hub {
 
         static readonly Dictionary<string, string[]> Table = new Dictionary<string, string[]>(StringComparer.Ordinal) {
             // App & Navigation
-            { "app_title", new[] { "VGN X68 Hub v5.0 — 255 Ekran (17×15) • 50 Canlı RGB", "VGN X68 Hub v5.0 — 255 Screens (17×15) • 50 Live RGB", "VGN X68 Hub v5.0 — 255个屏幕 (17×15) • 50种动态RGB" } },
+            { "app_title", new[] { AppMeta.FullTitle + " — " + AppMeta.ScreenTotal + " Ekran (" + AppMeta.CategoryCount + "×" + AppMeta.PerCategory + ") • " + AppMeta.LiveRgbCount + " Canlı RGB", AppMeta.FullTitle + " — " + AppMeta.ScreenTotal + " Screens (" + AppMeta.CategoryCount + "×" + AppMeta.PerCategory + ") • " + AppMeta.LiveRgbCount + " Live RGB", AppMeta.FullTitle + " — " + AppMeta.ScreenTotal + "个屏幕 (" + AppMeta.CategoryCount + "×" + AppMeta.PerCategory + ") • " + AppMeta.LiveRgbCount + "种动态RGB" } },
             { "nav_dashboard", new[] { "Genel Bakış", "Dashboard", "总览面板" } },
-            { "nav_screens", new[] { "Ekran Galerisi (255)", "Screen Gallery (255)", "屏幕图库 (255)" } },
+            { "nav_screens", new[] { "Ekran Galerisi (" + AppMeta.ScreenTotal + ")", "Screen Gallery (" + AppMeta.ScreenTotal + ")", "屏幕图库 (" + AppMeta.ScreenTotal + ")" } },
             { "nav_rgb", new[] { "Klavye, RGB & Fn", "Keyboard, RGB & Fn", "键盘、RGB 与 Fn" } },
             { "nav_pomodoro", new[] { "Pomodoro & Odak", "Pomodoro & Focus", "番茄钟与专注" } },
             { "nav_sensors", new[] { "Sensörler & Hava", "Sensors & Weather", "传感器与天气" } },
@@ -39,11 +39,11 @@ namespace VgnX68Hub {
             { "dash_stage", new[] { "VGN X68 CANLI DONANIM SAHNESİ (Ekrana veya Tuşlara Tıklayın)", "VGN X68 LIVE HARDWARE STAGE (Click Screen or Keys)", "VGN X68 实时硬件舞台（点击屏幕或按键）" } },
             { "dash_quick_ctrl", new[] { "HIZLI KONTROL & AÇ/KAPAT ANAHTARLARI", "QUICK CONTROLS & TOGGLES", "快捷开关控制" } },
             { "dash_status", new[] { "AKTİF PROFİL & AKIŞ DURUMU", "ACTIVE PROFILE & STREAM STATUS", "当前配置与传输状态" } },
-            { "dash_open_screens", new[] { "255 Ekran Galerisi →", "255 Screen Gallery →", "255 屏幕图库 →" } },
+            { "dash_open_screens", new[] { AppMeta.ScreenTotal + " Ekran Galerisi →", AppMeta.ScreenTotal + " Screen Gallery →", AppMeta.ScreenTotal + " 屏幕图库 →" } },
             { "dash_open_rgb", new[] { "RGB & Fn Stüdyosu →", "RGB & Fn Studio →", "RGB 与 Fn 工作室 →" } },
 
-            // Screen Categories (17 x 15 = 255 unique screens!)
-            { "cat_all", new[] { "Tümü (255 Ekran • 17×15)", "All (255 Screens • 17×15)", "全部 (255 个屏幕 • 17×15)" } },
+            // Screen Categories (AppMeta.CategoryCount x AppMeta.PerCategory = AppMeta.ScreenTotal unique screens!)
+            { "cat_all", new[] { "Tümü (" + AppMeta.ScreenTotal + " Ekran • " + AppMeta.CategoryCount + "×" + AppMeta.PerCategory + ")", "All (" + AppMeta.ScreenTotal + " Screens • " + AppMeta.CategoryCount + "×" + AppMeta.PerCategory + ")", "全部 (" + AppMeta.ScreenTotal + " 个屏幕 • " + AppMeta.CategoryCount + "×" + AppMeta.PerCategory + ")" } },
             { "cat_fav", new[] { "★ Favoriler", "★ Favorites", "★ 收藏夹" } },
             { "cat_T", new[] { "01 • Telemetri & Donanım Pro", "01 • Telemetry & Hardware Pro", "01 • 专业硬件遥测" } },
             { "cat_O", new[] { "02 • OEM & Marka Kokpitleri", "02 • OEM & Brand Cockpits", "02 • 品牌联名座舱" } },
@@ -62,6 +62,7 @@ namespace VgnX68Hub {
             { "cat_D", new[] { "15 • Donanım Teşhis & Sistem Pro", "15 • Hardware Diagnostics Pro", "15 • 硬件诊断与系统专业" } },
             { "cat_C", new[] { "16 • Sinematik & Cyber HUD", "16 • Cinematic & Cyber HUD", "16 • 电影感与赛博 HUD" } },
             { "cat_L", new[] { "17 • Yaşam Tarzı & Estetik", "17 • Lifestyle & Aesthetic", "17 • 生活方式与美学" } },
+            { "cat_W", new[] { "18 • Canlı Renkli Zemin (TFT)", "18 • Vibrant Backdrops (TFT)", "18 • 绚丽彩色背景 (TFT)" } },
 
             // Screens Page
             { "scr_search", new[] { "Ekran ara (ör. T01, spotify, ping, dvd)...", "Search screens (e.g. T01, spotify, ping, dvd)...", "搜索屏幕 (例如 T01, spotify, ping, dvd)..." } },
@@ -129,7 +130,7 @@ namespace VgnX68Hub {
             { "feat_idle_dim", new[] { "Boşta Otomatik Ekran Kısma / Koruma", "Auto Idle Screen Dimming / Saver", "空闲自动降亮 / 护屏模式" } },
             { "feat_idle_dim_d", new[] { "Bilgisayarda belirlenen süre hareket olmazsa TFT parlaklığını %25'e düşürür, tuşa basınca anında açar.", "Dims the keyboard TFT to 25% when PC is idle and wakes instantly on any keypress or mouse move.", "电脑空闲超过设定时间自动将屏幕亮度降至 25%，按键或移动鼠标立即唤醒。" } },
             { "feat_statusbar", new[] { "Tüm Ekranlarda Win/Mac & WinLock Durum Şeridi (Çakışmasız)", "Win/Mac & WinLock Status Strip on All Screens (Zero Overlap)", "所有屏幕显示 Win/Mac 与 WinLock 状态栏（无遮挡）" } },
-            { "feat_statusbar_d", new[] { "255 ekranın tamamında ayrı bir 10px güvenlik şeridi açar: WIN/MAC modu, Win tuşu açık/kilitli, CAPS ve bağlantı durumunu hiç üst üste binmeden gösterir.", "Reserves a dedicated 10px safe strip across all 255 screens to show WIN/MAC mode, WinLock ON/OFF, CAPS & link status with zero overlap.", "在全部 255 个屏幕预留独立 10px 安全状态栏，无遮挡实时显示 WIN/MAC、Win 键锁定、大小写与连接状态。" } },
+            { "feat_statusbar_d", new[] { AppMeta.ScreenTotal + " ekranın tamamında ayrı bir 10px güvenlik şeridi açar: WIN/MAC modu, Win tuşu açık/kilitli, CAPS ve bağlantı durumunu hiç üst üste binmeden gösterir.", "Reserves a dedicated 10px safe strip across all " + AppMeta.ScreenTotal + " screens to show WIN/MAC mode, WinLock ON/OFF, CAPS & link status with zero overlap.", "在全部 " + AppMeta.ScreenTotal + " 个屏幕预留独立 10px 安全状态栏，无遮挡实时显示 WIN/MAC、Win 键锁定、大小写与连接状态。" } },
             { "feat_toast_hw", new[] { "WinLock & Win/Mac Modu Değişim Bildirimi", "WinLock & Win/Mac Mode Change Popup", "Win 键锁与 Win/Mac 切换弹窗" } },
             { "feat_toast_hw_d", new[] { "Fn+Win, Fn+A, Fn+S veya uygulamadan mod değiştiğinde ekranda 2.5 sn net bildirim gösterir.", "Flashes a crisp 2.5s popup on the TFT whenever WinLock or Win/Mac OS mode changes.", "当 WinLock 或 Win/Mac 系统模式切换时在屏幕弹出 2.5 秒清晰提示。" } },
 

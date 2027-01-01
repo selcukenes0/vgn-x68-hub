@@ -44,6 +44,7 @@ namespace VgnX68HubSetup {
             AutoScaleMode = AutoScaleMode.None;
             Text = "VGN X68 Hub v5.0 — Kurulum / Installer";
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
             ClientSize = new Size(510, 355);
             FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen;
             BackColor = Color.FromArgb(13, 17, 26); ForeColor = Color.FromArgb(241, 245, 255); Font = new Font("Segoe UI", 9.2f);

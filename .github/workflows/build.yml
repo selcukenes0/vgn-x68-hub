@@ -1,0 +1,35 @@
+name: Build Windows Release
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Hub & Setup with built-in csc.exe
+        shell: pwsh
+        run: ./build.ps1
+
+      - name: Generate SHA-256 checksums
+        shell: pwsh
+        run: |
+          Get-FileHash dist\VGN_X68_Hub.exe, dist\VGN_X68_Hub_Setup.exe -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash)  $([System.IO.Path]::GetFileName($_.Path))" } |
+            Tee-Object -FilePath dist\SHA256SUMS.txt
+
+      - name: Upload compiled artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: VGN-X68-Hub-Windows-x64
+          path: |
+            dist/VGN_X68_Hub.exe
+            dist/VGN_X68_Hub_Setup.exe
+            dist/SHA256SUMS.txt

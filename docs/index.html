@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VGN X68 Hub — Open-Source Control App &amp; v13 Firmware for VGN × Subor X68</title>
+  <meta name="description" content="Free, open-source Windows 10/11 software for the VGN X68 (VGN × Subor / 小霸王 X68) mechanical keyboard. 255 live TFT screen themes, 50 live Hub RGB modes, Pomodoro, Fn &amp; hardware sync, and v13 firmware with 1-click stock rollback." />
+  <meta name="keywords" content="VGN X68, VGN X68 driver, VGN X68 software, VGN HUB X68, Subor X68, 小霸王 X68, VGN X68 firmware, VGN X68 TFT screen, VGN X68 GIF" />
+  <link rel="canonical" href="https://selcukenes0.github.io/vgn-x68-hub/" />
+  <meta property="og:title" content="VGN X68 Hub — Open-Source Windows App &amp; v13 Firmware" />
+  <meta property="og:description" content="Replace broken legacy VGN Hub software on the VGN × Subor X68. 255 RAM-streamed TFT screens (0 flash wear), 50 live Hub RGB modes, hardware sync, and stock rollback." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://selcukenes0.github.io/vgn-x68-hub/" />
+  <meta property="og:image" content="https://selcukenes0.github.io/vgn-x68-hub/app_dashboard_v5.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "VGN X68 Hub",
+    "operatingSystem": "Windows 10, Windows 11 (x64)",
+    "applicationCategory": "UtilitiesApplication",
+    "softwareVersion": "5.0.0",
+    "license": "https://opensource.org/licenses/MIT",
+    "downloadUrl": "https://github.com/selcukenes0/vgn-x68-hub/releases/latest",
+    "url": "https://github.com/selcukenes0/vgn-x68-hub",
+    "description": "Open-source Windows control center and v13 custom firmware suite for the VGN X68 (VGN × Subor / 小霸王 X68) mechanical keyboard.",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #0E1013;
+      --surface: #161A21;
+      --card: #1A1E26;
+      --border: #2A303C;
+      --text: #E6EAF0;
+      --muted: #98A2B3;
+      --accent: #00D9B5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 36px 20px 64px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 20px; margin-bottom: 32px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 20px; color: var(--text); }
+    .badge { font-size: 12px; color: var(--accent); border: 1px solid var(--border); background: var(--surface); padding: 3px 10px; border-radius: 999px; }
+    nav { display: flex; gap: 16px; font-size: 14px; color: var(--muted); }
+    h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.15; margin: 0 0 14px; }
+    .lead { color: var(--muted); font-size: 17px; max-width: 720px; margin: 0 0 24px; }
+    .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 34px; }
+    .btn {
+      display: inline-block; padding: 11px 20px; border-radius: 8px; font-weight: 600; font-size: 14px;
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+    }
+    .btn.primary { background: var(--accent); color: #0B1211; border-color: var(--accent); }
+    .btn:hover { opacity: 0.92; text-decoration: none; }
+    .shot { width: 100%; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); display: block; }
+    .shot-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-top: 14px; }
+    section { margin-top: 40px; }
+    h2 { font-size: 20px; margin: 0 0 14px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .card h3 { margin: 0 0 6px; font-size: 15px; color: var(--text); }
+    .card p { margin: 0; font-size: 13.5px; color: var(--muted); }
+    pre {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+      padding: 14px; overflow-x: auto; font-size: 12.5px; color: #C9D1D9;
+    }
+    .faq dt { font-weight: 600; margin-top: 14px; color: var(--text); }
+    .faq dd { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+    footer {
+      margin-top: 52px; padding-top: 18px; border-top: 1px solid var(--border);
+      font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <span>VGN X68 Hub</span>
+        <span class="badge">v5.0.0 · MIT</span>
+      </div>
+      <nav>
+        <a href="https://github.com/selcukenes0/vgn-x68-hub">GitHub</a>
+        <a href="https://github.com/selcukenes0/vgn-x68-hub/blob/main/README.tr.md">Türkçe</a>
+        <a href="https://github.com/selcukenes0/vgn-x68-hub/blob/main/README.zh-CN.md">简体中文</a>
+      </nav>
+    </header>
+
+    <main>
+      <h1>Open-source control app for the VGN × Subor X68 keyboard.</h1>
+      <p class="lead">
+        Official VGN / ATK software no longer properly supports the X68. VGN X68 Hub replaces it with a single standalone Windows 10/11 app — zero external DLLs, 255 RAM-streamed TFT screen themes (0 flash wear), 50 live Hub RGB modes, Pomodoro, and v13 firmware with 1-click factory stock rollback.
+      </p>
+
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/selcukenes0/vgn-x68-hub/releases/latest">Download v5.0.0 (Setup / Portable)</a>
+        <a class="btn" href="https://github.com/selcukenes0/vgn-x68-hub">View Source on GitHub</a>
+      </div>
+
+      <img class="shot" src="app_dashboard_v5.png" alt="VGN X68 Hub v5.0 Windows control center main dashboard showing interactive keyboard layout and live telemetry" />
+      <div class="shot-grid">
+        <img class="shot" src="app_rgb_gallery_v5.png" alt="VGN X68 Hub 50 live RGB lighting modes visual 3-column gallery with WinLock indicator" />
+        <img class="shot" src="app_pomodoro_v5.png" alt="VGN X68 Hub Pomodoro and Focus timer tab with global hotkeys and persistent task list" />
+      </div>
+
+      <section>
+        <h2>Key features</h2>
+        <div class="grid">
+          <div class="card"><h3>255 TFT screens (17 × 15)</h3><p>CPU/GPU telemetry, Spotify/YouTube/Netflix cover art, 16-band CoreAudio EQ, weather, clocks, and retro themes. Streamed straight to SRAM.</p></div>
+          <div class="card"><h3>50 Live Hub RGB modes</h3><p>Visual 3-column gallery over <code>cmd 0x12</code> with speed, brightness, high-contrast pulsing red WinLock key, and <code>Ctrl+Alt+L</code> toggle.</p></div>
+          <div class="card"><h3>Hardware sync &amp; Fn map</h3><p>21 built-in RGB effects, Mode 19 per-key painting, WinLock, WASD↔Arrows, NKRO, Win/Mac mode, debounce, and battery readout.</p></div>
+          <div class="card"><h3>Safe v13 firmware</h3><p>RLE16 fast streaming, OSD lock, and BT/2.4G RTC clock guard. Includes untouched <code>stock-v0113.bin</code> for 1-click rollback.</p></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Checksums (v5.0.0 &amp; Firmware)</h2>
+        <pre>VGN_X68_Hub_Setup.exe    SHA-256: AA485CCDB8CF54BB83362D78F11DBB8A77C292A96408B395F0EB36CFE35ABC77
+VGN_X68_Hub.exe          SHA-256: F57DC99C826D5F62194575A5C1CA6BE63919BEBAA1B2B9860613B1B1EA8173BC
+stock-v0113-TR-v13.bin   CRC32: 0xEE1A21CE | SHA-256: 9AB643F20D803BAB6D90C09CCD36561821DB5F8EE1868112C5EB0063C2258951
+stock-v0113.bin          CRC32: 0x14961BE6 | SHA-256: 791AE619FB2D7DBE44203192BD42B07073029701AD9AD6363032176559136273</pre>
+      </section>
+
+      <section class="faq">
+        <h2>Troubleshooting &amp; FAQ</h2>
+        <dl>
+          <dt>VGN X68 driver not working / VGN HUB X68 not detected on Windows 11</dt>
+          <dd>This app talks directly to the keyboard's USB (<code>VID 320F / PID 5055</code>) and 2.4GHz (<code>PID 5088</code>) HID interfaces without requiring the legacy VGN/ATK client.</dd>
+          <dt>Does live TFT screen streaming wear out flash memory?</dt>
+          <dd>No. Live frames and Live Hub RGB updates write strictly to volatile SRAM (0 flash wear).</dd>
+          <dt>Can I go back to stock VGN X68 firmware?</dt>
+          <dd>Yes. The untouched <code>stock-v0113.bin</code> factory image is embedded inside the app for 1-click recovery over USB Wired mode.</dd>
+          <dt>Why does Windows SmartScreen warn about an unknown publisher?</dt>
+          <dd>This is an unsigned open-source build compiled directly with Windows' built-in <code>csc.exe</code>. Click <em>More info → Run anyway</em>, or build from source in 3 seconds using <code>build.ps1</code>.</dd>
+        </dl>
+      </section>
+    </main>
+
+    <footer>
+      <span>Independent community project — not affiliated with VGN, ATK, or Subor.</span>
+      <span>MIT License · <a href="https://github.com/selcukenes0/vgn-x68-hub">selcukenes0/vgn-x68-hub</a></span>
+    </footer>
+  </div>
+</body>
+</html>

@@ -2,9 +2,10 @@
 
 面向 **VGN X68**（`VGN × 小霸王 X68`）机械键盘的开源 Windows 10/11 控制中心与定制固件套装。
 
-> [Türkçe](README.md) | [English](README.en.md) | **简体中文**
+> [English](README.md) | [Türkçe](README.tr.md) | **简体中文**
 
 [![最新版本](https://img.shields.io/github/v/release/selcukenes0/vgn-x68-hub?color=00D9B5&label=下载)](https://github.com/selcukenes0/vgn-x68-hub/releases/latest)
+[![Build](https://github.com/selcukenes0/vgn-x68-hub/actions/workflows/build.yml/badge.svg)](https://github.com/selcukenes0/vgn-x68-hub/actions/workflows/build.yml)
 [![平台](https://img.shields.io/badge/Windows-10%2F11%20x64-1A1E26)](https://github.com/selcukenes0/vgn-x68-hub/releases/latest)
 [![协议](https://img.shields.io/badge/License-MIT-1A1E26)](LICENSE)
 
@@ -14,18 +15,18 @@
 
 ## 界面预览
 
-![VGN X68 Hub v5.0 主界面](docs/app_dashboard_v5.png)
+![VGN X68 Hub v5.0 Windows 控制软件主界面与键盘实时布局](docs/app_dashboard_v5.png)
 
 <p float="left">
-  <img src="docs/app_rgb_gallery_v5.png" width="49%" alt="50 种动态 RGB 图库" />
-  <img src="docs/app_pomodoro_v5.png" width="49%" alt="番茄钟与专注标签页" />
+  <img src="docs/app_rgb_gallery_v5.png" width="49%" alt="VGN X68 50 种动态 RGB 灯效图库与 WinLock 红色脉冲提示" />
+  <img src="docs/app_pomodoro_v5.png" width="49%" alt="VGN X68 Hub 番茄钟与专注页全局快捷键与任务清单" />
 </p>
 
 <details>
-<summary>查看 TFT 屏幕示例</summary>
+<summary>查看 TFT 屏幕主题示例</summary>
 
-![TFT 屏幕示例](docs/all_160_screens.png)
-![X68 舞台与桌面玩具屏](docs/showcase_funny_10.png)
+![VGN X68 1.06 寸 160x96 TFT 小屏自定义主题总览](docs/all_160_screens.png)
+![VGN x 小霸王 X68 交互界面与桌面玩具屏](docs/showcase_funny_10.png)
 
 </details>
 
@@ -52,64 +53,35 @@
 
 ---
 
-## 快捷键
+## 常见问题
 
-### 全局应用快捷键
-| 快捷键 | 功能 |
-| :--- | :--- |
-| `Ctrl + Alt + L` | 动态 Hub RGB 开关 |
-| `Ctrl + Alt + P` | 番茄钟 开始 / 暂停 |
-| `Ctrl + Alt + Shift + P` | 切换 / 返回 P01 番茄钟屏 |
-| `Ctrl + Alt + Shift + S / A / R` | 跳过阶段 / +5 分钟 / 重置 |
-| `Ctrl + Alt + ← / →` | 上一屏 / 下一屏 |
-| `Ctrl + Alt + B` | 屏幕变暗 |
-| `Ctrl + Alt + N` | 原生 OSD |
-| `Ctrl + Alt + M` | 麦克风静音开关 |
-
-### 经固件核对的 `Fn` 快捷键（`stock-v0113`）
-| 组合键 | Windows | macOS |
-| :--- | :--- | :--- |
-| `Fn + 1..0, -, =` | `F1..F12` | 亮度、调度中心、媒体、音量 |
-| `Fn + A` / `Fn + S` | Windows / macOS 模式 | Windows / macOS 模式 |
-| `Fn + W` | `WASD ↔ 方向键` | `WASD ↔ 方向键` |
-| `Fn + Win` | WinLock | Cmd/Win 锁定 |
-| `Fn + Z / X / C` | BT1 / BT2 / BT3 *（长按 3 秒配对）* | BT1 / BT2 / BT3 *（长按 3 秒配对）* |
-| `Fn + V` *（长按 3 秒）* | 2.4GHz 配对 | 2.4GHz 配对 |
-| `Fn + Ins / Space / Tab` | 切灯效 / 颜色 / 保存模式 19 | 切灯效 / 颜色 / 保存模式 19 |
-| `Fn + ↑ / ↓` | RGB 亮度 | RGB 亮度 |
-| `Fn + ← / →` | RGB 速度 | RGB 速度 |
-| `Fn + Del` | 内置 RGB 开关 | 内置 RGB 开关 |
-| `Fn + Backspace` *（长按 3 秒）* | 恢复出厂设置 | 恢复出厂设置 |
+- **VGN X68 驱动无法使用 / VGN Hub 无法识别小霸王 X68？**  
+  本软件直接通过 USB (`VID 320F / PID 5055`) 和 2.4GHz (`PID 5088`) HID 接口通信，无需安装旧版 VGN / ATK 客户端。
+- **可以随时刷回原厂 `stock-v0113.bin` 固件吗？**  
+  可以。程序内置未修改的官方 `stock-v0113.bin`，USB 有线模式下支持一键恢复。
+- **动态 Hub RGB 开启时 `Fn + Del` 无反应怎么办？**  
+  `v13` 固件不会将 `Fn + Del` 状态写入 `Params64`，请使用 **`Ctrl + Alt + L`** 或界面上的**开关按钮**。
+- **CPU 温度显示 `--°C` 怎么办？**  
+  为反作弊安全不内置内核 (`Ring0`) 驱动；运行 [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases) 或 [HWiNFO64](https://www.hwinfo.com/download/)（开启 Shared Memory）即可自动识别。
+- **`PING` 指标测量什么？**  
+  至 `1.1.1.1`（Cloudflare DNS）的 ICMP 延迟。
 
 ---
 
-## 固件（`v13`）
+## 固件（`v13`）与校验值
 
-程序内置 4 个已校验固件，可随时刷回原厂 `stock-v0113.bin`。
+刷写仅限 **USB 有线模式** (`PID 5055 / MI_02`)。拔线前**先**将左侧开关拨到 `2.4G` 或 `BT` 可保持时钟准确。
 
-| 文件 | Telink CRC32 | 说明 |
-| :--- | :--- | :--- |
-| **`stock-v0113-TR-v13.bin`** | `0xEE1A21CE` | RLE16 快速传输、纯 OSD 锁定、蓝牙/2.4G 时钟保护 (`PCF8563 VL`) |
-| `stock-v0113-TR-v12.bin` | `0x4A1F6260` | RLE16 快速传输（保留多页切屏） |
-| `stock-v0113-TR-v11.bin` | `0x848E2B3B` | 基础实时帧缓冲 |
-| `stock-v0113.bin` | `0x14961BE6` | 原厂官方固件 |
-
-刷写仅限 **USB 有线模式** (`PID 5055 / MI_02`)，发送前会校验文件大小、复位向量、头部与 CRC32。拔线前**先**将左侧开关拨到 `2.4G` 或 `BT` 可保持时钟准确。
-
----
-
-## 已知说明
-
-- **`Fn + Del`：** `v13` 固件不会将 `Fn + Del` 状态写入 `Params64`，动态 Hub RGB 开启时软件无法检测该按键。请使用 **`Ctrl + Alt + L`** 或界面上的**开关按钮**。
-- **CPU 温度：** 为保证反作弊安全，不内置内核 (`Ring0`) 驱动。如需显示 CPU 封装温度，可运行 [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases) 或 [HWiNFO64](https://www.hwinfo.com/download/)（开启 Shared Memory），程序会自动识别。
-- **`PING` 指标：** 测量至 `1.1.1.1`（Cloudflare DNS）的 ICMP 延迟。
-- **未签名安装包：** 开源构建不含商业代码签名证书。
+| 文件 | Telink CRC32 | SHA-256 | 说明 |
+| :--- | :--- | :--- | :--- |
+| **`stock-v0113-TR-v13.bin`** | `0xEE1A21CE` | `9AB643F20D803BAB6D90C09CCD36561821DB5F8EE1868112C5EB0063C2258951` | RLE16 快速传输、纯 OSD 锁定、蓝牙/2.4G 时钟保护 |
+| `stock-v0113-TR-v12.bin` | `0x4A1F6260` | `ED36C4E6AF31A92FE0E7EFEDA386A83B1AE010FACA1D6CF4FA27E2EB0D9C38FD` | RLE16 快速传输（保留多页切屏） |
+| `stock-v0113-TR-v11.bin` | `0x848E2B3B` | `11DA3A10A5852582CF3132A3712DD53C72008503A0E36A88D2807F6FFF090F1C` | 基础实时帧缓冲 |
+| `stock-v0113.bin` | `0x14961BE6` | `791AE619FB2D7DBE44203192BD42B07073029701AD9AD6363032176559136273` | 原厂官方固件 |
 
 ---
 
 ## 从源码编译
-
-无需 Visual Studio 或 NuGet，直接使用 Windows 10/11 自带的 `csc.exe`：
 
 ```powershell
 git clone https://github.com/selcukenes0/vgn-x68-hub.git
@@ -117,12 +89,8 @@ cd vgn-x68-hub
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-输出文件：`dist\VGN_X68_Hub.exe` 与 `dist\VGN_X68_Hub_Setup.exe`。
-
 ---
 
 ## 协议
 
-独立社区项目，与 VGN / ATK / 小霸王官方无关。刷写定制固件需自行承担风险。
-
-[MIT 协议](LICENSE) — 免费使用、修改与分发。作者：**Selçuk Enes Emik**。
+独立社区项目，与 VGN / ATK / 小霸王官方无关。刷写定制固件需自行承担风险。[MIT 协议](LICENSE) — 作者：**Selçuk Enes Emik**。

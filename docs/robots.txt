@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://selcukenes0.github.io/vgn-x68-hub/sitemap.xml

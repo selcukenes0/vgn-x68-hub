@@ -1,0 +1,48 @@
+name: Bug Report
+description: Report a bug with VGN X68 Hub or v13 firmware
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the issue and steps to reproduce it.
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection Mode
+      options:
+        - USB Wired (PID 5055)
+        - 2.4GHz Wireless (PID 5088)
+        - Bluetooth
+    validations:
+      required: true
+  - type: dropdown
+    id: firmware
+    attributes:
+      label: Firmware Version
+      options:
+        - v13 (stock-v0113-TR-v13.bin)
+        - v12 (stock-v0113-TR-v12.bin)
+        - v11 (stock-v0113-TR-v11.bin)
+        - Stock (stock-v0113.bin)
+        - Unknown
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows Version
+      placeholder: e.g. Windows 11 24H2 x64
+    validations:
+      required: true
+  - type: input
+    id: app_version
+    attributes:
+      label: VGN X68 Hub Version
+      placeholder: e.g. v5.0.0
+    validations:
+      required: true

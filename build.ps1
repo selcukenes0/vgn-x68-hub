@@ -21,7 +21,7 @@ Write-Host "[1/2] Compiling VGN_X68_Hub.exe (x64, embedding v13/v12/v11/stock fi
   /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Management.dll `
   /r:"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\System.Runtime.dll" `
   /r:"$winmd\Windows.Foundation.winmd" /r:"$winmd\Windows.Media.winmd" /r:"$winmd\Windows.Storage.winmd" `
-  "$root\src\VGN_X68_Hub.cs" "$root\src\X68Protocol.cs" "$root\src\KeyboardControl.cs" `
+  "$root\src\AssemblyInfo.cs" "$root\src\VGN_X68_Hub.cs" "$root\src\X68Protocol.cs" "$root\src\KeyboardControl.cs" `
   "$root\src\LiveRenderers.cs" "$root\src\LiveRenderers2.cs" "$root\src\LiveRenderers3.cs" "$root\src\LiveRenderers4.cs" "$root\src\LiveRenderers5.cs" "$root\src\LiveRenderers6.cs" "$root\src\LiveRgbEngine.cs" "$root\src\TelemetryEngine.cs" "$root\src\Localization.cs"
 if ($LASTEXITCODE -ne 0) { throw "Hub compile failed!" }
 
@@ -31,7 +31,7 @@ Write-Host "[2/2] Compiling VGN_X68_Hub_Setup.exe (single-file UAC installer)...
   /win32manifest:"$root\src\setup.manifest" `
   /res:"$root\dist\VGN_X68_Hub.exe,VGN_X68_Hub.exe" `
   /r:System.Windows.Forms.dll /r:System.Drawing.dll `
-  "$root\src\VGN_X68_Hub_Setup.cs"
+  "$root\src\AssemblyInfo.cs" "$root\src\VGN_X68_Hub_Setup.cs"
 if ($LASTEXITCODE -ne 0) { throw "Setup compile failed!" }
 
 Write-Host "Build succeeded!" -ForegroundColor Green

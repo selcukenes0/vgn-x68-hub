@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text;
 using System.Threading;
@@ -34,6 +35,10 @@ namespace VgnX68HubSetup {
         static readonly string TaskName     = "VGN_X68_Hub_AutoStart";
         static readonly string UninstallKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\VGN_X68_Hub";
 
+        [DllImport("shell32.dll")]
+        static extern void SHChangeNotify(uint wEventId, uint uFlags, IntPtr dwItem1, IntPtr dwItem2);
+        const uint SHCNE_ASSOCCHANGED = 0x08000000u;
+
         Label _lblStatus;
         ProgressBar _prg;
         Button _btnInstall, _btnUninstall;
@@ -43,7 +48,6 @@ namespace VgnX68HubSetup {
         public SetupForm() {
             AutoScaleMode = AutoScaleMode.None;
             Text = "VGN X68 Hub v5.0 — Kurulum / Installer";
-            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
             ClientSize = new Size(510, 355);
             FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen;
@@ -177,6 +181,7 @@ namespace VgnX68HubSetup {
                     rk.SetValue("NoModify", 1, RegistryValueKind.DWord);
                     rk.SetValue("NoRepair", 1, RegistryValueKind.DWord);
                 }
+                try { SHChangeNotify(SHCNE_ASSOCCHANGED, 0, IntPtr.Zero, IntPtr.Zero); } catch { }
                 SetProgress(100, "Kurulum tamamlandı!");
                 if (_chkLaunch.Checked) Process.Start(new ProcessStartInfo(DestExe) { WorkingDirectory = InstallDir, UseShellExecute = true });
                 MessageBox.Show("VGN X68 Hub v5.0 başarıyla kuruldu!\n\n• 255 Ekran (17×15) • 50 [YENİ] Canlı Hub RGB\n• Yatay Stüdyo • Pomodoro & Odak Sekmesi\n• Ctrl+Alt+L: Canlı RGB Aç/Kapat • Fn+Ins/Oklar\n• Not: Setup imzasızdır (açık kaynak); SmartScreen çıkarsa 'Ek bilgi > Yine de çalıştır' seçin.", "Kurulum Tamamlandı", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -201,6 +206,7 @@ namespace VgnX68HubSetup {
                 }) { try { if (File.Exists(lnk)) File.Delete(lnk); } catch { } }
                 try { if (File.Exists(DestExe)) File.Delete(DestExe); } catch { }
                 try { Registry.LocalMachine.DeleteSubKeyTree(UninstallKey, false); } catch { }
+                try { SHChangeNotify(SHCNE_ASSOCCHANGED, 0, IntPtr.Zero, IntPtr.Zero); } catch { }
                 SetProgress(100, "Kaldırıldı!");
                 MessageBox.Show("VGN X68 Hub başarıyla kaldırıldı.", "Kaldırıldı", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 Process.Start(new ProcessStartInfo("cmd.exe", "/c ping 127.0.0.1 -n 4 >nul & del /f /q \"" + DestSetup + "\" & rmdir /q \"" + InstallDir + "\"") { WorkingDirectory = Path.GetTempPath(), UseShellExecute = false, CreateNoWindow = true });
